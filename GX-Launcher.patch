@@ -82218,4 +82218,4 @@ index fbe69e7..89fc250 100644
 +					class="hover:!bg-brand focus-visible:!bg-brand hover:!text-[var(--color-accent-contrast)] focus-visible:!text-[var(--color-accent-contrast)]"
  					@click="promptUpdateSelected"
  				>
- 					<Do
+ 					<DownloadIcon />
