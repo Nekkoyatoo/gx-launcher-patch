@@ -17297,7 +17297,7 @@ index 0000000..25d5e3c
 +}
 diff --git a/apps/app-frontend/src/features/settings/display/home-wallpaper.vue b/apps/app-frontend/src/features/settings/display/home-wallpaper.vue
 new file mode 100644
-index 0000000..67ae3de
+index 0000000..3645c1b
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/home-wallpaper.vue
 @@ -0,0 +1,286 @@
@@ -17472,7 +17472,7 @@ index 0000000..67ae3de
 +		>
 +			<PlayIcon v-if="wantedPause || blocked" /><PauseIcon v-else />
 +		</button>
-+		<button type="button" title="Rotate wallpaper clockwise by 90Ã‚Â°" aria-label="Rotate wallpaper clockwise by 90Ã‚Â°" @click="rotateWallpaper">
++		<button type="button" title="Rotate wallpaper clockwise by 90 degrees" aria-label="Rotate wallpaper clockwise by 90 degrees" @click="rotateWallpaper">
 +			<RotateClockwiseIcon />
 +		</button>
 +		<button
@@ -18237,7 +18237,7 @@ index 0000000..7deb446
 +)
 diff --git a/apps/app-frontend/src/features/settings/display/music-effects.vue b/apps/app-frontend/src/features/settings/display/music-effects.vue
 new file mode 100644
-index 0000000..3d580eb
+index 0000000..9434e48
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/music-effects.vue
 @@ -0,0 +1,182 @@
@@ -18261,7 +18261,7 @@ index 0000000..3d580eb
 +		phase: Math.random(),
 +		period: 4 + Math.random() * 5,
 +		size: 11 + Math.random() * 10,
-+		glyph: Math.random() > 0.5 ? 'â™ª' : 'â™«',
++		glyph: Math.random() > 0.5 ? '\u266A' : '\u266B',
 +	}))
 +	const motion = matchMedia('(prefers-reduced-motion: reduce)')
 +	let width = 0
@@ -82218,4 +82218,4 @@ index fbe69e7..89fc250 100644
 +					class="hover:!bg-brand focus-visible:!bg-brand hover:!text-[var(--color-accent-contrast)] focus-visible:!text-[var(--color-accent-contrast)]"
  					@click="promptUpdateSelected"
  				>
- 					<DownloadIcon />
+ 					<Do
