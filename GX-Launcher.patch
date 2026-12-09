@@ -1,0 +1,4935 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index d913ec7..1c12081 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -14673,6 +14673,7 @@ dependencies = [
+  "paste",
+  "path-util",
+  "rand 0.10.3",
++ "reqwest 0.13.5",
+  "rustls 0.23.46",
+  "serde",
+  "serde_json",
+diff --git a/apps/app-frontend/src/App.vue b/apps/app-frontend/src/App.vue
+index d8da362..b999e5d 100644
+--- a/apps/app-frontend/src/App.vue
++++ b/apps/app-frontend/src/App.vue
+@@ -1,7 +1,6 @@
+ <script setup>
+ import { ModrinthApiError } from '@modrinth/api-client'
+ import {
+-	ArrowBigUpDashIcon,
+ 	ArrowLeftRightIcon,
+ 	CompassIcon,
+ 	ImageIcon,
+@@ -91,6 +90,15 @@ import SharedInstanceInviteHandler from '@/components/ui/shared-instances/shared
+ import SplashScreen from '@/components/ui/SplashScreen.vue'
+ import SurveyPopup from '@/components/ui/SurveyPopup.vue'
+ import { useCheckDisableMouseover } from '@/composables/macCssFix.js'
++import { applyHomePalette } from '@/features/settings/display/theme-presets'
++import MusicEffects from '@/features/settings/display/music-effects.vue'
++import HomeWallpaper from '@/features/settings/display/home-wallpaper.vue'
++import '@/features/settings/display/wallpaper-accent'
++import { wallpaperSettings } from '@/features/settings/display/local-theme'
++import { shell } from '@/features/settings/display/shell-appearance'
++import { homeAssets, restoreAssets } from '@/features/settings/display/home-assets'
++import { watchThemeFile } from '@/features/settings/display/theme-files'
++import { applyLocalCss } from '@/features/settings/display/local-theme'
+ import { useAppEvent } from '@/composables/use-app-event'
+ import { useAppSettings } from '@/composables/use-app-settings.ts'
+ import { useError } from '@/composables/use-error.js'
+@@ -113,14 +121,7 @@ import AppSettingsModal from '@/features/settings/app-settings-modal/index.vue'
+ import { provideSettingsActions } from '@/features/settings/settings-actions'
+ import NewUpdateModal from '@/features/updates/new-update-modal/index.vue'
+ import { getAccountAppearance, rememberAccountAppearance } from '@/helpers/account-appearance.ts'
+-import {
+-	hide_ads_window,
+-	init_ads_window,
+-	perform_ads_consent_action,
+-	release_ads_window_hold,
+-	should_show_ads_consent_popup,
+-	take_ads_window_hold,
+-} from '@/helpers/ads.js'
++import { release_ads_window_hold, take_ads_window_hold } from '@/helpers/ads.js'
+ import { check_reachable } from '@/helpers/auth.js'
+ import { get_user, get_user_many, get_version } from '@/helpers/cache.js'
+ import { gameSettingsQueryOptions } from '@/helpers/game-options'
+@@ -156,7 +157,6 @@ import {
+ 	syncedServersQueryOptions,
+ } from '@/helpers/synced-options'
+ import { syncedPackQueryOptions } from '@/helpers/synced-packs'
+-import { hasActivePride26Midas, hasMidasBadge } from '@/helpers/user-campaigns.ts'
+ import { get_user_preferences } from '@/helpers/user-preferences.ts'
+ import { parse_modrinth_user_link } from '@/helpers/users'
+ import {
+@@ -295,11 +295,20 @@ useAppEvent(
+ 	appEvents,
+ )
+ 
++applyHomePalette()
++watch(() => wallpaperSettings.fit==='full-bleed' && !!homeAssets.wallpapers, active=>{ document.documentElement.dataset.fullBleed=String(!!active) }, {immediate:true})
++function openLocalSettingsKey(event) {
++	if ((event.ctrlKey || event.metaKey) && event.key===',') { event.preventDefault(); settingsActions.openSettings() }
++}
++onMounted(()=>window.addEventListener('keydown',openLocalSettingsKey))
++onUnmounted(()=>window.removeEventListener('keydown',openLocalSettingsKey))
++applyLocalCss()
++onUnmounted(watchThemeFile())
++void restoreAssets()
++
+ const popupNotificationManager = new AppPopupNotificationManager()
+ providePopupNotificationManager(popupNotificationManager)
+ const { addPopupNotification } = popupNotificationManager
+-let adsConsentPopupId = null
+-useAppEvent('ads_consent_required', handleAdsConsentRequired, appEvents)
+ 
+ const tauriApiClient = createAppClient()
+ provideModrinthClient(tauriApiClient)
+@@ -317,12 +326,6 @@ const serverPlay = {
+ 	},
+ }
+ provideServerPlay(serverPlay)
+-const { data: authenticatedModrinthUser } = useQuery({
+-	queryKey: computed(() => ['authenticated-user', 'campaigns', credentials.value?.user?.id]),
+-	queryFn: () => tauriApiClient.labrinth.users_v3.getAuthenticated(),
+-	enabled: () => !!credentials.value?.session,
+-	retry: false,
+-})
+ useQuery({
+ 	queryKey: computed(() => instanceKeys.sharedEligibility(credentials.value?.user?.id)),
+ 	queryFn: can_current_user_use_shared_instances,
+@@ -333,20 +336,10 @@ useQuery({
+ 	refetchOnWindowFocus: false,
+ 	refetchOnReconnect: false,
+ })
+-const hasPlus = computed(
+-	() =>
+-		!!credentials.value?.user &&
+-		(hasMidasBadge(credentials.value.user) ||
+-			hasActivePride26Midas(authenticatedModrinthUser.value?.campaigns?.pride_26)),
+-)
+-const showAd = computed(
+-	() => sidebarVisible.value && !hasPlus.value && credentials.value !== undefined,
+-)
+-const adConsentAvailable = computed(() => credentials.value !== undefined && !hasPlus.value)
+ providePageContext({
+ 	hierarchicalSidebarAvailable: ref(true),
+-	showAds: showAd,
+-	adConsentAvailable,
++	showAds: ref(false),
++	adConsentAvailable: ref(false),
+ 	floatingActionBarOffsets: {
+ 		left: ref(APP_LEFT_NAV_WIDTH),
+ 		right: computed(() => (sidebarVisible.value ? `${APP_SIDEBAR_WIDTH}px` : '0px')),
+@@ -516,11 +509,6 @@ onMounted(async () => {
+ 	}
+ 
+ 	await useCheckDisableMouseover()
+-	try {
+-		handleAdsConsentRequired(await should_show_ads_consent_popup())
+-	} catch (error) {
+-		handleError(error)
+-	}
+ 
+ 	document.querySelector('body').addEventListener('click', handleClick)
+ 	document.querySelector('body').addEventListener('auxclick', handleAuxClick)
+@@ -571,27 +559,6 @@ const messages = defineMessages({
+ 		defaultMessage:
+ 			'Minecraft authentication servers may be down right now. Check your internet connection and try again later.',
+ 	},
+-	adsConsentTitle: {
+-		id: 'app.ads-consent.title',
+-		defaultMessage: 'Your privacy and how ads support Modrinth',
+-	},
+-	adsConsentBody: {
+-		id: 'app.ads-consent.body',
+-		defaultMessage:
+-			'Ads make Modrinth possible and fund creator payouts. Our partners may store or access cookies in the app to personalize ads and measure performance.',
+-	},
+-	adsConsentManage: {
+-		id: 'app.ads-consent.manage',
+-		defaultMessage: 'Manage preferences',
+-	},
+-	adsConsentReject: {
+-		id: 'app.ads-consent.reject',
+-		defaultMessage: 'Reject all',
+-	},
+-	adsConsentAccept: {
+-		id: 'app.ads-consent.accept',
+-		defaultMessage: 'Accept all',
+-	},
+ 	home: {
+ 		id: 'app.nav.home',
+ 		defaultMessage: 'Home',
+@@ -644,61 +611,8 @@ const messages = defineMessages({
+ 		id: 'app.restarting',
+ 		defaultMessage: 'Restarting...',
+ 	},
+-	upgradeToModrinthPlus: {
+-		id: 'app.nav.upgrade-to-modrinth-plus',
+-		defaultMessage: 'Upgrade to Modrinth+',
+-	},
+ })
+ 
+-function handleAdsConsentRequired(required) {
+-	if (!required) {
+-		if (adsConsentPopupId !== null) {
+-			popupNotificationManager.removeNotification(adsConsentPopupId)
+-			adsConsentPopupId = null
+-		}
+-		return
+-	}
+-
+-	if (
+-		adsConsentPopupId !== null &&
+-		popupNotificationManager.getNotifications().some((item) => item.id === adsConsentPopupId)
+-	) {
+-		return
+-	}
+-
+-	const notification = addPopupNotification({
+-		contentType: 'standard',
+-		title: formatMessage(messages.adsConsentTitle),
+-		text: formatMessage(messages.adsConsentBody),
+-		type: 'info',
+-		hideIcon: true,
+-		autoCloseMs: null,
+-		dismissible: false,
+-		buttons: [
+-			{
+-				label: formatMessage(messages.adsConsentManage),
+-				action: () => perform_ads_consent_action('manage').catch(handleError),
+-				color: 'standard',
+-				keepOpen: true,
+-			},
+-			{
+-				label: formatMessage(messages.adsConsentReject),
+-				action: () => perform_ads_consent_action('reject').catch(handleError),
+-				color: 'brand',
+-				keepOpen: true,
+-			},
+-			{
+-				label: formatMessage(messages.adsConsentAccept),
+-				action: () => perform_ads_consent_action('accept').catch(handleError),
+-				color: 'brand',
+-				keepOpen: true,
+-			},
+-		],
+-	})
+-
+-	adsConsentPopupId = notification.id
+-}
+-
+ async function setupApp() {
+ 	tags.initialize()
+ 	await traceStartupStep('Initialize onboarding checklist', () => onboardingChecklist.initialize())
+@@ -975,6 +889,7 @@ const newUpdateModal = ref()
+ 
+ const settingsActions = provideSettingsActions({
+ 	openSettings: () => appSettingsModal.value?.show(),
++	openAppearance: () => appSettingsModal.value?.showAppearance(),
+ 	openProfile: () => appSettingsModal.value?.showProfile(),
+ 	openFeatureFlags: () => appSettingsModal.value?.showFeatureFlags(),
+ 	openSyncedOptions: () => appSettingsModal.value?.showSyncedOptions(),
+@@ -1310,16 +1225,6 @@ const modrinthAccountMenuOptions = computed(() => [
+ 		icon: UserIcon,
+ 		action: () => router.push(`/user/${encodeURIComponent(credentials.value.user.username)}`),
+ 	},
+-	{
+-		id: 'plus',
+-		label: formatMessage(messages.upgradeToModrinthPlus),
+-		icon: ArrowBigUpDashIcon,
+-		type: 'link',
+-		href: 'https://modrinth.plus?app',
+-		target: '_blank',
+-		tone: 'purple',
+-		shown: !hasPlus.value,
+-	},
+ 	{
+ 		id: 'add-friend',
+ 		label: formatMessage(messages.addFriend),
+@@ -1378,24 +1283,6 @@ async function fetchIntercomToken() {
+ 	return await response.json()
+ }
+ 
+-watch(
+-	[stateInitialized, showAd, adConsentAvailable],
+-	async ([ready, showAds, canManageConsent]) => {
+-		if (!ready) return
+-
+-		if (showAds) {
+-			await init_ads_window(true)
+-			return
+-		}
+-
+-		await hide_ads_window(true)
+-		if (canManageConsent) {
+-			await init_ads_window()
+-		}
+-	},
+-	{ immediate: true },
+-)
+-
+ onMounted(() => {
+ 	invoke('show_window')
+ 
+@@ -1974,6 +1861,8 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+ 	<TooltipDirective />
+ 	<SplashScreen v-if="!stateFailed" ref="splashScreen" data-tauri-drag-region />
+ 	<div id="teleports"></div>
++	<HomeWallpaper v-if="stateInitialized && wallpaperSettings.fit==='full-bleed'" global />
++	<MusicEffects v-if="stateInitialized && (wallpaperSettings.soundWave || wallpaperSettings.musicParticles)" />
+ 	<AccountSwitchOverlay :show="isSwitchingAccount" />
+ 	<div
+ 		v-if="stateInitialized"
+@@ -2029,9 +1918,11 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+ 		<InstanceActionModals ref="instanceActionModals" />
+ 		<SharedInstanceModals ref="sharedInstanceModals" />
+ 		<div
++			data-local-navigation
+ 			class="app-grid-navbar bg-bg-raised flex flex-col p-[0.5rem] pt-0 gap-[0.25rem] w-[--left-bar-width]"
+ 		>
+ 			<NavButton
++				v-if="!shell.hidden.includes('Home')"
+ 				v-tooltip.right="formatMessage(messages.home)"
+ 				to="/"
+ 				:is-primary="(route) => route.path === '/'"
+@@ -2043,6 +1934,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+ 				<PlayIcon class="ml-0.5" />
+ 			</NavButton>
+ 			<NavButton
++				v-if="!shell.hidden.includes('Discover')"
+ 				v-tooltip.right="formatMessage(commonMessages.discoverContentLabel)"
+ 				to="/browse/modpack"
+ 				:is-primary="() => route.path.startsWith('/browse') && !route.query.i && !route.query.sid"
+@@ -2053,20 +1945,21 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+ 				<CompassIcon />
+ 			</NavButton>
+ 			<NavButton
+-				v-if="appSettings.showSkinSelectorInSidebar"
++				v-if="appSettings.showSkinSelectorInSidebar && !shell.hidden.includes('Skins')"
+ 				v-tooltip.right="formatMessage(appMessages.skinSelectorLabel)"
+ 				to="/skins"
+ 			>
+ 				<ShirtIcon />
+ 			</NavButton>
+ 			<NavButton
+-				v-if="globalSyncedOptionsQuery.data.value?.screenshots"
++				v-if="globalSyncedOptionsQuery.data.value?.screenshots && !shell.hidden.includes('Screenshots')"
+ 				v-tooltip.right="formatMessage(messages.screenshots)"
+ 				to="/screenshots"
+ 			>
+ 				<ImageIcon />
+ 			</NavButton>
+ 			<NavButton
++				v-if="!shell.hidden.includes('Hosting')"
+ 				v-tooltip.right="formatMessage(messages.modrinthHosting)"
+ 				to="/hosting/manage"
+ 				:is-primary="(r) => r.path === '/hosting/manage' || r.path === '/hosting/manage/'"
+@@ -2081,7 +1974,8 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+ 			<suspense>
+ 				<QuickInstanceSwitcher>
+ 					<NavButton
+-						v-tooltip.right="formatMessage(messages.createNewInstance)"
++						v-if="!shell.hidden.includes('New instance')"
++				v-tooltip.right="formatMessage(messages.createNewInstance)"
+ 						:to="() => installationModal?.show()"
+ 						:disabled="offline"
+ 					>
+@@ -2090,12 +1984,13 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+ 				</QuickInstanceSwitcher>
+ 			</suspense>
+ 			<NavButton
++				v-if="!shell.hidden.includes('Settings')"
+ 				v-tooltip.right="formatMessage(commonMessages.settingsLabel)"
+ 				:to="settingsActions.openSettings"
+ 			>
+ 				<SettingsIcon />
+ 			</NavButton>
+-			<IconButton
++			<template v-if="!shell.hidden.includes('Account')"><IconButton
+ 				v-if="credentials === undefined"
+ 				v-tooltip.right="profileButtonTooltip"
+ 				type="quiet"
+@@ -2158,7 +2053,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+ 			</TeleportOverflowMenu>
+ 			<NavButton v-else v-tooltip.right="profileButtonTooltip" :to="() => requestSignIn()">
+ 				<LogInIcon class="text-brand" />
+-			</NavButton>
++			</NavButton></template>
+ 		</div>
+ 		<AppTitleBar
+ 			:can-navigate-back="canNavigateBack"
+@@ -2176,7 +2071,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+ 			'disable-advanced-rendering': !appTheme.advancedRendering,
+ 		}"
+ 	>
+-		<div class="app-viewport flex-grow router-view">
++		<div class="app-viewport flex-grow router-view" :data-local-route="route.path">
+ 			<SurveyPopup />
+ 			<div
+ 				class="loading-indicator-container h-8 fixed z-50 pointer-events-none"
+@@ -2232,8 +2127,6 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+ 		<AppSidebar
+ 			ref="sidebar"
+ 			:credentials="credentials"
+-			:has-plus="hasPlus"
+-			:show-ad="showAd"
+ 			:visible="sidebarVisible"
+ 			:request-sign-in="() => requestSignIn()"
+ 			@create-instance="installationModal?.show()"
+diff --git a/apps/app-frontend/src/app/shell/sidebar/index.vue b/apps/app-frontend/src/app/shell/sidebar/index.vue
+index a431fa5..d600fc3 100644
+--- a/apps/app-frontend/src/app/shell/sidebar/index.vue
++++ b/apps/app-frontend/src/app/shell/sidebar/index.vue
+@@ -4,21 +4,18 @@ import { OverlayScrollbars } from 'overlayscrollbars'
+ import { computed, onMounted, onScopeDispose, ref } from 'vue'
+ 
+ import { useTheme } from '@/composables/use-theme'
+-import PrideFundraiserBanner from '@/features/campaigns/pride-fundraiser-banner.vue'
++import { wallpaperSettings } from '@/features/settings/display/local-theme'
++import HomeWallpaper from '@/features/settings/display/home-wallpaper.vue'
++import WebsiteShortcuts from '@/features/settings/display/website-shortcuts.vue'
+ import FriendsList from '@/features/friends/friends-list/index.vue'
+ import AccountsCard from '@/features/minecraft-accounts/accounts-card.vue'
+ import type { MinecraftAccountsActions } from '@/features/minecraft-accounts/context'
+-import NewsSidebar from '@/features/news/news-sidebar.vue'
+ import OnboardingChecklist from '@/features/onboarding/checklist.vue'
+ import type { ModrinthCredentials } from '@/helpers/mr_auth'
+ import { injectOnboardingChecklist } from '@/providers/onboarding-checklist'
+ 
+-import Promotion from './promotion.vue'
+-
+-const props = defineProps<{
++defineProps<{
+ 	credentials: ModrinthCredentials | null | undefined
+-	hasPlus: boolean
+-	showAd: boolean
+ 	visible: boolean
+ 	requestSignIn: () => void
+ }>()
+@@ -36,10 +33,6 @@ const accounts = ref<InstanceType<typeof AccountsCard> | null>(null)
+ const friends = ref<InstanceType<typeof FriendsList> | null>(null)
+ const scrollContainer = ref<HTMLElement | null>(null)
+ const scrollViewport = ref<HTMLElement | null>(null)
+-const upgradeHeight = ref(0)
+-const promotionPaddingStyle = computed(() =>
+-	props.showAd ? { paddingBottom: `calc(1rem + ${upgradeHeight.value}px)` } : undefined,
+-)
+ const { showTopFade, showBottomFade, checkScrollState } = useScrollIndicator(scrollViewport)
+ 
+ let removeScrollbarListener: (() => void) | undefined
+@@ -89,11 +82,12 @@ const messages = defineMessages({
+ 
+ <template>
+ 	<div
+-		class="app-sidebar mt-px relative flex h-[calc(100vh-var(--top-bar-height))] w-[300px] shrink-0 flex-col overflow-visible border-0 border-l-[1px] border-solid border-[--brand-gradient-border] before:pointer-events-none before:absolute before:inset-y-0 before:-left-8 before:w-8 before:content-['']"
++		class="app-sidebar isolate mt-px relative flex h-[calc(100vh-var(--top-bar-height))] w-[300px] shrink-0 flex-col overflow-visible border-0 border-l-[1px] border-solid border-[--brand-gradient-border] before:pointer-events-none before:absolute before:inset-y-0 before:-left-8 before:w-8 before:content-['']"
+ 		:class="{
+ 			'before:shadow-[-15px_0_15px_-15px_rgba(0,0,0,0.1)_inset]': appTheme.advancedRendering,
+ 		}"
+ 	>
++		<HomeWallpaper v-if="visible && wallpaperSettings.fit !== 'full-bleed'" sidebar />
+ 		<div class="relative flex min-h-0 grow shrink flex-col">
+ 			<div
+ 				ref="scrollContainer"
+@@ -106,12 +100,9 @@ const messages = defineMessages({
+ 					@login-minecraft="accounts?.login()"
+ 					@login-modrinth="emit('login-modrinth')"
+ 				/>
+-				<div
+-					id="sidebar-teleport-target"
+-					class="sidebar-teleport-content empty:hidden"
+-					:style="promotionPaddingStyle"
+-				></div>
++				<div id="sidebar-teleport-target" class="sidebar-teleport-content empty:hidden"></div>
+ 				<div class="sidebar-default-content hidden" :class="{ 'sidebar-enabled': visible }">
++					<WebsiteShortcuts />
+ 					<div
+ 						v-show="hasLoggedIntoMinecraft"
+ 						class="p-4 border-0 border-b-[1px] border-[--brand-gradient-border] border-solid"
+@@ -135,10 +126,6 @@ const messages = defineMessages({
+ 							/>
+ 						</Suspense>
+ 					</div>
+-					<PrideFundraiserBanner
+-						class="p-4 border-0 border-b-[1px] border-[--brand-gradient-border] border-solid"
+-					/>
+-					<NewsSidebar :style="promotionPaddingStyle" />
+ 				</div>
+ 			</div>
+ 			<div
+@@ -148,11 +135,10 @@ const messages = defineMessages({
+ 			/>
+ 			<div
+ 				class="sidebar-scroll-fade pointer-events-none absolute inset-x-0 bottom-0 z-10 h-8 transition-opacity duration-200 motion-reduce:transition-none"
+-				:class="showAd || showBottomFade ? 'opacity-100' : 'opacity-0'"
++				:class="showBottomFade ? 'opacity-100' : 'opacity-0'"
+ 				aria-hidden="true"
+ 			/>
+ 		</div>
+-		<Promotion v-if="showAd" @upgrade-height="upgradeHeight = $event" />
+ 	</div>
+ </template>
+ 
+diff --git a/apps/app-frontend/src/app/shell/title-bar/index.vue b/apps/app-frontend/src/app/shell/title-bar/index.vue
+index 9a31844..3cd5cc7 100644
+--- a/apps/app-frontend/src/app/shell/title-bar/index.vue
++++ b/apps/app-frontend/src/app/shell/title-bar/index.vue
+@@ -33,7 +33,7 @@ const messages = defineMessages({
+ 		class="app-title-bar relative z-[2] flex bg-bg-raised pl-1 [grid-area:status] [.mac-traffic-lights_&]:pl-20"
+ 	>
+ 		<div data-tauri-drag-region class="flex min-w-0 flex-1 items-center overflow-hidden p-2">
+-			<TextLogo class="h-7 w-auto shrink-0 text-contrast pointer-events-none" />
++			<TextLogo style="--color-brand: #b58aff" class="h-7 w-auto shrink-0 text-contrast pointer-events-none" />
+ 			<div data-tauri-drag-region class="ml-2 flex shrink-0 items-center gap-2">
+ 				<IconButton
+ 					type="outlined"
+@@ -63,6 +63,7 @@ const messages = defineMessages({
+ 			<Breadcrumbs />
+ 		</div>
+ 		<section data-tauri-drag-region class="flex shrink-0 ml-auto items-center">
++			<div id="wallpaper-title-controls"></div>
+ 			<IconButton
+ 				v-if="showSidebarToggle"
+ 				:type="sidebarToggled ? 'base' : 'quiet'"
+diff --git a/apps/app-frontend/src/components/ui/QuickInstanceSwitcher.vue b/apps/app-frontend/src/components/ui/QuickInstanceSwitcher.vue
+index f90f048..878d3eb 100644
+--- a/apps/app-frontend/src/components/ui/QuickInstanceSwitcher.vue
++++ b/apps/app-frontend/src/components/ui/QuickInstanceSwitcher.vue
+@@ -1,4 +1,5 @@
+ <script setup>
++import { shell } from '@/features/settings/display/shell-appearance'
+ import { EyeIcon, FolderOpenIcon, PlayIcon, SpinnerIcon, StopCircleIcon } from '@modrinth/assets'
+ import {
+ 	Avatar,
+@@ -336,7 +337,7 @@ function openContextMenu(event, instance) {
+ 
+ <template>
+ 	<div ref="container" class="flex min-h-0 flex-1 flex-col gap-1">
+-		<Transition name="top-divider">
++		<template v-if="!shell.hidden.includes('Quick instances')"><Transition name="top-divider">
+ 			<div
+ 				v-if="recentInstances.length > 0"
+ 				class="top-divider shrink-0 flex items-center justify-center overflow-hidden"
+@@ -399,7 +400,7 @@ function openContextMenu(event, instance) {
+ 				"
+ 			></div>
+ 		</div>
+-		<div ref="footer" class="flex shrink-0 flex-col items-center">
++		</template><div ref="footer" class="flex shrink-0 flex-col items-center">
+ 			<slot />
+ 		</div>
+ 	</div>
+diff --git a/apps/app-frontend/src/components/ui/library/instance-group/index.vue b/apps/app-frontend/src/components/ui/library/instance-group/index.vue
+index f2b9083..5b3ada2 100644
+--- a/apps/app-frontend/src/components/ui/library/instance-group/index.vue
++++ b/apps/app-frontend/src/components/ui/library/instance-group/index.vue
+@@ -42,6 +42,7 @@ import type {
+ 	InstanceGroup as InstanceGroupType,
+ } from '@/components/ui/library/use-library'
+ import { useLibrary } from '@/components/ui/library/use-library'
++import { shell } from '@/features/settings/display/shell-appearance'
+ import { useAppSettings } from '@/composables/use-app-settings.ts'
+ import { isUninstalledSharedInstance } from '@/features/library/library-instance'
+ import { FAVORITES_GROUP_ID, MAX_INSTANCE_GROUP_NAME_LENGTH } from '@/helpers/instance-groups'
+@@ -66,7 +67,11 @@ const props = withDefaults(
+ 
+ const { formatMessage } = useVIntl()
+ const appSettings = useAppSettings()
+-const compactMode = computed(() => appSettings.compactInstanceCards)
++const compactMode = computed(() =>
++	shell.layout === 'Use existing layout'
++		? appSettings.compactInstanceCards
++		: shell.layout !== 'Showcase grid',
++)
+ const { addNotification } = injectNotificationManager()
+ const {
+ 	isSectionCollapsed,
+@@ -147,6 +152,7 @@ watch(
+ const remSize = ref(16)
+ const gap = computed(() => remSize.value * 0.75)
+ const columnCount = computed(() => {
++	if (shell.layout === 'Sleek list') return 1
+ 	const minWidth = remSize.value * (compactMode.value ? 15 : windowWidth.value < 1280 ? 8 : 10)
+ 	return Math.max(1, Math.floor((gridWidth.value + gap.value) / (minWidth + gap.value)))
+ })
+@@ -156,7 +162,7 @@ const cardWidth = computed(
+ const cardHeight = computed(() =>
+ 	compactMode.value
+ 		? remSize.value * 3.875 + 2
+-		: Math.max(0, cardWidth.value) + remSize.value * 3.375,
++		: Math.max(0, cardWidth.value) + remSize.value * (shell.layout === 'Showcase grid' ? 5 : 3.375),
+ )
+ const gridHeight = computed(() =>
+ 	Math.max(
+diff --git a/apps/app-frontend/src/components/ui/library/instance-group/instance-card-view.vue b/apps/app-frontend/src/components/ui/library/instance-group/instance-card-view.vue
+index 28eebc9..96b5c98 100644
+--- a/apps/app-frontend/src/components/ui/library/instance-group/instance-card-view.vue
++++ b/apps/app-frontend/src/components/ui/library/instance-group/instance-card-view.vue
+@@ -1,7 +1,10 @@
+ <script setup lang="ts">
++import { useQuery } from '@tanstack/vue-query'
++import { get_projects } from '@/helpers/instance'
+ import { Avatar, truncatedTooltip } from '@modrinth/ui'
+ import { computed, ref } from 'vue'
+ 
++import { shell } from '@/features/settings/display/shell-appearance'
+ import { useAppSettings } from '@/composables/use-app-settings.ts'
+ import { useImageThumbnail } from '@/composables/use-image-thumbnail'
+ import type { LibraryInstance } from '@/features/library/library-instance'
+@@ -24,7 +27,11 @@ const localIcon = computed(() => {
+ 	return path && !/^https?:/.test(path) && !path.toLowerCase().endsWith('.svg') ? path : undefined
+ })
+ const appSettings = useAppSettings()
+-const compactMode = computed(() => appSettings.compactInstanceCards)
++const compactMode = computed(() =>
++	shell.layout === 'Use existing layout'
++		? appSettings.compactInstanceCards
++		: shell.layout !== 'Showcase grid',
++)
+ const thumbnail = useImageThumbnail(
+ 	localIcon,
+ 	() => (compactMode.value ? 96 : 384),
+@@ -34,12 +41,43 @@ const iconSrc = computed(() =>
+ 	localIcon.value ? thumbnail.value : getInstanceIconUrl(props.instance.icon_path),
+ )
+ 
++const showcase = computed(() => shell.layout === 'Showcase grid')
++const modCount = useQuery({
++	queryKey: computed(() => [
++		'local-mod-count',
++		props.instance.id,
++		'modified' in props.instance ? props.instance.modified : null,
++	]),
++	enabled: computed(
++		() =>
++			showcase.value &&
++			'install_stage' in props.instance &&
++			props.instance.install_stage === 'installed',
++	),
++	queryFn: async () =>
++		Object.keys(await get_projects(props.instance.id)).filter((path) => /^mods[\\/]/i.test(path))
++			.length,
++	staleTime: 60000,
++})
++const played = computed(() => {
++	const i = props.instance
++	if (!('submitted_time_played' in i)) return ''
++	const minutes = Math.floor((i.submitted_time_played + i.recent_time_played) / 60)
++	return [
++		minutes >= 60 ? Math.floor(minutes / 60) + 'h' : minutes + 'm',
++		i.last_played ? new Date(i.last_played).toLocaleDateString() : 'Never played',
++		modCount.data.value == null ? '' : modCount.data.value + ' mods',
++	]
++		.filter(Boolean)
++		.join(' · ')
++})
+ const nameRef = ref<HTMLElement | null>(null)
+ const versionRef = ref<HTMLElement | null>(null)
+ </script>
+ 
+ <template>
+ 	<div
++		:data-showcase="showcase"
+ 		class="relative flex w-full min-w-0 select-none overflow-clip border border-solid bg-surface-3 text-left transition-[background-color,border-color,filter]"
+ 		:class="{
+ 			'flex-row items-center justify-start gap-2.5 rounded-xl p-2.5': compactMode,
+@@ -93,9 +131,26 @@ const versionRef = ref<HTMLElement | null>(null)
+ 				v-tooltip="truncatedTooltip(versionRef, `${instance.loader} ${instance.game_version}`)"
+ 				class="m-0 w-full truncate text-sm font-medium capitalize leading-[18px] text-primary"
+ 			>
+-				{{ instance.loader }} {{ instance.game_version }}
++				<span class="loader">{{ instance.loader }}</span>
++				<span class="version">{{ instance.game_version }}</span>
+ 			</p>
++			<small v-if="showcase" class="w-full truncate" :title="played">{{ played }}</small>
+ 		</div>
+ 		<slot name="overlay" :compact="compactMode" />
+ 	</div>
+ </template>
++
++<style scoped>
++[data-showcase='true'] {
++	background-image: linear-gradient(150deg, var(--color-brand-highlight), transparent 62%);
++}
++[data-showcase='true']:hover {
++	border-color: var(--color-brand);
++	box-shadow: 0 3px 10px var(--color-brand-highlight);
++}
++[data-showcase='true'] :is(.loader, .version) {
++	background: var(--surface-2);
++	border-radius: 8px;
++	padding: 1px 5px;
++}
++</style>
+diff --git a/apps/app-frontend/src/components/ui/library/instance-group/instance-card.vue b/apps/app-frontend/src/components/ui/library/instance-group/instance-card.vue
+index c687df1..29a444b 100644
+--- a/apps/app-frontend/src/components/ui/library/instance-group/instance-card.vue
++++ b/apps/app-frontend/src/components/ui/library/instance-group/instance-card.vue
+@@ -1,7 +1,18 @@
+ <script setup lang="ts">
+ import { PointerActivationConstraints } from '@dnd-kit/dom'
+ import { KeyboardSensor, PointerSensor, useDraggable } from '@dnd-kit/vue'
+-import { DownloadIcon, PlayIcon, SpinnerIcon, StopCircleIcon } from '@modrinth/assets'
++import { useRouter } from 'vue-router'
++import { shell } from '@/features/settings/display/shell-appearance'
++import { install_duplicate_instance } from '@/helpers/install'
++import {
++	FolderOpenIcon,
++	SettingsIcon,
++	ClipboardCopyIcon,
++	DownloadIcon,
++	PlayIcon,
++	SpinnerIcon,
++	StopCircleIcon,
++} from '@modrinth/assets'
+ import { defineMessages, IconButton, injectNotificationManager, useVIntl } from '@modrinth/ui'
+ import { useEventListener } from '@vueuse/core'
+ import { computed, ref, watch } from 'vue'
+@@ -64,6 +75,7 @@ const {
+ 	openFolder,
+ 	addContent,
+ } = useInstanceActions(() => props.instance)
++const router = useRouter()
+ const installed = computed(() => props.instance.install_stage === 'installed')
+ const loadingIndicatorRequested = computed(
+ 	() => !playing.value && (modLoading.value || installing.value),
+@@ -297,6 +309,41 @@ defineExpose({
+ 			</div>
+ 		</template>
+ 		<template #overlay="{ compact }">
++			<div
++				v-if="shell.layout === 'Showcase grid' && installed && !isLibraryInstanceSelectionActive"
++				class="profile-tools"
++				@pointerdown.stop
++				@keydown.stop
++				@click.stop
++			>
++				<button
++					title="Open folder"
++					aria-label="Open folder"
++					@click="openFolder().catch(handleError)"
++				>
++					<FolderOpenIcon />
++				</button>
++				<button
++					title="Instance settings"
++					aria-label="Instance settings"
++					@click="
++						router.push({
++							path: '/instance/' + encodeURIComponent(instance.id),
++							query: { showSettings: '1' },
++						})
++					"
++				>
++					<SettingsIcon />
++				</button>
++				<button
++					title="Duplicate instance"
++					aria-label="Duplicate instance"
++					:disabled="instance.quarantined"
++					@click="install_duplicate_instance(instance.id).catch(handleError)"
++				>
++					<ClipboardCopyIcon />
++				</button>
++			</div>
+ 			<InstanceSelectionButton
+ 				v-if="selectable"
+ 				:selected="selected"
+@@ -307,3 +354,30 @@ defineExpose({
+ 		</template>
+ 	</InstanceCardView>
+ </template>
++
++<style scoped>
++.profile-tools {
++	position: absolute;
++	right: 10px;
++	top: 10px;
++	display: flex;
++	gap: 3px;
++	opacity: 0;
++	pointer-events: none;
++}
++[data-library-instance-card]:is(:hover, :focus-within) .profile-tools {
++	opacity: 1;
++	pointer-events: auto;
++}
++.profile-tools button {
++	background: var(--surface-3);
++	border: 1px solid var(--surface-5);
++	color: var(--color-contrast);
++	padding: 4px;
++	border-radius: 7px;
++}
++.profile-tools svg {
++	width: 15px;
++	height: 15px;
++}
++</style>
+diff --git a/apps/app-frontend/src/components/ui/world/InstanceItem.vue b/apps/app-frontend/src/components/ui/world/InstanceItem.vue
+index 7d934e8..ef6050a 100644
+--- a/apps/app-frontend/src/components/ui/world/InstanceItem.vue
++++ b/apps/app-frontend/src/components/ui/world/InstanceItem.vue
+@@ -285,7 +285,7 @@ function openContextMenu(event: MouseEvent) {
+ 						"
+ 						:disabled="playDisabled"
+ 						type="colored"
+-						color="green"
++						color="brand"
+ 						@click="play"
+ 					>
+ 						<SpinnerIcon v-if="loading || installing" class="animate-spin" />
+diff --git a/apps/app-frontend/src/features/settings/app-settings-modal/index.vue b/apps/app-frontend/src/features/settings/app-settings-modal/index.vue
+index cca7c17..3de318a 100644
+--- a/apps/app-frontend/src/features/settings/app-settings-modal/index.vue
++++ b/apps/app-frontend/src/features/settings/app-settings-modal/index.vue
+@@ -236,6 +236,11 @@ function show() {
+ 	modal.value?.show()
+ }
+ 
++function showAppearance(): void {
++	const index = availableTabs.value.findIndex((tab) => tab.content === AppearanceSettings)
++	modal.value?.show(undefined, index >= 0 ? index : undefined)
++}
++
+ function showProfile(): void {
+ 	const profileTabIndex = availableTabs.value.findIndex((tab) => tab.content === ProfileSettings)
+ 	modal.value?.show(undefined, profileTabIndex >= 0 ? profileTabIndex : undefined)
+@@ -266,7 +271,7 @@ function showInstanceDefaults(tab: InstanceDefaultsTab): void {
+ 	modal.value?.show(undefined, tabIndex >= 0 ? tabIndex : undefined)
+ }
+ 
+-defineExpose({ show, showProfile, showFeatureFlags, showSyncedOptions, showInstanceDefaults })
++defineExpose({ show, showAppearance, showProfile, showFeatureFlags, showSyncedOptions, showInstanceDefaults })
+ 
+ const { progress, version: downloadingVersion } = injectAppUpdateDownloadProgress()
+ 
+diff --git a/apps/app-frontend/src/features/settings/display/appearance-range.vue b/apps/app-frontend/src/features/settings/display/appearance-range.vue
+new file mode 100644
+index 0000000..138b018
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/appearance-range.vue
+@@ -0,0 +1,93 @@
++<script setup lang="ts">
++import { computed } from 'vue'
++
++const value = defineModel<number>({ required: true })
++const props = withDefaults(
++	defineProps<{
++		label: string
++		max: number
++		min?: number
++		step?: number
++		unit: string
++		scale?: number
++	}>(),
++	{ min: 0, step: 1, scale: 1 },
++)
++const readout = computed(() => Math.round(value.value * props.scale) + props.unit)
++</script>
++<template>
++	<label class="range-field">
++		<span class="range-caption"
++			><span>{{ label }}</span
++			><output>{{ readout }}</output></span
++		>
++		<input
++			v-model.number="value"
++			type="range"
++			:min="min"
++			:max="max"
++			:step="step"
++			:aria-label="label"
++			:aria-valuetext="readout"
++			:style="{ '--fill': (100 * (value - min)) / (max - min) + '%' }"
++		/>
++	</label>
++</template>
++<style scoped>
++.range-field {
++	display: grid;
++	min-width: 0;
++	gap: 8px;
++}
++.range-caption {
++	display: flex;
++	align-items: center;
++	justify-content: space-between;
++	gap: 10px;
++	font-weight: 600;
++	text-transform: capitalize;
++}
++output {
++	font-size: 0.85rem;
++	color: var(--color-secondary, #a9b5c2);
++	font-variant-numeric: tabular-nums;
++}
++.range-field input[type='range'] {
++	appearance: none;
++	-webkit-appearance: none;
++	box-sizing: border-box;
++	width: 100%;
++	height: 24px;
++	min-height: 0;
++	margin: 0;
++	padding: 0 2px;
++	border: 0;
++	border-radius: 8px;
++	background: transparent;
++	box-shadow: none;
++	cursor: pointer;
++}
++.range-field input::-webkit-slider-runnable-track {
++	height: 6px;
++	border-radius: 999px;
++	background: linear-gradient(
++		to right,
++		var(--color-brand) 0 var(--fill),
++		var(--surface-5, #42444a) var(--fill) 100%
++	);
++}
++.range-field input::-webkit-slider-thumb {
++	appearance: none;
++	-webkit-appearance: none;
++	width: 16px;
++	height: 16px;
++	margin-top: -5px;
++	background: var(--color-brand);
++	border: 2px solid color-mix(in srgb,var(--color-brand) 45%,black);
++	border-radius: 50%;
++}
++.range-field input:focus-visible {
++	outline: 2px solid var(--color-brand);
++	outline-offset: 2px;
++}
++</style>
+diff --git a/apps/app-frontend/src/features/settings/display/appearance-settings.vue b/apps/app-frontend/src/features/settings/display/appearance-settings.vue
+index 4f352d0..ec589e0 100644
+--- a/apps/app-frontend/src/features/settings/display/appearance-settings.vue
++++ b/apps/app-frontend/src/features/settings/display/appearance-settings.vue
+@@ -14,6 +14,8 @@ import { useAppSettings } from '@/composables/use-app-settings.ts'
+ import { type ColorTheme, type DarkTheme, isDarkTheme, useTheme } from '@/composables/use-theme.ts'
+ import { type AppSettings, appSettingsKeys, get, set } from '@/helpers/settings.ts'
+ 
++import LocalAppearance from './local-appearance.vue'
++
+ const theme = useTheme()
+ const appSettings = useAppSettings()
+ const auth = injectAuth()
+@@ -87,11 +89,7 @@ const settingsMutation = useMutation({
+ 	},
+ })
+ 
+-const themeOptions = computed(() =>
+-	theme.options.filter(
+-		(option) => option !== 'retro' || appSettings.devMode || theme.preferred === 'retro',
+-	),
+-)
++const themeOptions = computed(() => theme.options)
+ 
+ const preferredDarkTheme = computed(() => theme.preferredDark)
+ 
+@@ -140,5 +138,6 @@ provideAppearanceSettings({
+ </script>
+ 
+ <template>
++	<LocalAppearance />
+ 	<AppearanceSettingsLayout />
+ </template>
+diff --git a/apps/app-frontend/src/features/settings/display/desktop-app-state.ts b/apps/app-frontend/src/features/settings/display/desktop-app-state.ts
+new file mode 100644
+index 0000000..afbd47b
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/desktop-app-state.ts
+@@ -0,0 +1,110 @@
++import { invoke } from '@tauri-apps/api/core'
++import { BaseDirectory, exists, readTextFile, writeTextFile } from '@tauri-apps/plugin-fs'
++import { computed, ref } from 'vue'
++
++export const pins = ref<string[]>([])
++const importedIcons = ref<Record<string, string>>({})
++const overridesKey = 'gx-desktop-app-appearance-v1'
++type Override = { name?: string; icon?: string }
++const overrides = ref<Record<string, Override>>({})
++try {
++	const saved = JSON.parse(localStorage.getItem(overridesKey) ?? '{}')
++	for (const [id, value] of Object.entries(saved)) {
++		if (!value || typeof value !== 'object') continue
++		const name =
++			'name' in value && typeof value.name === 'string' ? value.name.trim().slice(0, 80) : undefined
++		const icon =
++			'icon' in value &&
++			typeof value.icon === 'string' &&
++			/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(value.icon)
++				? value.icon
++				: undefined
++		overrides.value[id] = { name, icon }
++	}
++} catch {
++	/* Keep desktop names when preferences are unreadable. */
++}
++export const appIcons = computed(() => {
++	const result = { ...importedIcons.value }
++	for (const [id, value] of Object.entries(overrides.value)) if (value.icon) result[id] = value.icon
++	return result
++})
++export function customize(id: string, change: Override) {
++	const next = { ...overrides.value, [id]: { ...overrides.value[id], ...change } }
++	localStorage.setItem(overridesKey, JSON.stringify(next))
++	overrides.value = next
++}
++export const choices = ref<string[]>([])
++export const saving = ref(false)
++const file = 'desktop-apps.json'
++const options = { baseDir: BaseDirectory.AppConfig }
++async function loadIcons() {
++	const iconFile = 'desktop-app-icons.json'
++	if (!(await exists(iconFile, options))) return
++	const parsed = JSON.parse(await readTextFile(iconFile, options))
++	importedIcons.value = Object.fromEntries(
++		Object.entries(parsed).filter(
++			(entry): entry is [string, string] =>
++				typeof entry[1] === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(entry[1]),
++		),
++	)
++}
++let pending: Promise<void> | undefined
++
++export function initializePins() {
++	if (!pending)
++		pending = (async () => {
++			if (await exists(file, options)) {
++				const saved: unknown = JSON.parse(await readTextFile(file, options))
++				if (!Array.isArray(saved) || saved.some((id) => typeof id !== 'string'))
++					throw Error('Could not read saved desktop apps.')
++				pins.value = [...new Set<string>(saved)]
++			}
++			await loadIcons().catch(() => {
++				/* Keep initials if the optional icon cache is unreadable. */
++			})
++		})().catch((error) => {
++			pending = undefined
++			throw error
++		})
++	return pending
++}
++
++export async function refreshChoices() {
++	choices.value = await invoke<string[]>('list_desktop_apps')
++}
++
++export function appName(id: string) {
++	return overrides.value[id]?.name || id.slice(id.indexOf('/') + 1).replace(/\.(lnk|exe)$/i, '')
++}
++
++export async function togglePin(id: string) {
++	if (saving.value) return
++	saving.value = true
++	try {
++		await initializePins()
++		const next = pins.value.includes(id)
++			? pins.value.filter((pin) => pin !== id)
++			: [...pins.value, id]
++		await writeTextFile(file, JSON.stringify(next), options)
++		pins.value = next
++	} finally {
++		saving.value = false
++	}
++}
++
++export async function movePin(id: string, delta: -1 | 1) {
++	if (saving.value) return
++	const from = pins.value.indexOf(id)
++	const to = from + delta
++	if (from < 0 || to < 0 || to >= pins.value.length) return
++	const next = [...pins.value]
++	next.splice(to, 0, ...next.splice(from, 1))
++	saving.value = true
++	try {
++		await writeTextFile(file, JSON.stringify(next), options)
++		pins.value = next
++	} finally {
++		saving.value = false
++	}
++}
+diff --git a/apps/app-frontend/src/features/settings/display/desktop-apps.vue b/apps/app-frontend/src/features/settings/display/desktop-apps.vue
+new file mode 100644
+index 0000000..fe94ac4
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/desktop-apps.vue
+@@ -0,0 +1,278 @@
++<script setup lang="ts">
++import { invoke } from '@tauri-apps/api/core'
++import { ContextMenu } from '@modrinth/ui'
++import { computed, nextTick, onMounted, ref } from 'vue'
++import {
++	appIcons,
++	appName,
++	choices,
++	customize,
++	movePin,
++	initializePins,
++	pins,
++	refreshChoices,
++	saving,
++	togglePin,
++} from './desktop-app-state'
++import { state, thumbnail } from './website-shortcut-state'
++
++defineProps<{ settings?: boolean }>()
++const editing = ref(false)
++const message = ref('')
++const available = computed(() => [...new Set([...choices.value, ...pins.value])])
++
++async function run(action: () => Promise<unknown>) {
++	message.value = ''
++	try {
++		await action()
++	} catch (e) {
++		message.value = String(e)
++	}
++}
++
++const menu = ref<InstanceType<typeof ContextMenu>>()
++const renaming = ref('')
++const label = ref('')
++const labelInput = ref<HTMLInputElement>()
++const fileInput = ref<HTMLInputElement>()
++let iconId = ''
++function openMenu(event: MouseEvent, id: string) {
++	const index = pins.value.indexOf(id)
++	menu.value?.open(event, [
++		{
++			id: 'rename',
++			label: 'Rename',
++			action: async () => {
++				renaming.value = id
++				label.value = appName(id)
++				await nextTick()
++				labelInput.value?.select()
++			},
++		},
++		{
++			id: 'icon',
++			label: 'Change icon',
++			action: () => {
++				iconId = id
++				fileInput.value?.click()
++			},
++		},
++		{ type: 'divider' },
++		{ id: 'up', label: 'Move up', disabled: index === 0, action: () => run(() => movePin(id, -1)) },
++		{
++			id: 'down',
++			label: 'Move down',
++			disabled: index === pins.value.length - 1,
++			action: () => run(() => movePin(id, 1)),
++		},
++		{ type: 'divider' },
++		{ id: 'unpin', label: 'Unpin', action: () => run(() => togglePin(id)) },
++	])
++}
++function saveLabel() {
++	void run(async () => {
++		if (!label.value.trim()) throw Error('Enter an app name.')
++		customize(renaming.value, { name: label.value.trim() })
++		renaming.value = ''
++	})
++}
++async function pickIcon(event: Event) {
++	const input = event.target as HTMLInputElement
++	const file = input.files?.[0],
++		id = iconId
++	input.value = ''
++	if (file && id) await run(async () => customize(id, { icon: await thumbnail(file) }))
++}
++onMounted(() => run(initializePins))
++function manage() {
++	editing.value = !editing.value
++	if (editing.value) void run(refreshChoices)
++}
++</script>
++
++<template>
++	<section class="desktop-apps">
++		<header>
++			<h3>Desktop apps</h3>
++			<button
++				type="button"
++				:aria-expanded="editing"
++				aria-label="Manage desktop apps"
++				@click="manage"
++			>
++				{{ editing ? 'Done' : '+ Add' }}
++			</button>
++		</header>
++		<div v-if="editing" class="picker" aria-label="Desktop app choices">
++			<label v-for="id in available" :key="id">
++				<input
++					type="checkbox"
++					:checked="pins.includes(id)"
++					:disabled="saving"
++					@change="run(() => togglePin(id))"
++				/>
++				<span
++					>{{ appName(id) }}<small v-if="!choices.includes(id)">Missing from Desktop</small
++					><small v-else-if="id.startsWith('shared/')">Public Desktop</small></span
++				>
++			</label>
++			<small v-if="!available.length">No desktop shortcuts or applications found.</small>
++		</div>
++		<div v-else class="pinned" :class="{ compact: !state.prefs.labels }">
++			<button
++				v-for="id in pins"
++				:key="id"
++				type="button"
++				class="app"
++				:class="state.prefs.background.toLowerCase()"
++				:title="appName(id)"
++				:aria-label="appName(id)"
++				@contextmenu.prevent.stop="openMenu($event, id)"
++				@click="settings ? manage() : run(() => invoke('launch_desktop_app', { id }))"
++			>
++				<img v-if="appIcons[id]" class="app-icon" :src="appIcons[id]" alt="" />
++				<span v-else class="initial" aria-hidden="true">{{
++					appName(id).slice(0, 1).toUpperCase()
++				}}</span>
++				<span v-if="state.prefs.labels" class="label">{{ appName(id) }}</span>
++			</button>
++		</div>
++		<ContextMenu ref="menu" label="Desktop app actions" />
++		<input
++			ref="fileInput"
++			type="file"
++			hidden
++			accept="image/png,image/jpeg,image/webp,image/svg+xml"
++			@change="pickIcon"
++		/>
++		<form
++			v-if="renaming"
++			class="rename"
++			@submit.prevent="saveLabel"
++			@keydown.esc.stop="renaming = ''"
++		>
++			<label>App name<input ref="labelInput" v-model="label" maxlength="80" required /></label>
++			<div>
++				<button type="submit">Save</button>
++				<button type="button" @click="renaming = ''">Cancel</button>
++			</div>
++		</form>
++		<small v-if="message" role="status">{{ message }}</small>
++	</section>
++</template>
++
++<style scoped>
++.rename,
++.rename label {
++	display: grid;
++	gap: 8px;
++	min-width: 0;
++}
++.rename input {
++	width: 100%;
++	box-sizing: border-box;
++	color: var(--color-contrast);
++	background: var(--surface-3);
++	border: 1px solid var(--surface-5);
++	border-radius: 8px;
++	padding: 8px;
++}
++.desktop-apps {
++	display: grid;
++	gap: 8px;
++	border-top: 1px solid var(--brand-gradient-border);
++	padding-top: 12px;
++}
++header,
++.app,
++.picker label {
++	display: flex;
++	align-items: center;
++	gap: 8px;
++}
++header {
++	justify-content: space-between;
++}
++h3 {
++	margin: 0;
++	font-size: 1rem;
++	color: var(--color-contrast);
++}
++button {
++	background: var(--surface-3);
++	color: var(--color-contrast);
++	border: 1px solid var(--surface-5);
++	border-radius: 8px;
++	padding: 5px 9px;
++	cursor: pointer;
++	font: inherit;
++}
++button:is(:hover, :focus-visible),
++.picker label:focus-within {
++	border-color: var(--color-brand);
++}
++.pinned,
++.picker {
++	display: grid;
++	gap: var(--icon-gap);
++	min-width: 0;
++}
++.pinned:empty {
++	display: none;
++}
++.compact {
++	display: flex;
++	flex-wrap: wrap;
++}
++.app {
++	min-width: 0;
++	padding: 6px 10px;
++	text-align: left;
++}
++.subtle {
++	background: color-mix(in srgb, var(--surface-3) 45%, transparent);
++}
++.transparent {
++	background: transparent;
++	border-color: transparent;
++}
++.app-icon {
++	width: var(--icon-size);
++	height: var(--icon-size);
++	object-fit: contain;
++	flex: none;
++}
++.initial {
++	display: grid;
++	place-items: center;
++	width: var(--icon-size);
++	height: var(--icon-size);
++	flex: none;
++	color: var(--color-brand);
++	background: var(--color-brand-highlight);
++	border-radius: 6px;
++	font-weight: 700;
++}
++.label {
++	white-space: nowrap;
++	overflow: hidden;
++	text-overflow: ellipsis;
++}
++.picker {
++	gap: 2px;
++	max-height: 16rem;
++	overflow: auto;
++}
++.picker label {
++	padding: 6px;
++	cursor: pointer;
++	overflow-wrap: anywhere;
++}
++.picker input {
++	accent-color: var(--color-brand);
++}
++.picker small {
++	display: block;
++	color: var(--color-secondary);
++}
++</style>
+diff --git a/apps/app-frontend/src/features/settings/display/hex-picker.vue b/apps/app-frontend/src/features/settings/display/hex-picker.vue
+new file mode 100644
+index 0000000..aee982b
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/hex-picker.vue
+@@ -0,0 +1,36 @@
++<script setup lang="ts">
++import { ColorPicker } from '@modrinth/ui'
++
++defineProps<{ label: string }>()
++const color = defineModel<string>({ required: true })
++function commit(input: HTMLInputElement) {
++	let hex = input.value.trim().replace(/^#/, '')
++	if (/^[0-9a-f]{3}$/i.test(hex)) hex = [...hex].map(c => c + c).join('')
++	if (/^[0-9a-f]{6}$/i.test(hex)) color.value = '#' + hex.toLowerCase()
++	input.value = color.value.toUpperCase()
++}
++</script>
++<template>
++	<div class="hex-picker">
++		<span class="picker-label">{{ label }}</span>
++		<div class="picker-control">
++			<ColorPicker v-model="color" :label="label + ' swatch'" size="sm" />
++			<input type="text" spellcheck="false" autocomplete="off" :value="color.toUpperCase()" :aria-label="label + ' hex code'"
++				@change="commit($event.target as HTMLInputElement)" @keydown.enter.prevent="($event.target as HTMLInputElement).blur()" />
++		</div>
++	</div>
++</template>
++<style scoped>
++.hex-picker { display: grid; gap: 5px; justify-items: start; min-width: 0; }
++.picker-label { color: var(--color-secondary); font-size: .8125rem; font-weight: 600; }
++.picker-control {
++	display: inline-flex; align-items: center; gap: 7px; padding: 3px 8px 3px 3px;
++	background: var(--surface-3); border: 1px solid var(--surface-5); border-radius: 10px;
++}
++.picker-control:focus-within { outline: 2px solid var(--color-brand); outline-offset: 2px; }
++.picker-control input[type=text] {
++	box-sizing: content-box; width: 7.5ch; min-width: 0; padding: 3px 0;
++	border: 0; border-radius: 0; background: transparent; color: var(--color-contrast);
++	font: 500 .875rem/1.5 ui-monospace, monospace; box-shadow: none; outline: none;
++}
++</style>
+diff --git a/apps/app-frontend/src/features/settings/display/home-appearance-bar.vue b/apps/app-frontend/src/features/settings/display/home-appearance-bar.vue
+new file mode 100644
+index 0000000..37a4274
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/home-appearance-bar.vue
+@@ -0,0 +1,94 @@
++<script setup lang="ts">
++import { ref } from 'vue'
++import { injectSettingsActions } from '@/features/settings/settings-actions'
++import { chooseAsset } from './home-assets'
++import { presetNames, saveHomePalette, selectedHomePalette } from './theme-presets'
++
++const settings = injectSettingsActions()
++const palette = ref(selectedHomePalette())
++const picking = ref(false)
++const message = ref('')
++async function pickWallpaper() {
++	picking.value = true
++	message.value = ''
++	try {
++		await chooseAsset('wallpapers')
++	} catch (error) {
++		message.value = 'Could not import the wallpaper. ' + String(error)
++	} finally {
++		picking.value = false
++	}
++}
++</script>
++
++<template>
++	<header class="home-studio">
++		<h1>My launcher</h1>
++		<div class="home-actions">
++			<label
++				>Theme
++				<select v-model="palette" @change="saveHomePalette(palette)">
++					<option value="">Launcher default</option>
++					<option v-for="name in presetNames" :key="name">{{ name }}</option>
++				</select>
++			</label>
++			<button :disabled="picking" @click="pickWallpaper">Choose wallpaper</button>
++			<button @click="settings.openAppearance()">Edit appearance</button>
++		</div>
++		<p v-if="message" role="alert">{{ message }}</p>
++	</header>
++</template>
++
++<style scoped>
++.home-studio {
++	display: flex;
++	flex-wrap: wrap;
++	align-items: center;
++	justify-content: space-between;
++	gap: 1rem;
++	padding: 1.5rem;
++	min-height: 6rem;
++	box-sizing: border-box;
++	border: 1px solid #b3adff55;
++	border-radius: 1.1rem;
++	color: #f7f7ff;
++	background:
++		radial-gradient(ellipse at 5% 110%, #56418ea8, transparent 57%),
++		linear-gradient(110deg, #201e39 12%, #253355 62%, #15434c);
++}
++h1 {
++	margin: 0;
++	font-size: 1.75rem;
++	letter-spacing: -0.04em;
++	color: inherit;
++}
++.home-actions,
++label {
++	display: flex;
++	align-items: center;
++	flex-wrap: wrap;
++	gap: 0.5rem;
++}
++label {
++	font-weight: 600;
++}
++button,
++select {
++	font: inherit;
++	font-weight: 600;
++	background: #21263d;
++	color: #fafaff;
++	border: 1px solid #b6bde55c;
++	border-radius: 0.65rem;
++	padding: 0.5rem 0.7rem;
++	cursor: pointer;
++}
++button:hover,
++select:hover {
++	background: #39405d;
++}
++p {
++	flex-basis: 100%;
++	margin: 0;
++}
++</style>
+diff --git a/apps/app-frontend/src/features/settings/display/home-assets.ts b/apps/app-frontend/src/features/settings/display/home-assets.ts
+new file mode 100644
+index 0000000..25d5e3c
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/home-assets.ts
+@@ -0,0 +1,101 @@
++import { convertFileSrc } from '@tauri-apps/api/core'
++import { appConfigDir, basename, join } from '@tauri-apps/api/path'
++import { open } from '@tauri-apps/plugin-dialog'
++import { BaseDirectory, copyFile, mkdir, exists, readDir } from '@tauri-apps/plugin-fs'
++import { reactive, ref } from 'vue'
++
++type Kind = 'sidebar' | 'wallpapers' | 'logos' | 'banners'
++type Media = { filename: string; name: string; url: string; video: boolean }
++export const homeAssets = reactive<Record<Kind, Media | null>>({
++	sidebar: null,
++	wallpapers: null,
++	logos: null,
++	banners: null,
++})
++const options = { baseDir: BaseDirectory.AppConfig }
++const images = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif']
++async function show(kind: Kind, filename: string, label: string) {
++	if (!validFile(filename)) throw Error('Unsupported media file.')
++	const path = await join(
++		await appConfigDir(),
++		'assets',
++		kind === 'sidebar' ? 'wallpapers' : kind,
++		filename,
++	)
++	if (!(await exists(path))) throw Error('This media file is no longer in the folder.')
++	homeAssets[kind] = {
++		filename,
++		name: label,
++		url: convertFileSrc(path),
++		video: /\.(mp4|webm)$/i.test(filename),
++	}
++}
++export async function restoreAssets() {
++	for (const kind of ['wallpapers', 'logos', 'banners', 'sidebar'] as const) {
++		try {
++			const saved = JSON.parse(localStorage.getItem('local-asset-' + kind) ?? 'null')
++			if (saved) await show(kind, saved.filename, saved.label)
++		} catch (error) {
++			console.warn('Could not load local ' + kind, error)
++		}
++	}
++}
++export async function chooseAsset(kind: Kind) {
++	const extensions =
++		kind === 'wallpapers' || kind === 'sidebar' ? [...images, 'mp4', 'webm'] : images
++	const source = await open({ multiple: false, filters: [{ name: 'Home media', extensions }] })
++	if (!source) return
++	const label = await basename(source)
++	const extension = label.split('.').pop()?.toLowerCase()
++	if (!extension || !extensions.includes(extension)) throw new Error('Unsupported media file.')
++	const dir = 'assets/' + (kind === 'sidebar' ? 'wallpapers' : kind)
++	await mkdir(dir, { ...options, recursive: true })
++	const wallpaper = kind === 'wallpapers' || kind === 'sidebar'
++	const stem = label.slice(0, -(extension.length + 1)).slice(0, 80)
++	const filename = crypto.randomUUID() + (wallpaper ? '--' + stem : '') + '.' + extension
++	await copyFile(source, dir + '/' + filename, { toPathBaseDir: BaseDirectory.AppConfig })
++	await selectAsset(kind, filename, label)
++	if (wallpaper) await refreshGallery()
++}
++export async function selectAsset(kind: Kind, filename: string, label: string) {
++	await show(kind, filename, label)
++	localStorage.setItem('local-asset-' + kind, JSON.stringify({ filename, label }))
++}
++export function clearAsset(kind: Kind) {
++	localStorage.removeItem('local-asset-' + kind)
++	homeAssets[kind] = null
++}
++
++export const gallery = ref<Media[]>([])
++export const wallpaperFolder = ref('')
++function validFile(name: string) {
++	return (
++		typeof name === 'string' &&
++		!/[\\/:]/.test(name) &&
++		/\.(png|jpe?g|gif|webp|avif|mp4|webm)$/i.test(name)
++	)
++}
++export async function refreshGallery() {
++	const dir = 'assets/wallpapers'
++	await mkdir(dir, { ...options, recursive: true })
++	const folder = await join(await appConfigDir(), dir)
++	wallpaperFolder.value = folder
++	const entries = await readDir(dir, options)
++	const items = await Promise.all(
++		entries
++			.filter((e) => e.isFile && validFile(e.name))
++			.map(async (e) => {
++				const selected = [homeAssets.wallpapers, homeAssets.sidebar].find(
++					(media) => media?.filename === e.name,
++				)
++				const label = selected?.name || e.name.replace(/^[0-9a-f-]{36}--/i, '')
++				return {
++					filename: e.name,
++					name: label,
++					url: convertFileSrc(await join(folder, e.name)),
++					video: /\.(mp4|webm)$/i.test(e.name),
++				}
++			}),
++	)
++	gallery.value = items.sort((a, b) => a.name.localeCompare(b.name))
++}
+diff --git a/apps/app-frontend/src/features/settings/display/home-wallpaper.vue b/apps/app-frontend/src/features/settings/display/home-wallpaper.vue
+new file mode 100644
+index 0000000..ddfc0a9
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/home-wallpaper.vue
+@@ -0,0 +1,280 @@
++<script setup lang="ts">
++import { computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
++import { useElementSize } from '@vueuse/core'
++import { PlayIcon, PauseIcon, RotateClockwiseIcon } from '@modrinth/assets'
++import { homeAssets } from './home-assets'
++import { followWallpaperAudio } from './wallpaper-audio'
++import { wallpaperSettings } from './local-theme'
++const props = defineProps<{ sidebar?: boolean; global?:boolean; brandingOnly?:boolean }>()
++const media = computed(() => (props.sidebar ? homeAssets.sidebar : homeAssets.wallpapers))
++const player = ref<HTMLVideoElement | null>(null)
++const target = computed(() => (props.sidebar ? 'sidebar' : 'home'))
++const pauseKey = computed(() => (props.sidebar ? 'pausedSidebar' : 'pausedHome'))
++const wantedPause = computed(() => wallpaperSettings[pauseKey.value])
++const muted = computed(() => wallpaperSettings.audioTarget !== target.value)
++const blocked = ref(false)
++const image = ref<HTMLImageElement>()
++const still = ref<HTMLCanvasElement>()
++const animatedImage = computed(() => /\.(gif|webp|avif)$/i.test(media.value?.filename ?? ''))
++const viewport = ref<HTMLElement>()
++followWallpaperAudio(player, muted, viewport)
++const { width, height } = useElementSize(viewport)
++const sourceRatio = ref(0)
++const rotationKey = computed(() => target.value + ':' + media.value?.filename)
++const angle = computed(() => wallpaperSettings.rotations[rotationKey.value] ?? 0)
++function rotateWallpaper() {
++	const next = (angle.value + 90) % 360
++	if (next) wallpaperSettings.rotations[rotationKey.value] = next
++	else delete wallpaperSettings.rotations[rotationKey.value]
++}
++function measureMedia() {
++	const w = player.value?.videoWidth ?? image.value?.naturalWidth
++	const h = player.value?.videoHeight ?? image.value?.naturalHeight
++	sourceRatio.value = w && h ? w / h : 0
++}
++const mediaStyle = computed(() => {
++	const sideways = angle.value % 180 !== 0
++	const w = sideways ? height.value : width.value
++	const h = sideways ? width.value : height.value
++	let fit = wallpaperSettings.fit === 'full-bleed' ? 'cover' : wallpaperSettings.fit
++	if (fit === 'cover' && wallpaperSettings.smartFit && w && h && sourceRatio.value) {
++		const ratio = w / h / sourceRatio.value
++		if (Math.min(ratio, 1 / ratio) < 0.85) fit = 'contain'
++	}
++	return {
++		objectFit: fit,
++		width: w ? w + 'px' : '100%',
++		height: h ? h + 'px' : '100%',
++		transform: 'translate(-50%, -50%) rotate(' + angle.value + 'deg)',
++	}
++})
++function freezeImage() {
++	const img = image.value,
++		canvas = still.value
++	if (!wantedPause.value || !img?.naturalWidth || !canvas) return
++	canvas.width = img.naturalWidth
++	canvas.height = img.naturalHeight
++	canvas.getContext('2d')?.drawImage(img, 0, 0)
++}
++async function syncPlayback() {
++	const el = player.value
++	if (!el) {
++		freezeImage()
++		return
++	}
++	if (wantedPause.value || document.hidden || !document.hasFocus()) {
++		el.pause()
++		return
++	}
++	try {
++		await el.play()
++		blocked.value = false
++	} catch (error) {
++		if (error instanceof DOMException && error.name === 'NotAllowedError') blocked.value = true
++	}
++}
++function togglePlayback() {
++	wallpaperSettings[pauseKey.value] = !(wantedPause.value || blocked.value)
++	void syncPlayback()
++}
++function toggleSound() {
++	wallpaperSettings.audioTarget = muted.value ? target.value : 'none'
++	if (player.value) player.value.muted = muted.value
++	void syncPlayback()
++}
++watch(
++	() => media.value?.url,
++	async () => {
++		blocked.value = false
++		sourceRatio.value = 0
++		await nextTick()
++		void syncPlayback()
++	},
++)
++onMounted(() => {
++	window.addEventListener('blur', syncPlayback)
++	window.addEventListener('focus', syncPlayback)
++	document.addEventListener('visibilitychange', syncPlayback)
++})
++onBeforeUnmount(() => {
++	window.removeEventListener('blur', syncPlayback)
++	window.removeEventListener('focus', syncPlayback)
++	document.removeEventListener('visibilitychange', syncPlayback)
++})
++</script>
++
++<template>
++	<div
++		v-if="media && !brandingOnly"
++		ref="viewport"
++		aria-hidden="true"
++		class="wallpaper"
++		:class="{ 'home-backdrop': !sidebar && !global, 'global-wallpaper':global }"
++		:style="{
++			opacity: wallpaperSettings.opacity,
++			filter: wallpaperSettings.blur ? 'blur(' + wallpaperSettings.blur + 'px)' : undefined,
++		}"
++	>
++		<div class="motion-layer" :class="{ idle: !wantedPause && mediaStyle.objectFit === 'cover', reactive: !muted && !wantedPause && mediaStyle.objectFit === 'cover' }">
++		<video
++			v-if="media.video"
++			:style="mediaStyle"
++			:src="media.url"
++			ref="player"
++			crossorigin="anonymous"
++			@loadedmetadata="measureMedia"
++			@resize="measureMedia"
++			@loadeddata="syncPlayback"
++			:muted="muted"
++			loop
++			playsinline
++		/>
++		<template v-else>
++			<img
++				ref="image"
++				:style="{
++					...mediaStyle,
++					visibility: animatedImage && wantedPause ? 'hidden' : undefined,
++				}"
++				:src="media.url"
++				alt=""
++				@load="measureMedia(); freezeImage()"
++			/>
++			<canvas
++				v-if="animatedImage"
++				v-show="wantedPause"
++				ref="still"
++				:style="mediaStyle"
++			/>
++		</template>
++		</div>
++	</div>
++	<Teleport defer to="#wallpaper-title-controls" :disabled="!global">
++	<div
++		v-if="!brandingOnly && media"
++		class="wall-controls"
++		:class="{ 'home-controls': !sidebar && !global, 'title-controls': global }"
++	>
++		<button
++			v-if="media.video || animatedImage"
++			type="button"
++			:title="wantedPause || blocked ? 'Play wallpaper' : 'Pause wallpaper'"
++			:aria-label="wantedPause || blocked ? 'Play wallpaper' : 'Pause wallpaper'"
++			@click="togglePlayback"
++		>
++			<PlayIcon v-if="wantedPause || blocked" /><PauseIcon v-else />
++		</button>
++		<button type="button" title="Rotate wallpaper clockwise by 90°" aria-label="Rotate wallpaper clockwise by 90°" @click="rotateWallpaper">
++			<RotateClockwiseIcon />
++		</button>
++		<button
++			v-if="media.video"
++			type="button"
++			:title="muted ? 'Enable wallpaper audio' : 'Mute wallpaper audio'"
++			:aria-label="muted ? 'Enable wallpaper audio' : 'Mute wallpaper audio'"
++			@click="toggleSound"
++		>
++			<svg
++				viewBox="0 0 24 24"
++				fill="none"
++				stroke="currentColor"
++				stroke-width="2"
++				aria-hidden="true"
++			>
++				<path d="M3 9h4l5-4v14l-5-4H3z" />
++				<path v-if="muted" d="m16 9 6 6m0-6-6 6" />
++				<path v-else d="M16 8q4 4 0 8m3-12q8 8 0 16" />
++			</svg>
++		</button>
++	</div>
++
++	</Teleport>
++	<img
++		v-if="!global && !sidebar && homeAssets.banners"
++		:src="homeAssets.banners.url"
++		alt=""
++		class="w-full max-h-48 object-cover rounded-lg"
++	/>
++	<img
++		v-if="!global && !sidebar && homeAssets.logos"
++		:src="homeAssets.logos.url"
++		alt="Home logo"
++		class="max-h-16 max-w-full self-start object-contain"
++	/>
++</template>
++
++<style scoped>
++.wallpaper {
++	position: absolute;
++	inset: 0;
++	z-index: -1;
++	pointer-events: none;
++	overflow: hidden;
++}
++.home-backdrop {
++	position: fixed;
++	inset: var(--top-bar-height) 0 0 var(--left-bar-width);
++}
++:global(.app-contents.sidebar-enabled .home-backdrop) {
++	right: var(--right-bar-width);
++}
++.motion-layer { position: absolute; inset: 0; }
++@media (prefers-reduced-motion: no-preference) {
++	.motion-layer.idle { animation: wallpaper-drift 22s ease-in-out infinite alternate; }
++	.motion-layer.reactive { scale: var(--audio-scale, 1); transition: scale 130ms ease-out; }
++}
++@keyframes wallpaper-drift { from { transform: scale(1); } to { transform: scale(1.012) translateX(.16%); } }
++.motion-layer > * {
++	position: absolute;
++	left: 50%;
++	top: 50%;
++	max-width: none;
++	max-height: none;
++	image-rendering: auto;
++}
++.wall-controls {
++	position: absolute;
++	top: 5px;
++	right: 7px;
++	z-index: 4;
++	display: flex;
++	gap: 3px;
++}
++.wall-controls.title-controls {
++	position: static;
++	margin-inline: 6px;
++	gap: 5px;
++}
++.title-controls button {
++	width: 28px;
++	height: 28px;
++}
++.wall-controls.home-controls {
++	position: fixed;
++	top: calc(var(--top-bar-height,3rem) + 5px);
++	right: 14px;
++}
++:global(.app-contents.sidebar-enabled .home-controls) {
++	right: calc(var(--right-bar-width) + 14px);
++}
++.wall-controls button {
++	display: grid;
++	place-items: center;
++	width: 22px;
++	height: 22px;
++	padding: 4px;
++	border: 1px solid #ffffff52;
++	border-radius: 50%;
++	background: #17191dc9;
++	color: white;
++	cursor: pointer;
++}
++.wall-controls svg {
++	width: 12px;
++	height: 12px;
++}
++.wall-controls button:focus-visible {
++	outline: 2px solid var(--color-brand);
++}
++.wallpaper.global-wallpaper {position:fixed;inset:0;z-index:0;}
++</style>
+diff --git a/apps/app-frontend/src/features/settings/display/launcher-appearance.css b/apps/app-frontend/src/features/settings/display/launcher-appearance.css
+new file mode 100644
+index 0000000..9a864e9
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/launcher-appearance.css
+@@ -0,0 +1,110 @@
++/* App-only defaults. User palettes and CSS are installed after this stylesheet. */
++:root[class] {
++	--color-brand: #b58aff;
++	--color-brand-shadow: color-mix(in srgb, var(--color-brand) 65%, transparent);
++	--color-brand-highlight: color-mix(in srgb, var(--color-brand) 24%, transparent);
++	--color-focus-ring: var(--color-brand);
++	--color-button-bg-selected: var(--color-brand-highlight);
++	--color-button-text-selected: var(--color-brand);
++	--brand-gradient-bg: linear-gradient(
++		0deg,
++		color-mix(in srgb, var(--color-brand) 4%, var(--surface-1)),
++		color-mix(in srgb, var(--color-brand) 8%, var(--surface-1))
++	);
++	--brand-gradient-strong-bg: linear-gradient(
++		100deg,
++		var(--surface-1),
++		color-mix(in srgb, var(--color-brand) 10%, var(--surface-1))
++	);
++	--brand-gradient-border: color-mix(in srgb, var(--color-brand) 18%, transparent);
++	--brand-gradient-fade-out-color: linear-gradient(transparent, var(--surface-1));
++	--loading-bar-gradient: linear-gradient(90deg, var(--color-brand), var(--color-brand-highlight));
++}
++:root.light-mode {
++	--color-brand: #7947b8;
++}
++html[data-full-bleed='true']
++	:is(
++		.app-grid-layout,
++		.app-contents,
++		.app-viewport,
++		.app-title-bar,
++		.app-grid-navbar,
++		.app-sidebar
++	) {
++	background: transparent !important;
++}
++html[data-full-bleed='true'] :is(.app-title-bar, .app-grid-navbar, .app-sidebar) {
++	border: 1px solid var(--brand-gradient-border);
++	background: color-mix(in srgb, var(--surface-2) 22%, transparent) !important;
++}
++html[data-full-bleed='true']
++	[data-local-route]
++	:is(.bg-bg, .bg-surface-1, .bg-surface-2, .bg-surface-3, .bg-bg-raised) {
++	background-color: color-mix(
++		in srgb,
++		var(--surface-3) min(48%, var(--local-surface-opacity)),
++		transparent
++	) !important;
++}
++html[data-translucent='true']
++	[data-local-route]
++	:is(
++		[data-library-instance-card],
++		.clickable-card,
++		.bg-surface-3,
++		.bg-bg-raised,
++		.project-card-container > div,
++		.button-frame--base
++	) {
++	background-color: color-mix(
++		in srgb,
++		var(--surface-3) var(--local-surface-opacity),
++		transparent
++	) !important;
++}
++html[data-translucent='true'] [data-local-route] .button-frame--colored {
++	background-color: color-mix(
++		in srgb,
++		var(--button-color, var(--color-brand)) max(82%, var(--local-surface-opacity)),
++		var(--surface-2)
++	) !important;
++	color: var(--color-accent-contrast);
++}
++[data-local-route^='/browse'] .project-card-container > div {
++	border: 1px solid var(--brand-gradient-border);
++	transition:
++		border-color 0.15s,
++		box-shadow 0.15s;
++}
++[data-local-route^='/browse'] .project-card-container:hover > div {
++	border-color: var(--color-brand);
++	box-shadow: 0 3px 14px var(--color-brand-highlight);
++}
++[data-local-route^='/browse'] .grid-project-card-list__stats > * {
++	border-radius: 12px;
++	background: var(--surface-2);
++	padding: 3px 8px;
++}
++
++/* One backing surface keeps filenames readable over high-detail wallpaper. */
++html:is([data-full-bleed='true'], [data-translucent='true']) [data-local-route] [data-content-table] {
++	--table-ink: color-mix(in srgb, var(--surface-1) 80%, var(--color-text-primary) 20%);
++	background: color-mix(in srgb, var(--surface-1) clamp(62%, var(--local-surface-opacity), 86%), transparent);
++	border-color: color-mix(in srgb, var(--color-text-primary) 22%, transparent);
++}
++html:is([data-full-bleed='true'], [data-translucent='true']) [data-local-route] [data-content-table] :is(.bg-surface-2, .bg-surface-1\.5) {
++	background-color: transparent !important;
++}
++html:is([data-full-bleed='true'], [data-translucent='true']) [data-local-route] [data-content-table] :is(.bg-surface-2,.bg-surface-1\.5):hover {
++	background-color: color-mix(in srgb, var(--color-brand) 12%, transparent) !important;
++}
++html:is([data-full-bleed='true'], [data-translucent='true']) [data-local-route] [data-content-table] .bg-surface-2\.5 {
++	background-color: color-mix(in srgb, var(--color-brand) 25%, transparent) !important;
++}
++html:is([data-full-bleed='true'], [data-translucent='true']) [data-local-route] [data-content-table] > .sticky {
++	background-color: var(--table-ink) !important;
++}
++html:is([data-full-bleed='true'], [data-translucent='true']) [data-local-route] .group\/input:not(.border-red) {
++	background-color: color-mix(in srgb, var(--surface-1) clamp(72%, var(--local-surface-opacity), 90%), transparent) !important;
++}
+diff --git a/apps/app-frontend/src/features/settings/display/local-appearance.vue b/apps/app-frontend/src/features/settings/display/local-appearance.vue
+new file mode 100644
+index 0000000..dc8777d
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/local-appearance.vue
+@@ -0,0 +1,415 @@
++<script setup lang="ts">
++import { DropdownSelect, Toggle } from '@modrinth/ui'
++import AppearanceRange from './appearance-range.vue'
++import { onBeforeUnmount, ref, watch } from 'vue'
++import {
++	refreshThemes,
++	themeFiles,
++	themesPath,
++	linkedTheme,
++	selectTheme,
++	duplicateTheme,
++} from './theme-files'
++import { chooseAsset, clearAsset, homeAssets } from './home-assets'
++import WebsiteShortcuts from './website-shortcuts.vue'
++import { selectedHomePalette, saveHomePalette, presetNames, presetCss } from './theme-presets'
++import { applyLocalCss, readLocalCss, saveLocalCss, wallpaperSettings } from './local-theme'
++
++import { accentStatus, sampled } from './wallpaper-accent'
++import HexPicker from './hex-picker.vue'
++import ShellControls from './shell-controls.vue'
++import WallpaperGallery from './wallpaper-gallery.vue'
++import TokenControls from './token-controls.vue'
++
++const palette = ref(selectedHomePalette() || 'Launcher default')
++const newName = ref('')
++refreshThemes().catch(() => {
++	status.value = 'Could not open the themes folder.'
++})
++async function saveCopy() {
++	try {
++		await duplicateTheme(newName.value, css.value)
++		newName.value = ''
++		status.value = 'Copy saved in the themes folder.'
++	} catch (error) {
++		status.value = String(error)
++	}
++}
++const css = ref(readLocalCss())
++const status = ref('')
++const busy = ref(false)
++onBeforeUnmount(() => applyLocalCss())
++watch(css, (value) => {
++	status.value = applyLocalCss(value)
++		? 'Preview updated.'
++		: 'CSS syntax error. Showing the last valid preview.'
++})
++const filePicker = ref<HTMLInputElement>()
++function selectPreset(name: string) {
++	css.value = presetCss(name)
++}
++function exportCss() {
++	const url = URL.createObjectURL(new Blob([css.value], { type: 'text/css' }))
++	const link = document.createElement('a')
++	link.href = url
++	link.download = 'modrinth-theme.css'
++	link.click()
++	setTimeout(() => URL.revokeObjectURL(url), 1000)
++}
++
++function resetStyles() {
++	css.value = ''
++	saveStyles()
++}
++function saveStyles() {
++	try {
++		saveLocalCss(css.value)
++		status.value = 'Theme saved on this device.'
++	} catch {
++		status.value = 'Could not save the theme on this device.'
++	}
++}
++async function importStyles(event: Event) {
++	const input = event.target as HTMLInputElement
++	const file = input.files?.[0]
++	if (!file) return
++	try {
++		css.value = await file.text()
++		status.value = 'Stylesheet loaded. Save CSS to keep it.'
++	} catch {
++		status.value = 'Could not read this stylesheet.'
++	}
++	input.value = ''
++}
++const assetLabels = {
++	wallpapers: 'Home wallpaper',
++	sidebar: 'Right sidebar wallpaper',
++	logos: 'Home logo',
++	banners: 'Home banner',
++} as const
++async function pickAsset(kind: keyof typeof assetLabels) {
++	busy.value = true
++	try {
++		await chooseAsset(kind)
++	} catch (error) {
++		status.value = 'Could not load media: ' + String(error)
++	} finally {
++		busy.value = false
++	}
++}
++</script>
++
++<template>
++	<section class="local-appearance">
++		<h3>Local appearance</h3>
++		<ShellControls />
++		<div class="field">
++			<span id="base-theme-label">Launcher theme</span
++			<DropdownSelect
++				v-model="palette"
++				name="base-palette"
++				aria-labelledby="base-theme-label"
++				:options="['Launcher default', ...presetNames]"
++				@update:model-value="(name) => saveHomePalette(name === 'Launcher default' ? '' : name)"
++			/>
++		</div>
++		<div class="field">
++			<span id="accent-mode-label">Launcher accent</span>
++			<DropdownSelect v-model="wallpaperSettings.accentMode" name="accent-mode" aria-labelledby="accent-mode-label"
++				:options="['Theme default', 'Match wallpaper', 'Custom color']" />
++			<HexPicker v-if="wallpaperSettings.accentMode === 'Custom color'" label="Launcher accent" v-model="wallpaperSettings.customAccent" />
++			<small v-if="wallpaperSettings.accentMode === 'Match wallpaper'" role="status">{{ accentStatus }}</small>
++		</div>
++		<div class="switch-row">
++			<label for="gx-glass">Glass Home cards</label>
++			<Toggle id="gx-glass" v-model="wallpaperSettings.glass" small />
++		</div>
++		<AppearanceRange
++			v-if="wallpaperSettings.glass"
++			v-model="wallpaperSettings.iconOpacity"
++			label="Instance icon opacity"
++			:max="1"
++			:step="0.05"
++			:scale="100"
++			unit="%"
++		/>
++		<div class="actions">
++			<button @click="Object.assign(wallpaperSettings, { opacity: 1, blur: 0, fit: 'contain' })">
++				Show full wallpaper at original clarity
++			</button>
++		</div>
++		<div class="media-group">
++			<div v-for="(label, kind) in assetLabels" :key="kind" class="media-row">
++				<strong>{{ label }}</strong>
++				<div class="actions">
++					<button
++						:aria-label="'Choose file for ' + label"
++						:disabled="busy"
++						@click="pickAsset(kind)"
++					>
++						Choose file
++					</button>
++					<span v-if="homeAssets[kind]" class="filename">{{ homeAssets[kind]?.name }}</span>
++					<button v-if="homeAssets[kind]" @click="clearAsset(kind)" :disabled="busy">Remove</button>
++				</div>
++			</div>
++		</div>
++		<div class="field">
++			<WallpaperGallery />
++			<span id="fit-label">Wallpaper fit</span>
++			<DropdownSelect
++				v-model="wallpaperSettings.fit"
++				name="wallpaper-fit"
++				aria-labelledby="fit-label"
++				:options="['cover', 'contain', 'fill', 'scale-down', 'full-bleed']"
++			/>
++		</div>
++		<div class="switch-row" v-if="wallpaperSettings.fit === 'cover' || wallpaperSettings.fit === 'full-bleed'">
++			<label for="gx-smartFit">Smart fit</label>
++			<Toggle id="gx-smartFit" v-model="wallpaperSettings.smartFit" small />
++		</div>
++		<div class="switch-row">
++			<label for="gx-soundWave">Show bottom sound wave</label>
++			<Toggle id="gx-soundWave" v-model="wallpaperSettings.soundWave" small />
++		</div>
++		<div class="switch-row">
++			<label for="gx-musicParticles">Show floating music notes</label>
++			<Toggle id="gx-musicParticles" v-model="wallpaperSettings.musicParticles" small />
++		</div>
++		<div v-if="wallpaperSettings.musicParticles || wallpaperSettings.soundWave" class="field">
++			<span id="effects-color-label">Effects color</span>
++			<DropdownSelect v-model="wallpaperSettings.effectMode" name="effects-color" aria-labelledby="effects-color-label"
++				:options="['Wallpaper', 'Launcher accent', 'Solid', 'Gradient']" />
++			<small v-if="wallpaperSettings.effectMode === 'Wallpaper'" class="sample-status" role="status">
++				<span v-if="sampled" class="sample-chip" :style="{ backgroundColor: sampled }" />{{ accentStatus }}
++			</small>
++			<div v-if="['Solid', 'Gradient'].includes(wallpaperSettings.effectMode)" class="color-stops">
++				<span v-if="wallpaperSettings.effectMode === 'Gradient'" class="gradient-preview" aria-hidden="true" :style="{ background: 'linear-gradient(to right,' + wallpaperSettings.effectStart + ',' + wallpaperSettings.effectEnd + ')' }" />
++				<HexPicker :label="wallpaperSettings.effectMode === 'Gradient' ? 'Start color' : 'Solid color'" v-model="wallpaperSettings.effectStart" />
++				<HexPicker v-if="wallpaperSettings.effectMode === 'Gradient'" label="End color" v-model="wallpaperSettings.effectEnd" />
++			</div>
++		</div>
++		<details v-if="wallpaperSettings.musicParticles || wallpaperSettings.soundWave" class="field">
++			<summary>Glow and outline</summary>
++			<div class="field">
++				<HexPicker label="Glow color" v-model="wallpaperSettings.glowColor" />
++				<div class="ranges">
++					<AppearanceRange label="Glow intensity" v-model="wallpaperSettings.glowIntensity" :max="100" unit="%" />
++					<AppearanceRange label="Glow blur" v-model="wallpaperSettings.glowBlur" :max="24" unit=" px" />
++					<AppearanceRange label="Effects opacity" v-model="wallpaperSettings.effectOpacity" :max="100" unit="%" />
++					<AppearanceRange label="Contrast outline" v-model="wallpaperSettings.effectOutline" :max="5" unit=" px" />
++				</div>
++			</div>
++		</details>
++		<AppearanceRange v-if="wallpaperSettings.musicParticles" v-model="wallpaperSettings.particleCount" label="Particle count" :min="1" :max="60" unit="" />
++		<div class="ranges">
++			<AppearanceRange
++				v-model="wallpaperSettings.opacity"
++				label="Opacity"
++				:max="1"
++				:step="0.05"
++				:scale="100"
++				unit="%"
++			/>
++			<AppearanceRange v-model="wallpaperSettings.blur" label="Blur" :max="20" unit=" px" />
++		</div>
++		<div class="field">
++			<span id="preset-label">Theme preset</span>
++			<DropdownSelect
++				name="theme-preset"
++				aria-labelledby="preset-label"
++				placeholder="Choose a preset"
++				:options="presetNames"
++				@update:model-value="selectPreset"
++			/>
++		</div>
++		<div class="field">
++			<span id="stylesheet-label">Linked stylesheet</span>
++			<DropdownSelect
++				name="linked-stylesheet"
++				aria-labelledby="stylesheet-label"
++				:model-value="linkedTheme || 'None'"
++				:options="['None', ...themeFiles]"
++				@focusin="refreshThemes"
++				@update:model-value="(name) => selectTheme(name === 'None' ? '' : name)"
++			/>
++			<small>{{ themesPath }}<br />Edits reload automatically. Custom CSS takes precedence.</small>
++		</div>
++		<div class="field">
++			<label for="copy-name">Save a copy of the editor CSS</label>
++			<div class="actions">
++				<input id="copy-name" v-model="newName" type="text" placeholder="Theme name" /><button
++					:disabled="!newName.trim()"
++					@click="saveCopy"
++				>
++					Save copy
++				</button>
++			</div>
++		</div>
++		<div class="media-row">
++			<strong>Import CSS theme</strong>
++			<div class="actions">
++				<button @click="filePicker?.click()">Choose file</button
++				><input ref="filePicker" hidden type="file" accept=".css,text/css" @change="importStyles" />
++			</div>
++		</div>
++		<WebsiteShortcuts settings />
++		<TokenControls v-model="css" />
++		<div class="field">
++			<label for="local-css">Custom CSS</label>
++			<textarea
++				id="local-css"
++				v-model="css"
++				rows="8"
++				spellcheck="false"
++				placeholder=":root.dark-mode { --color-brand: #b58aff; }"
++			/>
++			<div class="actions">
++				<button class="primary" @click="saveStyles">Save CSS</button
++				><button @click="exportCss">Export CSS</button
++				><button @click="resetStyles">Reset CSS</button>
++			</div>
++		</div>
++		<span role="status">{{ status }}</span>
++	</section>
++</template>
++
++<style scoped>
++.local-appearance {
++	display: grid;
++	gap: 20px;
++	padding: 8px 0 24px;
++	color: var(--color-base);
++}
++h3 {
++	margin: 0;
++	color: var(--color-contrast);
++}
++.switch-row, .sample-status {
++	display: flex;
++	align-items: center;
++	gap: 12px;
++}
++.switch-row { justify-content: space-between; min-height: 32px; }
++.switch-row label { flex: 1; cursor: pointer; }
++.color-stops {
++	display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
++	gap: 12px; max-width: 21rem; padding: 12px;
++	border: 1px solid var(--surface-5); border-radius: 12px; background: var(--surface-2);
++}
++.gradient-preview { grid-column: 1 / -1; height: 10px; border-radius: 6px; }
++.sample-chip { width: 14px; height: 14px; border: 1px solid var(--surface-5); border-radius: 50%; }
++.media-group,
++.field {
++	display: grid;
++	gap: 10px;
++	min-width: 0;
++}
++.media-row {
++	display: grid;
++	grid-template-columns: 9rem minmax(0, 1fr);
++	align-items: center;
++	gap: 12px;
++}
++.field > label,
++.field > span,
++.media-row strong {
++	font-weight: 600;
++}
++.actions {
++	display: flex;
++	flex-wrap: wrap;
++	align-items: center;
++	gap: 10px;
++	min-width: 0;
++}
++.filename,
++small {
++	overflow-wrap: anywhere;
++}
++small {
++	line-height: 1.5;
++	color: var(--color-secondary);
++}
++.ranges {
++	display: grid;
++	grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
++	gap: 24px;
++}
++button:not([role='switch']),
++input[type='text'],
++textarea {
++	box-sizing: border-box;
++	font: inherit;
++	color: var(--color-contrast);
++	background: var(--surface-3, #27292e);
++	border: 1px solid var(--surface-5, #42444a);
++	border-radius: 8px;
++}
++button:not([role='switch']) {
++	min-height: 36px;
++	padding: 6px 12px;
++	font-weight: 600;
++	cursor: pointer;
++	background: var(--surface-4, #34363c);
++}
++button:not([role='switch']):hover:enabled {
++	background: var(--surface-5, #42444a);
++}
++button.primary {
++	color: #092315;
++	background: var(--color-brand);
++	border-color: transparent;
++}
++button.primary:hover {
++	background: color-mix(in srgb,var(--color-brand) 80%,white);
++}
++button:disabled {
++	opacity: 0.5;
++	cursor: default;
++}
++input[type='text'] {
++	min-width: 0;
++	width: min(100%, 18rem);
++	min-height: 36px;
++	padding: 6px 10px;
++}
++textarea {
++	width: 100%;
++	padding: 12px;
++	font:
++		0.9rem/1.55 ui-monospace,
++		Consolas,
++		monospace;
++	resize: vertical;
++}
++button:focus-visible,
++input:focus-visible,
++textarea:focus-visible {
++	outline: 2px solid var(--color-brand);
++	outline-offset: 2px;
++}
++input[hidden],
++[role='status']:empty {
++	display: none;
++}
++:deep(.animated-dropdown) {
++	width: 100%;
++}
++:deep(.animated-dropdown .selected),
++:deep(.animated-dropdown .options) {
++	background: var(--surface-4, #34363c);
++	color: var(--color-contrast);
++	border-radius: 8px;
++}
++:deep(summary) {
++	cursor: pointer;
++	font-weight: 600;
++}
++@media (max-width: 540px) {
++	.media-row {
++		grid-template-columns: 1fr;
++		gap: 8px;
++	}
++}
++</style>
+diff --git a/apps/app-frontend/src/features/settings/display/local-theme.ts b/apps/app-frontend/src/features/settings/display/local-theme.ts
+new file mode 100644
+index 0000000..568c8e1
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/local-theme.ts
+@@ -0,0 +1,97 @@
++import parse from 'postcss/lib/parse'
++import { reactive, watch } from 'vue'
++
++const cssKey = 'local-appearance-css'
++export function readLocalCss(): string {
++	return localStorage.getItem(cssKey) ?? ''
++}
++
++export function applyLocalCss(css = readLocalCss()) {
++	try {
++		parse(css)
++	} catch {
++		return false
++	}
++	let style = document.getElementById(cssKey)
++	if (!style) {
++		style = document.createElement('style')
++		style.id = cssKey
++		document.head.appendChild(style)
++	}
++	style.textContent = css
++	return true
++}
++
++export function saveLocalCss(css: string) {
++	if (!applyLocalCss(css)) throw new Error('Check CSS syntax before saving.')
++	localStorage.setItem(cssKey, css)
++}
++
++export const wallpaperSettings = reactive({
++	fit: 'cover' as 'cover' | 'contain' | 'fill' | 'scale-down' | 'full-bleed',
++	smartFit: true,
++	accentMode: 'Theme default' as 'Theme default' | 'Match wallpaper' | 'Custom color',
++	customAccent: '#b58aff',
++	rotations: {} as Record<string, number>,
++	opacity: 1,
++	glass: false,
++	soundWave: true,
++	musicParticles: true,
++	effectMode: 'Wallpaper' as 'Wallpaper' | 'Launcher accent' | 'Solid' | 'Gradient',
++	effectStart: '#b58aff',
++	effectEnd: '#57caff',
++	particleCount: 18,
++	glowColor: '#bb9cff',
++	glowIntensity: 45,
++	glowBlur: 7,
++	effectOpacity: 90,
++	effectOutline: 2,
++	pausedHome: false,
++	pausedSidebar: false,
++	audioTarget: 'none' as 'none' | 'home' | 'sidebar',
++	iconOpacity: 0.55,
++	blur: 0,
++})
++try {
++	const saved = JSON.parse(localStorage.getItem('local-wallpaper-options') ?? '{}')
++	if (['cover', 'contain', 'fill', 'scale-down', 'full-bleed'].includes(saved.fit)) wallpaperSettings.fit = saved.fit
++	if (['Theme default', 'Match wallpaper', 'Custom color'].includes(saved.accentMode))
++		wallpaperSettings.accentMode = saved.accentMode
++	if (typeof saved.customAccent === 'string' && /^#[0-9a-f]{6}$/i.test(saved.customAccent))
++		wallpaperSettings.customAccent = saved.customAccent
++	if (typeof saved.smartFit === 'boolean') wallpaperSettings.smartFit = saved.smartFit
++	if (saved.rotations && typeof saved.rotations === 'object') {
++		for (const [key, angle] of Object.entries(saved.rotations)) {
++			if (/^(home|sidebar):/.test(key) && typeof angle === 'number' && [90, 180, 270].includes(angle))
++				wallpaperSettings.rotations[key] = angle
++		}
++	}
++	if (typeof saved.soundWave === 'boolean') wallpaperSettings.soundWave = saved.soundWave
++	if (['Wallpaper', 'Launcher accent', 'Solid', 'Gradient'].includes(saved.effectMode))
++		wallpaperSettings.effectMode = saved.effectMode
++	else if (saved.autoParticleColor === false) wallpaperSettings.effectMode = 'Launcher accent'
++	for (const key of ['effectStart', 'effectEnd', 'glowColor'] as const) {
++		if (typeof saved[key] === 'string' && /^#[0-9a-f]{6}$/i.test(saved[key])) wallpaperSettings[key] = saved[key]
++	}
++	if (typeof saved.musicParticles === 'boolean') wallpaperSettings.musicParticles = saved.musicParticles
++	for (const [key, max] of [['glowIntensity', 100], ['glowBlur', 24], ['effectOpacity', 100], ['effectOutline', 5]] as const) {
++		if (Number.isFinite(saved[key])) wallpaperSettings[key] = Math.min(max, Math.max(0, saved[key]))
++	}
++	if (Number.isFinite(saved.particleCount))
++		wallpaperSettings.particleCount = Math.min(60, Math.max(1, Math.round(saved.particleCount)))
++	wallpaperSettings.pausedHome = saved.pausedHome === true
++	wallpaperSettings.pausedSidebar = saved.pausedSidebar === true
++	if (['none', 'home', 'sidebar'].includes(saved.audioTarget))
++		wallpaperSettings.audioTarget = saved.audioTarget
++	if (typeof saved.glass === 'boolean') wallpaperSettings.glass = saved.glass
++	if (Number.isFinite(saved.iconOpacity))
++		wallpaperSettings.iconOpacity = Math.min(1, Math.max(0, saved.iconOpacity))
++	if (Number.isFinite(saved.opacity))
++		wallpaperSettings.opacity = Math.min(1, Math.max(0, saved.opacity))
++	if (Number.isFinite(saved.blur)) wallpaperSettings.blur = Math.min(20, Math.max(0, saved.blur))
++} catch {
++	/* Corrupt preferences fall back to the defaults. */
++}
++watch(wallpaperSettings, (options) =>
++	localStorage.setItem('local-wallpaper-options', JSON.stringify(options)),
++)
+diff --git a/apps/app-frontend/src/features/settings/display/music-effects.vue b/apps/app-frontend/src/features/settings/display/music-effects.vue
+new file mode 100644
+index 0000000..7a2013d
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/music-effects.vue
+@@ -0,0 +1,176 @@
++<script setup lang="ts">
++import { onMounted, onBeforeUnmount, ref } from 'vue'
++
++import { signal } from './wallpaper-audio'
++import { sampled } from './wallpaper-accent'
++import { wallpaperSettings } from './local-theme'
++
++const canvas = ref<HTMLCanvasElement>()
++let cleanup: (() => void) | undefined
++
++onMounted(() => {
++	const element = canvas.value
++	const ctx = element?.getContext('2d')
++	if (!element || !ctx) return
++
++	const notes = Array.from({ length: 60 }, () => ({
++		x: Math.random(),
++		phase: Math.random(),
++		period: 4 + Math.random() * 5,
++		size: 11 + Math.random() * 10,
++		glyph: Math.random() > 0.5 ? '♪' : '♫',
++	}))
++	const motion = matchMedia('(prefers-reduced-motion: reduce)')
++	let width = 0
++	let height = 0
++	let pointerX = -1000
++	let pointerY = -1000
++	let frame = 0
++	let time = 0
++	let previous = 0
++	let gradient: CanvasGradient | undefined
++	let gradientKey = ''
++	let palette: string[] = []
++	let paletteKey = ''
++	let motionEnergy = 0
++	let motionBass = 0
++	let motionBeat = 0
++
++	function render(now: number) {
++		if (!ctx || !element) return
++		frame = 0
++		const dt = previous ? Math.min(0.05, (now - previous) / 1000) : 0
++		const blend = 1 - Math.exp(-dt * 12)
++		motionEnergy += blend * (signal.energy - motionEnergy)
++		motionBass += blend * (signal.bass - motionBass)
++		motionBeat += blend * (signal.beat - motionBeat)
++		time += dt * (1 + motionEnergy * 0.85)
++		previous = now
++		ctx.clearRect(0, 0, width, height)
++		const { effectMode, effectStart, effectEnd } = wallpaperSettings
++		const keyColors = effectStart + effectEnd
++		if (effectMode === 'Gradient' && paletteKey !== keyColors) {
++			const channels = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
++			const start = channels(effectStart), end = channels(effectEnd)
++			palette = Array.from({ length: 256 }, (_, i) => 'rgb(' +
++				start.map((c, k) => Math.round(c + (end[k] - c) * i / 255)).join(',') + ')')
++			paletteKey = keyColors
++		}
++		if (effectMode === 'Gradient') {
++			const key = [width, element.width, effectStart, effectEnd].join(':')
++			if (!gradient || gradientKey !== key) {
++				gradient = ctx.createLinearGradient(0, 0, width, 0)
++				gradient.addColorStop(0, effectStart)
++				gradient.addColorStop(1, effectEnd)
++				gradientKey = key
++			}
++			ctx.fillStyle = gradient
++		} else ctx.fillStyle = effectMode === 'Solid' ? effectStart : getComputedStyle(element).color
++		if (wallpaperSettings.soundWave) {
++			ctx.save()
++			ctx.globalAlpha = wallpaperSettings.effectOpacity / 100
++			ctx.lineJoin = 'round'
++			ctx.beginPath()
++			const spacing = Math.max(5, width / 170)
++			for (let x = 1; x < width; x += spacing) {
++				const envelope = (1 + Math.sin(x / 106 - time * 1.5)) / 2
++				const bar = 2 + envelope * (7 + 6 * Math.sin(x / 37 + time * 2))
++				const fade = Math.min(1, x / 40, (width - x) / 40)
++				const h = (bar + envelope * (28 * motionBass + 15 * motionBeat + 12 * motionEnergy)) * fade
++				ctx.roundRect(x, height - h, 2, h, 1)
++			}
++			if (wallpaperSettings.effectOutline) {
++				ctx.strokeStyle = 'rgba(12,14,19,.9)'
++				ctx.lineWidth = wallpaperSettings.effectOutline
++				ctx.stroke()
++			}
++			ctx.shadowColor = wallpaperSettings.glowColor + Math.round(wallpaperSettings.glowIntensity * 2.55).toString(16).padStart(2, '0')
++			ctx.shadowBlur = wallpaperSettings.glowBlur * window.devicePixelRatio
++			ctx.fill()
++			ctx.restore()
++		}
++		if (wallpaperSettings.musicParticles) {
++			for (let i = 0; i < wallpaperSettings.particleCount; i++) {
++				const note = notes[i]
++				const progress = (note.phase + time / note.period) % 1
++				const x = width * note.x + 13 * Math.sin(progress * 5 + note.phase * 8)
++				const y = height + note.size - progress * (height + note.size)
++				const glow = Math.max(0, 1 - Math.hypot(x - pointerX, y - pointerY) / 52)
++				ctx.save()
++				ctx.globalAlpha = Math.min(1, Math.sin(Math.PI * progress) * 3) * wallpaperSettings.effectOpacity / 100
++				ctx.font = (note.size * (1 + 0.13 * motionBeat)) + 'px system-ui'
++				if (effectMode === 'Gradient') ctx.fillStyle = palette[Math.round(progress * 255)]
++				if (wallpaperSettings.effectOutline > 0) {
++					ctx.lineJoin = 'round'
++					ctx.lineWidth = wallpaperSettings.effectOutline + 1
++					ctx.strokeStyle = '#15151c'
++					ctx.strokeText(note.glyph, x, y)
++					ctx.lineWidth = Math.min(1, wallpaperSettings.effectOutline)
++					ctx.strokeStyle = '#ebebf0'
++					ctx.strokeText(note.glyph, x, y)
++				}
++				ctx.shadowColor = wallpaperSettings.glowColor + Math.round(wallpaperSettings.glowIntensity * 2.55).toString(16).padStart(2, '0')
++				ctx.shadowBlur = wallpaperSettings.glowBlur * (1 + glow * 0.4 + motionEnergy * 0.35) * window.devicePixelRatio
++				ctx.fillText(note.glyph, x, y)
++				ctx.restore()
++			}
++		}
++		ctx.globalAlpha = 1
++		frame = requestAnimationFrame(render)
++	}
++
++	function sync() {
++		cancelAnimationFrame(frame)
++		previous = 0
++		ctx?.clearRect(0, 0, width, height)
++		if (!document.hidden && !motion.matches) frame = requestAnimationFrame(render)
++	}
++	const observer = new ResizeObserver(() => {
++		const rect = element.getBoundingClientRect()
++		width = rect.width
++		height = rect.height
++		const scale = Math.min(2, window.devicePixelRatio || 1)
++		element.width = Math.round(width * scale)
++		element.height = Math.round(height * scale)
++		ctx.setTransform(scale, 0, 0, scale, 0, 0)
++		sync()
++	})
++	function move(event: PointerEvent) {
++		pointerX = event.clientX - element!.getBoundingClientRect().left
++		pointerY = event.clientY - (window.innerHeight - height)
++	}
++	function leave() {
++		pointerX = pointerY = -1000
++	}
++	observer.observe(element)
++	window.addEventListener('pointermove', move, { passive: true })
++	document.documentElement.addEventListener('pointerleave', leave)
++	document.addEventListener('visibilitychange', sync)
++	motion.addEventListener('change', sync)
++	cleanup = () => {
++		cancelAnimationFrame(frame)
++		observer.disconnect()
++		window.removeEventListener('pointermove', move)
++		document.documentElement.removeEventListener('pointerleave', leave)
++		document.removeEventListener('visibilitychange', sync)
++		motion.removeEventListener('change', sync)
++	}
++})
++onBeforeUnmount(() => cleanup?.())
++</script>
++
++<template>
++	<canvas :style="{ color: wallpaperSettings.effectMode === 'Wallpaper' && sampled ? sampled : undefined }" ref="canvas" class="music-effects" aria-hidden="true" />
++</template>
++
++<style scoped>
++.music-effects {
++	position: fixed;
++	inset: auto 0 0 4rem;
++	width: calc(100% - 4rem);
++	height: min(24vh, 180px);
++	z-index: 1;
++	pointer-events: none;
++	color: var(--color-brand);
++}
++</style>
+diff --git a/apps/app-frontend/src/features/settings/display/shell-appearance.ts b/apps/app-frontend/src/features/settings/display/shell-appearance.ts
+new file mode 100644
+index 0000000..a23ef6a
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/shell-appearance.ts
+@@ -0,0 +1,52 @@
++import { reactive, watchEffect } from 'vue'
++
++export const navigation = [
++	'Home',
++	'Discover',
++	'Skins',
++	'Screenshots',
++	'Hosting',
++	'Quick instances',
++	'New instance',
++	'Settings',
++	'Account',
++] as const
++export const layouts = [
++	'Use existing layout',
++	'Showcase grid',
++	'Compact cards',
++	'Sleek list',
++] as const
++const key = 'local-shell-appearance-v1'
++export const shell = reactive({
++	opacity: 100,
++	lastOpacity: 70,
++	layout: 'Use existing layout',
++	hidden: ['Hosting'] as string[],
++})
++try {
++	const saved = JSON.parse(localStorage.getItem(key) ?? '{}')
++	if (Number.isFinite(saved.opacity)) shell.opacity = Math.min(100, Math.max(0, saved.opacity))
++	if (Number.isFinite(saved.lastOpacity))
++		shell.lastOpacity = Math.min(100, Math.max(1, saved.lastOpacity))
++	if (layouts.includes(saved.layout)) shell.layout = saved.layout
++	if (Array.isArray(saved.hidden)) shell.hidden = navigation.filter((n) => saved.hidden.includes(n))
++} catch {
++	/* Use defaults when the saved preferences cannot be read. */
++}
++export function toggleTransparency() {
++	if (shell.opacity > 0) {
++		shell.lastOpacity = shell.opacity
++		shell.opacity = 0
++	} else shell.opacity = shell.lastOpacity
++}
++export function toggleNav(name: string) {
++	shell.hidden = shell.hidden.includes(name)
++		? shell.hidden.filter((n) => n !== name)
++		: [...shell.hidden, name]
++}
++watchEffect(() => {
++	document.documentElement.style.setProperty('--local-surface-opacity', shell.opacity + '%')
++	document.documentElement.dataset.translucent = String(shell.opacity < 100)
++	localStorage.setItem(key, JSON.stringify(shell))
++})
+diff --git a/apps/app-frontend/src/features/settings/display/shell-controls.vue b/apps/app-frontend/src/features/settings/display/shell-controls.vue
+new file mode 100644
+index 0000000..4fd093b
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/shell-controls.vue
+@@ -0,0 +1,68 @@
++<script setup lang="ts">
++import { DropdownSelect } from '@modrinth/ui'
++import AppearanceRange from './appearance-range.vue'
++import { shell, layouts, navigation, toggleNav, toggleTransparency } from './shell-appearance'
++defineProps<{ quick?: boolean }>()
++</script>
++<template>
++	<div class="shell-controls">
++		<AppearanceRange v-model="shell.opacity" label="Button and card opacity" :max="100" unit="%" />
++		<button type="button" :aria-pressed="shell.opacity === 0" @click="toggleTransparency">
++			See-through surfaces
++		</button>
++		<label>Library layout</label>
++		<DropdownSelect
++			name="library-layout"
++			aria-label="Library layout"
++			:options="[...layouts]"
++			v-model="shell.layout"
++		/>
++		<details v-if="!quick">
++			<summary>Left sidebar icons</summary>
++			<div class="icons">
++				<label v-for="name in navigation" :key="name"
++					><input
++						type="checkbox"
++						:checked="!shell.hidden.includes(name)"
++						@change="toggleNav(name)"
++					/>
++					{{ name }}</label
++				>
++			</div>
++			<small>Ctrl + , opens Settings even when its icon is hidden.</small>
++		</details>
++	</div>
++</template>
++<style scoped>
++.shell-controls,
++.icons {
++	display: grid;
++	gap: 10px;
++	min-width: 0;
++}
++.shell-controls {
++	grid-template-columns: minmax(0, 1fr);
++}
++.shell-controls :deep(.animated-dropdown),
++.shell-controls :deep(.selected) {
++	box-sizing: border-box;
++	width: 100%;
++	min-width: 0;
++}
++.icons {
++	grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
++	padding: 12px 0;
++}
++button {
++	background: var(--surface-3);
++	color: var(--color-contrast);
++	border: 1px solid var(--surface-5);
++	border-radius: 8px;
++	padding: 8px 12px;
++	justify-self: start;
++	cursor: pointer;
++}
++button[aria-pressed='true'] {
++	border-color: var(--color-brand);
++}
++</style>
+diff --git a/apps/app-frontend/src/features/settings/display/shortcut-icon.vue b/apps/app-frontend/src/features/settings/display/shortcut-icon.vue
+new file mode 100644
+index 0000000..07dff41
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/shortcut-icon.vue
+@@ -0,0 +1,56 @@
++<script setup lang="ts">
++import { ref, watchEffect } from 'vue'
++const props = defineProps<{ src: string }>()
++const canvas = ref<HTMLCanvasElement>()
++watchEffect((cleanup) => {
++	const dest = canvas.value,
++		image = new Image()
++	image.src = props.src
++	if (!dest) return
++	let active = true
++	cleanup(() => {
++		active = false
++	})
++	void image
++		.decode()
++		.then(() => {
++			if (!active) return
++			const sample = document.createElement('canvas')
++			sample.width = sample.height = 64
++			const ctx = sample.getContext('2d')!
++			ctx.drawImage(image, 0, 0, 64, 64)
++			const pixels = ctx.getImageData(0, 0, 64, 64).data
++			let left = 64,
++				top = 64,
++				right = -1,
++				bottom = -1
++			for (let y = 0; y < 64; y++)
++				for (let x = 0; x < 64; x++) {
++					if (pixels[(y * 64 + x) * 4 + 3] < 20) continue
++					left = Math.min(left, x)
++					right = Math.max(right, x)
++					top = Math.min(top, y)
++					bottom = Math.max(bottom, y)
++				}
++			const target = dest.getContext('2d')!
++			target.clearRect(0, 0, 64, 64)
++			if (right < left) return
++			const w = right - left + 1,
++				h = bottom - top + 1,
++				scale = 60 / Math.max(w, h)
++			target.drawImage(
++				sample,
++				left,
++				top,
++				w,
++				h,
++				(64 - w * scale) / 2,
++				(64 - h * scale) / 2,
++				w * scale,
++				h * scale,
++			)
++		})
++		.catch(() => {})
++})
++</script>
++<template><canvas ref="canvas" width="64" height="64" aria-hidden="true" /></template>
+diff --git a/apps/app-frontend/src/features/settings/display/theme-files.ts b/apps/app-frontend/src/features/settings/display/theme-files.ts
+new file mode 100644
+index 0000000..1e522ff
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/theme-files.ts
+@@ -0,0 +1,95 @@
++import parse from 'postcss/lib/parse'
++import { appConfigDir, join } from '@tauri-apps/api/path'
++import {
++	BaseDirectory,
++	exists,
++	mkdir,
++	readDir,
++	readTextFile,
++	stat,
++	writeTextFile,
++} from '@tauri-apps/plugin-fs'
++import { ref } from 'vue'
++
++const directory = 'themes'
++const options = { baseDir: BaseDirectory.AppConfig }
++export const themeFiles = ref<string[]>([])
++export const themesPath = ref('')
++export const linkedTheme = ref(localStorage.getItem('local-linked-theme') ?? '')
++let lastVersion = ''
++let reading = false
++
++function validName(name: string) {
++	return /^[\w -]{1,80}\.css$/i.test(name) && !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])\./i.test(name)
++}
++
++export async function refreshThemes() {
++	await mkdir(directory, { ...options, recursive: true })
++	themesPath.value = await join(await appConfigDir(), directory)
++	themeFiles.value = (await readDir(directory, options))
++		.filter((entry) => entry.isFile && validName(entry.name))
++		.map((entry) => entry.name)
++		.sort()
++}
++
++export async function duplicateTheme(name: string, css: string) {
++	const filename = name.trim().replace(/\.css$/i, '') + '.css'
++	if (!validName(filename))
++		throw new Error('Use a theme name with letters, numbers, spaces, or hyphens.')
++	await writeTextFile(directory + '/' + filename, css, { ...options, createNew: true })
++	await refreshThemes()
++}
++
++export function selectTheme(filename: string) {
++	linkedTheme.value = filename
++	localStorage.setItem('local-linked-theme', filename)
++	lastVersion = ''
++	void reloadTheme().catch(console.error)
++}
++
++async function reloadTheme() {
++	if (reading) return
++	reading = true
++	try {
++		let style = document.getElementById('local-linked-css')
++		const filename = linkedTheme.value
++		if (!validName(filename)) {
++			style?.remove()
++			return
++		}
++		const path = directory + '/' + filename
++		if (!(await exists(path, options))) {
++			style?.remove()
++			lastVersion = ''
++			return
++		}
++		const info = await stat(path, options)
++		const version = [filename, info.size, info.mtime?.getTime()].join('/')
++		if (version === lastVersion) return
++		const css = await readTextFile(path, options)
++		if (filename !== linkedTheme.value) return
++		lastVersion = version
++		try {
++			parse(css)
++		} catch {
++			return
++		}
++		if (!style) {
++			style = document.createElement('style')
++			style.id = 'local-linked-css'
++			document.head.insertBefore(style, document.getElementById('local-appearance-css'))
++		}
++		style.textContent = css
++	} finally {
++		reading = false
++	}
++}
++
++export function watchThemeFile() {
++	const refresh = () => {
++		if (!document.hidden) reloadTheme().catch(console.error)
++	}
++	refresh()
++	const timer = window.setInterval(refresh, 1500)
++	return () => window.clearInterval(timer)
++}
+diff --git a/apps/app-frontend/src/features/settings/display/theme-presets.ts b/apps/app-frontend/src/features/settings/display/theme-presets.ts
+new file mode 100644
+index 0000000..a225970
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/theme-presets.ts
+@@ -0,0 +1,97 @@
++type Palette = [string, string, string, string, string, string, string, string]
++
++const palettes: Record<string, Palette> = {
++	'macOS Glass': [
++		'#151b2b',
++		'#212b3dcc',
++		'#354257b3',
++		'#495971',
++		'#5d708b',
++		'#95cbff',
++		'#f4f8ff',
++		'#d1deee',
++	],
++	'Grim Solid': [
++		'#14171a',
++		'#1c2024',
++		'#252b30',
++		'#333a40',
++		'#495159',
++		'#9ae4b9',
++		'#f3f5f7',
++		'#cbd4da',
++	],
++	'Midnight OLED': [
++		'#000000',
++		'#09090c',
++		'#13131c',
++		'#22222e',
++		'#343447',
++		'#b9a7ff',
++		'#faf8ff',
++		'#d5d0e7',
++	],
++	'Soft Pastel': [
++		'#f3e9e5',
++		'#fbf1ed',
++		'#fff8f3',
++		'#ead9d4',
++		'#dbc5c3',
++		'#864460',
++		'#362934',
++		'#554451',
++	],
++	'Wallpaper Showcase': [
++		'#111623',
++		'#1a2032bb',
++		'#222a3bbd',
++		'#394255',
++		'#505c74',
++		'#f4c984',
++		'#fffaf3',
++		'#e2dfdb',
++	],
++}
++
++export const presetNames = Object.keys(palettes)
++export function presetCss(name: string) {
++	const palette = palettes[name]
++	if (!palette) return ''
++	const keys = [
++		'surface-1',
++		'surface-2',
++		'surface-3',
++		'surface-4',
++		'surface-5',
++		'color-brand',
++		'color-text-primary',
++		'color-text-default',
++	]
++	let css =
++		':root[class] {\n' +
++		keys.map((key, i) => '  --' + key + ': ' + palette[i] + ';').join('\n') +
++		'\n}'
++	if (name === 'macOS Glass')
++		css +=
++			'\n.app-sidebar, [data-library-page-background] .bg-raised-bg { backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px #ffffff26, 0 4px 16px #0002; }'
++	return css
++}
++
++const paletteKey = 'home-palette'
++export function selectedHomePalette() {
++	const saved = localStorage.getItem(paletteKey)
++	return saved && presetNames.includes(saved) ? saved : ''
++}
++export function applyHomePalette(name = selectedHomePalette()) {
++	let style = document.getElementById('home-palette')
++	if (!style) {
++		style = document.createElement('style')
++		style.id = 'home-palette'
++		document.head.appendChild(style)
++	}
++	style.textContent = presetCss(name)
++}
++export function saveHomePalette(name: string) {
++	localStorage.setItem(paletteKey, name)
++	applyHomePalette(name)
++}
+diff --git a/apps/app-frontend/src/features/settings/display/token-controls.vue b/apps/app-frontend/src/features/settings/display/token-controls.vue
+new file mode 100644
+index 0000000..a842c81
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/token-controls.vue
+@@ -0,0 +1,79 @@
++<script setup lang="ts">
++import AppearanceRange from './appearance-range.vue'
++import { reactive } from 'vue'
++const css = defineModel<string>({ required: true })
++const settings = reactive({
++	accent: getComputedStyle(document.documentElement).getPropertyValue('--color-brand').trim().match(/^#[0-9a-f]{6}$/i)?.[0] ?? '#b58aff',
++	surface: '#293044',
++	opacity: 90,
++	blur: 0,
++	radius: 12,
++	border: 1,
++	shadow: 12,
++	spacing: 12,
++	gradient: '#aa91ed',
++})
++const start = '/* Local appearance controls */'
++const end = '/* End local controls */'
++function update() {
++	const s = settings
++	const tint =
++		s.surface +
++		Math.round(s.opacity * 2.55)
++			.toString(16)
++			.padStart(2, '0')
++	const rules = [
++		start,
++		':root[class] {',
++		'  --color-brand: ' + s.accent + ';',
++		'  --surface-3: ' + tint + ';',
++		'  --radius-lg: ' + s.radius + 'px;',
++		'  --loading-bar-gradient: linear-gradient(90deg, ' + s.accent + ', ' + s.gradient + ');',
++		'}',
++		'[data-local-home] { gap: ' + s.spacing + 'px; }',
++		'[data-local-home] .bg-raised-bg, .app-sidebar {',
++		'  border-radius: ' + s.radius + 'px;',
++		'  box-shadow: inset 0 0 0 ' +
++			s.border +
++			'px ' +
++			s.accent +
++			'40, 0 2px ' +
++			s.shadow +
++			'px #0004;',
++		'  backdrop-filter: ' + (s.blur ? 'blur(' + s.blur + 'px)' : 'none') + ';',
++		'}',
++		end,
++	].join('\n')
++	const first = css.value.indexOf(start)
++	const last = css.value.indexOf(end, first)
++	css.value =
++		first >= 0 && last >= first
++			? css.value.slice(0, first) + rules + css.value.slice(last + end.length)
++			: css.value.trimEnd() + '\n' + rules
++}
++const ranges = { opacity: 100, blur: 24, radius: 32, border: 6, shadow: 40, spacing: 32 }
++</script>
++<template>
++	<details>
++		<summary>Color and surface controls</summary>
++		<div class="grid grid-cols-2 gap-3 py-3">
++			<label v-for="key in ['accent', 'surface', 'gradient'] as const" :key="key" class="capitalize"
++				>{{ key }} <input v-model="settings[key]" type="color" @input="update"
++			/></label>
++			<AppearanceRange
++				v-for="(max, key) in ranges"
++				:key="key"
++				:model-value="settings[key]"
++				:label="key"
++				:max="max"
++				:unit="key === 'opacity' ? '%' : ' px'"
++				@update:model-value="
++					(value) => {
++						settings[key] = value
++						update()
++					}
++				"
++			/>
++		</div>
++	</details>
++</template>
+diff --git a/apps/app-frontend/src/features/settings/display/wallpaper-accent.ts b/apps/app-frontend/src/features/settings/display/wallpaper-accent.ts
+new file mode 100644
+index 0000000..b721e86
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/wallpaper-accent.ts
+@@ -0,0 +1,108 @@
++import { ref, watch, watchEffect } from 'vue'
++
++import { homeAssets } from './home-assets'
++import { wallpaperSettings } from './local-theme'
++
++export const accentStatus = ref('')
++export const sampled = ref('')
++const cache = new Map<string, string>()
++
++// Group nearby shades so texture and compression noise count toward the same color.
++export function dominantColor(pixels: Uint8ClampedArray) {
++	const bins = new Map<number, { weight: number; r: number; g: number; b: number }>()
++	for (let i = 0; i < pixels.length; i += 4) {
++		const [r, g, b, alpha] = pixels.subarray(i, i + 4)
++		if (alpha < 128) continue
++		const high = Math.max(r, g, b)
++		const low = Math.min(r, g, b)
++		const chroma = (high - low) / 255
++		const weight = (alpha / 255) * (0.15 + 3 * chroma) * (high < 32 || low > 230 ? 0.08 : 1)
++		const key = ((r >> 5) << 6) | ((g >> 5) << 3) | (b >> 5)
++		const bin = bins.get(key) ?? { weight: 0, r: 0, g: 0, b: 0 }
++		bin.weight += weight
++		bin.r += weight * r
++		bin.g += weight * g
++		bin.b += weight * b
++		bins.set(key, bin)
++	}
++	const winner = [...bins.values()].sort((a, b) => b.weight - a.weight)[0]
++	if (!winner) return ''
++	return '#' + [winner.r, winner.g, winner.b].map(channel =>
++		Math.round(channel / winner.weight).toString(16).padStart(2, '0')).join('')
++}
++
++watch(() => (wallpaperSettings.accentMode === 'Match wallpaper' ||
++	(wallpaperSettings.effectMode === 'Wallpaper' && (wallpaperSettings.soundWave || wallpaperSettings.musicParticles)))
++	? homeAssets.wallpapers : null,
++	(media, _, onCleanup) => {
++		sampled.value = ''
++		accentStatus.value = 'Choose a Home wallpaper to match its color.'
++		if (!media) return
++		const cached = cache.get(media.url)
++		function use(color: string) {
++			sampled.value = color
++			accentStatus.value = color ? 'Wallpaper accent ' + color.toUpperCase() : 'No usable color found. Using your theme accent.'
++		}
++		if (cached) { use(cached); return }
++		accentStatus.value = 'Reading wallpaper colors…'
++		const element = media.video ? document.createElement('video') : new Image()
++		element.crossOrigin = 'anonymous'
++		let finished = false
++		function release() {
++			finished = true
++			element.onload = element.onerror = null
++			if (element instanceof HTMLVideoElement) {
++				element.onloadeddata = element.onseeked = null
++				element.removeAttribute('src')
++				element.load()
++			} else element.removeAttribute('src')
++			clearTimeout(timer)
++		}
++		function sample() {
++			if (finished) return
++			try {
++				const canvas = document.createElement('canvas')
++				canvas.width = canvas.height = 48
++				const ctx = canvas.getContext('2d')
++				if (!ctx) throw Error()
++				ctx.drawImage(element, 0, 0, 48, 48)
++				const color = dominantColor(ctx.getImageData(0, 0, 48, 48).data)
++				if (color) cache.set(media!.url, color)
++				use(color)
++			} catch { use('') }
++			release()
++		}
++		const timer = setTimeout(() => { use(''); release() }, 12000)
++		onCleanup(release)
++		element.onerror = () => { use(''); release() }
++		if (element instanceof HTMLVideoElement) {
++			element.muted = true
++			element.preload = 'auto'
++			element.onloadeddata = () => {
++				const time = Math.min(3, element.duration * 0.12)
++				if (Number.isFinite(time) && time > 0.05) {
++					element.onseeked = sample
++					element.currentTime = time
++				} else sample()
++			}
++		} else element.onload = sample
++		element.src = media.url
++	}, { immediate: true })
++
++watchEffect(() => {
++	const mode = wallpaperSettings.accentMode
++	const color = mode === 'Custom color' ? wallpaperSettings.customAccent : mode === 'Match wallpaper' ? sampled.value : ''
++	const style = document.documentElement.style
++	if (!color) {
++		style.removeProperty('--color-brand')
++		style.removeProperty('--color-accent-contrast')
++		return
++	}
++	const [r, g, b] = [1, 3, 5].map(i => {
++		const channel = parseInt(color.slice(i, i + 2), 16) / 255
++		return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
++	})
++	const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
++	style.setProperty('--color-brand', color)
++	style.setProperty('--color-accent-contrast', luminance > 0.179 ? '#000000' : '#ffffff')
++})
+diff --git a/apps/app-frontend/src/features/settings/display/wallpaper-audio.ts b/apps/app-frontend/src/features/settings/display/wallpaper-audio.ts
+new file mode 100644
+index 0000000..22071fd
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/wallpaper-audio.ts
+@@ -0,0 +1,90 @@
++import { watch, type Ref } from 'vue'
++
++export const signal = { bass: 0, energy: 0, beat: 0 }
++
++// Analyse the selected wallpaper only. The browser keeps playing it normally.
++export function followWallpaperAudio(player: Ref<HTMLVideoElement | null>, muted: Ref<boolean>, layer: Ref<HTMLElement | undefined>) {
++	watch([player, muted], ([video, silent], _, cleanup) => {
++		if (!video || silent || !video.captureStream) return
++		let context: AudioContext | undefined
++		let stream: MediaStream | undefined
++		let source: MediaStreamAudioSourceNode | undefined
++		let frame = 0
++		let disposed = false
++		let last = 0
++		let averageBass = 0
++		let lastBeat = 0
++		const reset = () => {
++			cancelAnimationFrame(frame)
++			frame = 0
++			last = 0
++			averageBass = 0
++			signal.bass = signal.energy = signal.beat = 0
++			layer.value?.style.removeProperty('--audio-scale')
++		}
++		const start = () => {
++			if (disposed || video.paused || document.hidden || frame) return
++			try {
++				if (!stream) {
++					stream = video.captureStream!()
++					stream.addEventListener('addtrack', start)
++				}
++				if (!stream.getAudioTracks().length) return
++				context ??= new AudioContext()
++				if (context.state === 'suspended') void context.resume().catch(() => {})
++				source?.disconnect()
++				source = context.createMediaStreamSource(new MediaStream([stream.getAudioTracks()[0]]))
++				const analyser = context.createAnalyser()
++				analyser.fftSize = 1024
++				analyser.smoothingTimeConstant = 0.45
++				source.connect(analyser)
++				const spectrum = new Uint8Array(analyser.frequencyBinCount)
++				const samples = new Float32Array(analyser.fftSize)
++				const bassEnd = Math.max(2, Math.round(180 * analyser.fftSize / context.sampleRate))
++				function tick(now: number) {
++					frame = requestAnimationFrame(tick)
++					if (now - last < 30) return
++					last = now
++					analyser.getByteFrequencyData(spectrum)
++					analyser.getFloatTimeDomainData(samples)
++					let bass = 0, power = 0
++					for (let i = 1; i <= bassEnd; i++) bass += spectrum[i]
++					for (const sample of samples) power += sample * sample
++					bass /= bassEnd * 255
++					const energy = Math.min(1, 3 * Math.sqrt(power / samples.length))
++					signal.beat *= 0.78
++					if (bass > averageBass + 0.12 && energy > 0.04 && now - lastBeat > 180) {
++						signal.beat = 1
++						lastBeat = now
++					}
++					averageBass += 0.13 * (bass - averageBass)
++					signal.bass += 0.32 * (bass - signal.bass)
++					signal.energy += 0.32 * (energy - signal.energy)
++					layer.value?.style.setProperty('--audio-scale', String(1 + 0.018 * signal.bass + 0.012 * signal.beat))
++				}
++				frame = requestAnimationFrame(tick)
++			} catch { reset() }
++		}
++		const restart = () => { reset(); start() }
++		video.addEventListener('playing', start)
++		video.addEventListener('pause', reset)
++		video.addEventListener('emptied', reset)
++		document.addEventListener('visibilitychange', restart)
++		start()
++		cleanup(() => {
++			disposed = true
++			reset()
++			video.removeEventListener('playing', start)
++			video.removeEventListener('pause', reset)
++			video.removeEventListener('emptied', reset)
++			document.removeEventListener('visibilitychange', restart)
++			stream?.removeEventListener('addtrack', start)
++			stream?.getTracks().forEach(track => track.stop())
++			source?.disconnect()
++			if (context) void context.close()
++		})
++	}, { immediate: true })
++}
++declare global {
++	interface HTMLVideoElement { captureStream?: () => MediaStream }
++}
+diff --git a/apps/app-frontend/src/features/settings/display/wallpaper-gallery.vue b/apps/app-frontend/src/features/settings/display/wallpaper-gallery.vue
+new file mode 100644
+index 0000000..269c4d5
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/wallpaper-gallery.vue
+@@ -0,0 +1,117 @@
++<script setup lang="ts">
++import { onMounted, ref } from 'vue'
++import { openPath } from '@tauri-apps/plugin-opener'
++import { gallery, homeAssets, refreshGallery, selectAsset, wallpaperFolder } from './home-assets'
++const target = ref<'wallpapers' | 'sidebar'>('wallpapers')
++const error = ref('')
++async function run(action: () => Promise<void>) {
++	try {
++		error.value = ''
++		await action()
++	} catch (e) {
++		error.value = String(e)
++	}
++}
++onMounted(() => run(refreshGallery))
++</script>
++<template>
++	<section class="gallery">
++		<h4>Wallpaper library</h4>
++		<div class="actions">
++			<button
++				type="button"
++				@click="
++					run(async () => {
++						await refreshGallery()
++						await openPath(wallpaperFolder)
++					})
++				"
++			>
++				Open folder</button
++			><button type="button" @click="run(refreshGallery)">Refresh</button>
++		</div>
++		<div class="actions" aria-label="Wallpaper destination">
++			<button
++				v-for="entry in ['wallpapers', 'sidebar'] as const"
++				:key="entry"
++				type="button"
++				:aria-pressed="entry === target"
++				@click="target = entry"
++			>
++				{{ entry === 'wallpapers' ? 'Home' : 'Right sidebar' }}
++			</button>
++		</div>
++		<div v-if="gallery.length" class="tiles">
++			<button
++				v-for="item in gallery"
++				:key="item.filename"
++				:aria-pressed="homeAssets[target]?.filename === item.filename"
++				:title="item.name"
++				@click="run(() => selectAsset(target, item.filename, item.name))"
++			>
++				<video v-if="item.video" muted preload="metadata" playsinline :src="item.url + '#t=0.1'" />
++				<img v-else loading="lazy" alt="" :src="item.url" />
++				<span>{{ item.name }}</span>
++			</button>
++		</div>
++		<small v-else>Choose a wallpaper above or add a file to the folder and refresh.</small>
++		<small v-if="error" role="status">{{ error }}</small>
++	</section>
++</template>
++<style scoped>
++.gallery {
++	display: grid;
++	gap: 10px;
++	min-width: 0;
++	margin-bottom: 12px;
++}
++h4 {
++	margin: 0;
++	color: var(--color-contrast);
++}
++.actions {
++	display: flex;
++	gap: 8px;
++	flex-wrap: wrap;
++}
++button {
++	font: inherit;
++	background: var(--surface-3);
++	color: var(--color-contrast);
++	border: 1px solid var(--surface-5);
++	border-radius: 8px;
++	padding: 6px 10px;
++	cursor: pointer;
++}
++button[aria-pressed='true'] {
++	border-color: var(--color-brand);
++}
++.tiles {
++	display: grid;
++	grid-template-columns: repeat(auto-fill, minmax(min(100%, 125px), 1fr));
++	gap: 10px;
++	max-height: 260px;
++	overflow: auto;
++	padding: 2px;
++}
++.tiles button {
++	min-width: 0;
++	padding: 4px;
++	text-align: left;
++}
++.tiles img,
++.tiles video {
++	width: 100%;
++	aspect-ratio: 16/9;
++	object-fit: cover;
++	display: block;
++	border-radius: 5px;
++}
++.tiles span {
++	display: block;
++	overflow: hidden;
++	text-overflow: ellipsis;
++	white-space: nowrap;
++	padding: 4px;
++}
++</style>
+diff --git a/apps/app-frontend/src/features/settings/display/website-shortcut-state.ts b/apps/app-frontend/src/features/settings/display/website-shortcut-state.ts
+new file mode 100644
+index 0000000..63a358e
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/website-shortcut-state.ts
+@@ -0,0 +1,164 @@
++import { invoke } from '@tauri-apps/api/core'
++import { openUrl } from '@tauri-apps/plugin-opener'
++import { ref, shallowReactive } from 'vue'
++
++export interface Site {
++	id: string
++	name: string
++	url: string
++	browser: 'chrome' | 'system'
++	icon: string
++}
++const defaults = { enabled: true, size: 28, gap: 8, labels: true, background: 'Subtle' }
++export type Preferences = typeof defaults
++const storageKey = 'launcher-website-shortcuts-v2'
++export function website(raw: string) {
++	const url = new URL(raw)
++	if (url.protocol !== 'https:' || url.username || url.password || url.href.length > 2048)
++		throw Error('Enter an HTTPS website URL without credentials.')
++	return url.href
++}
++function png(value: unknown): value is string {
++	return (
++		typeof value === 'string' &&
++		value.length < 50000 &&
++		/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(value)
++	)
++}
++export function normalize(input: unknown) {
++	if (
++		!input ||
++		typeof input !== 'object' ||
++		!('sites' in input) ||
++		!Array.isArray(input.sites) ||
++		input.sites.length > 32
++	)
++		throw Error('Choose a shortcut configuration containing up to 32 sites.')
++	const used = new Set<string>()
++	const sites = input.sites.map((item): Site => {
++		if (!item || typeof item.name !== 'string' || !item.name.trim() || item.name.length > 80)
++			throw Error('Enter a site name of up to 80 characters.')
++		const id =
++			typeof item.id === 'string' && /^[\w-]{1,64}$/.test(item.id) && !used.has(item.id)
++				? item.id
++				: crypto.randomUUID()
++		used.add(id)
++		return {
++			id,
++			name: item.name.trim(),
++			url: website(item.url),
++			browser: item.browser === 'system' ? 'system' : 'chrome',
++			icon: png(item.icon) ? item.icon : '',
++		}
++	})
++	const p =
++		'prefs' in input && input.prefs && typeof input.prefs === 'object'
++			? (input.prefs as Partial<Preferences>)
++			: {}
++	return {
++		sites,
++		prefs: {
++			enabled: p.enabled !== false,
++			labels: p.labels !== false,
++			size: [24, 28, 32].includes(Number(p.size)) ? Number(p.size) : 28,
++			gap: Math.min(16, Math.max(4, Number(p.gap) || 8)),
++			background: ['Transparent', 'Subtle', 'Filled'].includes(p.background ?? '')
++				? String(p.background)
++				: 'Subtle',
++		},
++	}
++}
++const initial = () => {
++	try {
++		const saved = localStorage.getItem(storageKey)
++		if (saved) return normalize(JSON.parse(saved))
++		const previous = normalize(
++			JSON.parse(localStorage.getItem('launcher-website-shortcuts-v1') || '{}'),
++		)
++		previous.prefs.labels = true
++		localStorage.setItem(storageKey, JSON.stringify(previous))
++		return previous
++	} catch {
++		return { sites: [] as Site[], prefs: { ...defaults } }
++	}
++}
++export const state = ref(initial())
++export function store(config: unknown) {
++	const next = normalize(config)
++	localStorage.setItem(storageKey, JSON.stringify(next))
++	state.value = next
++}
++export function prefs(update: Partial<Preferences>) {
++	store({ ...state.value, prefs: { ...state.value.prefs, ...update } })
++}
++export function resetPrefs() {
++	prefs(defaults)
++}
++export function reorder(from: string, to: string) {
++	const arr = [...state.value.sites],
++		a = arr.findIndex((s) => s.id === from),
++		b = arr.findIndex((s) => s.id === to)
++	if (a < 0 || b < 0 || a === b) return
++	arr.splice(b, 0, arr.splice(a, 1)[0])
++	store({ ...state.value, sites: arr })
++}
++export async function launch(site: Site) {
++	const raw = website(site.url)
++	if (site.browser === 'chrome' && (await invoke<boolean>('open_shortcut_chrome', { raw })))
++		return ''
++	await openUrl(raw)
++	return site.browser === 'chrome' ? 'Chrome was unavailable. Opened in your default browser.' : ''
++}
++export async function thumbnail(file: Blob) {
++	if (file.size > 512000) throw Error('Choose an icon smaller than 500 KB.')
++	const image = new Image(),
++		url = URL.createObjectURL(file)
++	try {
++		image.src = url
++		await image.decode()
++		const canvas = document.createElement('canvas')
++		canvas.width = 64
++		canvas.height = 64
++		const scale = 64 / Math.max(image.naturalWidth, image.naturalHeight)
++		const w = image.naturalWidth * scale,
++			h = image.naturalHeight * scale
++		canvas.getContext('2d')!.drawImage(image, (64 - w) / 2, (64 - h) / 2, w, h)
++		return canvas.toDataURL('image/png')
++	} finally {
++		URL.revokeObjectURL(url)
++	}
++}
++type Cached = { icon: string; until: number }
++const cacheKey = 'launcher-shortcut-icons-v1'
++export const icons = shallowReactive<Record<string, Cached>>(Object.create(null))
++try {
++	const saved = JSON.parse(localStorage.getItem(cacheKey) || '{}')
++	for (const [k, v] of Object.entries(saved).slice(-32) as [string, Cached][])
++		if (v && Number.isFinite(v.until) && (png(v.icon) || v.icon === '')) icons[k] = v
++} catch {
++	/* Recreate a damaged cache. */
++}
++const pending = new Set<string>()
++export async function refreshIcon(site: Site) {
++	const host = new URL(site.url).hostname
++	if (site.icon || pending.has(host) || icons[host]?.until > Date.now()) return
++	pending.add(host)
++	let icon = icons[host]?.icon || '',
++		ttl = 3600000
++	try {
++		const data = await invoke<number[]>('shortcut_favicon', { raw: site.url })
++		icon = await thumbnail(new Blob([new Uint8Array(data)]))
++		ttl = 7 * 86400000
++	} catch {
++		/* Keep the last icon or the name initial while offline. */
++	} finally {
++		pending.delete(host)
++	}
++	icons[host] = { icon, until: Date.now() + ttl }
++	for (const key of Object.keys(icons).slice(0, -32)) delete icons[key]
++	try {
++		localStorage.setItem(cacheKey, JSON.stringify(icons))
++	} catch {
++		/* Memory cache remains usable. */
++	}
++}
+diff --git a/apps/app-frontend/src/features/settings/display/website-shortcuts.vue b/apps/app-frontend/src/features/settings/display/website-shortcuts.vue
+new file mode 100644
+index 0000000..c53622f
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/website-shortcuts.vue
+@@ -0,0 +1,447 @@
++<script setup lang="ts">
++import { computed, ref, watch } from 'vue'
++import { DropdownSelect } from '@modrinth/ui'
++import DesktopApps from './desktop-apps.vue'
++import { platform } from '@tauri-apps/plugin-os'
++import ShortcutIcon from './shortcut-icon.vue'
++import AppearanceRange from './appearance-range.vue'
++import {
++	state,
++	store,
++	prefs,
++	resetPrefs,
++	reorder,
++	launch,
++	icons,
++	refreshIcon,
++	thumbnail,
++	type Site,
++} from './website-shortcut-state'
++const props = defineProps<{ settings?: boolean }>()
++const editor = ref<Site | null>(null),
++	message = ref(''),
++	expanded = ref(false),
++	browserMenu = ref(false)
++const importInput = ref<HTMLInputElement>(),
++	customInput = ref<HTMLInputElement>()
++const formats = ['Transparent', 'Subtle', 'Filled']
++const windows = platform() === 'windows'
++const capacity = 4
++const shown = computed(() =>
++	props.settings || expanded.value ? state.value.sites : state.value.sites.slice(0, capacity),
++)
++watch(
++	() => state.value.sites,
++	(sites) => {
++		for (const site of sites) void refreshIcon(site)
++	},
++	{ immediate: true },
++)
++function edit(site?: Site) {
++	browserMenu.value = false
++	message.value = ''
++	editor.value = site
++		? { ...site }
++		: { id: crypto.randomUUID(), name: '', url: '', browser: 'chrome', icon: '' }
++}
++function switchBrowser() {
++	if (!editor.value) return
++	editor.value.browser = editor.value.browser === 'chrome' ? 'system' : 'chrome'
++	browserMenu.value = false
++}
++function save() {
++	const item = editor.value
++	if (!item) return
++	try {
++		const sites = state.value.sites.filter((s) => s.id !== item.id)
++		const index = state.value.sites.findIndex((s) => s.id === item.id)
++		sites.splice(index < 0 ? sites.length : index, 0, item)
++		store({ ...state.value, sites })
++		editor.value = null
++		message.value = ''
++	} catch (e) {
++		message.value = String(e)
++	}
++}
++function remove() {
++	store({ ...state.value, sites: state.value.sites.filter((s) => s.id !== editor.value?.id) })
++	editor.value = null
++}
++function move(delta: number) {
++	const i = state.value.sites.findIndex((s) => s.id === editor.value?.id)
++	const next = state.value.sites[i + delta]
++	if (i >= 0 && next) reorder(state.value.sites[i].id, next.id)
++}
++async function openSite(site: Site) {
++	try {
++		message.value = await launch(site)
++	} catch (e) {
++		message.value = String(e)
++	}
++}
++function drag(event: DragEvent, id: string) {
++	event.dataTransfer?.setData('application/x-launcher-shortcut', id)
++}
++function drop(event: DragEvent, id: string) {
++	reorder(event.dataTransfer?.getData('application/x-launcher-shortcut') || '', id)
++}
++async function readFile(event: Event, config: boolean) {
++	const input = event.target as HTMLInputElement,
++		file = input.files?.[0]
++	input.value = ''
++	if (!file) return
++	try {
++		if (config) {
++			if (file.size > 2000000) throw Error('Configuration exceeds 2 MB.')
++			store(JSON.parse(await file.text()))
++			editor.value = null
++		} else if (editor.value) {
++			if (!['image/png', 'image/svg+xml', 'image/webp'].includes(file.type))
++				throw Error('Choose PNG, SVG or WebP.')
++			editor.value.icon = await thumbnail(file)
++		}
++		message.value = ''
++	} catch (e) {
++		message.value = String(e)
++	}
++}
++function download() {
++	const href = URL.createObjectURL(
++		new Blob([JSON.stringify(state.value, null, 2)], { type: 'application/json' }),
++	)
++	const a = document.createElement('a')
++	a.href = href
++	a.download = 'website-shortcuts.json'
++	a.click()
++	setTimeout(() => URL.revokeObjectURL(href), 1000)
++}
++function iconFor(site: Site) {
++	return site.icon || icons[new URL(site.url).hostname]?.icon
++}
++</script>
++<template>
++	<section
++		v-if="settings || state.prefs.enabled"
++		class="shortcuts"
++		:class="{ rail: !settings }"
++		:style="{ '--icon-size': state.prefs.size + 'px', '--icon-gap': state.prefs.gap + 'px' }"
++	>
++		<h3>Website shortcuts</h3>
++		<div class="site-row" :class="{ named: state.prefs.labels }">
++			<button
++				v-for="site in shown"
++				:key="site.id"
++				class="site"
++				:class="state.prefs.background.toLowerCase()"
++				:aria-label="site.name"
++				v-tooltip="site.name"
++				draggable="true"
++				@dragstart="drag($event, site.id)"
++				@dragover.prevent
++				@drop.prevent="drop($event, site.id)"
++				@click="settings ? edit(site) : openSite(site)"
++				@contextmenu.prevent="edit(site)"
++			>
++				<ShortcutIcon v-if="iconFor(site)" :src="iconFor(site)!" /><span v-else class="initial">{{
++					site.name.slice(0, 1).toUpperCase()
++				}}</span>
++				<span v-if="state.prefs.labels" class="site-label">{{ site.name }}</span>
++			</button>
++			<button
++				v-if="!settings && state.sites.length > capacity"
++				:aria-expanded="expanded"
++				@click="expanded = !expanded"
++			>
++				{{ expanded ? 'Less' : 'More' }}
++			</button>
++			<button aria-label="Add website shortcut" v-tooltip="'Add website shortcut'" @click="edit()">
++				+
++			</button>
++		</div>
++		<form v-if="editor" class="site-editor" @submit.prevent="save">
++			<label>Website name<input v-model="editor.name" required maxlength="80" /></label>
++			<label
++				>Website URL<input
++					v-model="editor.url"
++					required
++					type="url"
++					placeholder="https://example.com"
++			/></label>
++			<div
++				class="browser-field"
++				@keydown.esc.prevent="browserMenu = false"
++				@focusout="
++					(event) => {
++						if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node))
++							browserMenu = false
++					}
++				"
++			>
++				<span>Open with</span>
++				<button
++					type="button"
++					class="browser-trigger"
++					:aria-expanded="browserMenu"
++					@click="browserMenu = !browserMenu"
++				>
++					{{ editor.browser === 'chrome' ? 'Google Chrome' : 'System default' }}
++					<span aria-hidden="true">▾</span>
++				</button>
++				<div v-if="browserMenu" class="browser-menu">
++					<button
++						type="button"
++						@click="switchBrowser"
++					>
++						{{ editor.browser === 'chrome' ? 'System default' : 'Google Chrome' }}
++					</button>
++				</div>
++			</div>
++			<div class="buttons">
++				<button type="button" @click="customInput?.click()">Choose icon</button
++				><button v-if="editor.icon" type="button" @click="editor.icon = ''">Use favicon</button
++				><input
++					hidden
++					ref="customInput"
++					type="file"
++					accept="image/png,image/webp,image/svg+xml"
++					@change="readFile($event, false)"
++				/>
++			</div>
++			<div v-if="state.sites.some((s) => s.id === editor?.id)" class="buttons">
++				<button type="button" @click="move(-1)">Move earlier</button
++				><button type="button" @click="move(1)">Move later</button
++				><button type="button" @click="remove">Delete</button>
++			</div>
++			<div class="buttons form-actions">
++				<button type="submit">Save</button
++				><button type="button" @click="editor = null">Cancel</button>
++			</div>
++		</form>
++		<template v-if="settings">
++			<label
++				><input
++					type="checkbox"
++					:checked="state.prefs.enabled"
++					@change="prefs({ enabled: !state.prefs.enabled })"
++				/>
++				Show shortcut bar</label
++			>
++			<label
++				><input
++					type="checkbox"
++					:checked="state.prefs.labels"
++					@change="prefs({ labels: !state.prefs.labels })"
++				/>
++				Show website names</label
++			>
++			<span>Icon size</span
++			><DropdownSelect
++				name="shortcut-size"
++				aria-label="Icon size"
++				:model-value="state.prefs.size"
++				:options="[24, 28, 32]"
++				:display-name="(n: number) => n + ' px'"
++				@update:model-value="(size) => prefs({ size })"
++			/>
++			<AppearanceRange
++				label="Icon spacing"
++				:min="4"
++				:max="16"
++				unit=" px"
++				:model-value="state.prefs.gap"
++				@update:model-value="(gap) => prefs({ gap })"
++			/>
++			<span>Icon background</span
++			><DropdownSelect
++				name="shortcut-background"
++				aria-label="Icon background"
++				:model-value="state.prefs.background"
++				:options="formats"
++				@update:model-value="(background) => prefs({ background })"
++			/>
++			<div class="buttons">
++				<button @click="download">Export shortcuts</button
++				><button @click="importInput?.click()">Import shortcuts</button
++				><button @click="resetPrefs">Reset appearance</button
++				><input
++					hidden
++					ref="importInput"
++					type="file"
++					accept=".json"
++					@change="readFile($event, true)"
++				/>
++			</div>
++		</template>
++		<small v-if="message" role="status">{{ message }}</small>
++		<DesktopApps v-if="windows" :settings="settings" />
++	</section>
++</template>
++<style scoped>
++.shortcuts,
++.site-editor,
++.site-editor label {
++	display: grid;
++	gap: 10px;
++	min-width: 0;
++}
++.rail {
++	padding: 1rem;
++	border-bottom: 1px solid var(--brand-gradient-border);
++}
++h3 {
++	margin: 0;
++	color: var(--color-contrast);
++	font-size: 1rem;
++}
++.site-row,
++.buttons {
++	display: flex;
++	gap: var(--icon-gap);
++	align-items: center;
++	flex-wrap: wrap;
++}
++button,
++.site-editor input:not([hidden]) {
++	border-radius: 8px;
++	border: 1px solid var(--surface-5);
++	background: var(--surface-3);
++	color: var(--color-contrast);
++	font: inherit;
++	padding: 6px 9px;
++}
++.site-editor input {
++	width: 100%;
++	min-width: 0;
++	box-sizing: border-box;
++}
++button {
++	cursor: pointer;
++}
++.site {
++	height: calc(var(--icon-size) + 6px);
++	display: inline-flex;
++	align-items: center;
++	gap: 4px;
++	padding: 2px;
++	transition:
++		transform 120ms,
++		border-color 120ms;
++}
++.site:hover,
++.site:focus-visible {
++	border-color: var(--color-brand);
++	transform: scale(1.04);
++}
++.site.transparent {
++	background: transparent;
++	border-color: transparent;
++}
++.site.subtle {
++	background: color-mix(in srgb, var(--surface-3) 45%, transparent);
++}
++.site img,
++.initial {
++	width: var(--icon-size);
++	height: var(--icon-size);
++	object-fit: contain;
++}
++.initial {
++	display: grid;
++	place-items: center;
++	color: var(--color-brand);
++	font-weight: 700;
++}
++.site-label {
++	max-width: 65px;
++	overflow: hidden;
++	text-overflow: ellipsis;
++	white-space: nowrap;
++}
++[hidden] {
++	display: none;
++}
++
++.shortcuts,
++.site-editor,
++.site-editor label,
++.browser-field,
++.browser-trigger,
++.browser-menu {
++	box-sizing: border-box;
++	width: 100%;
++	max-width: 100%;
++	min-width: 0;
++}
++.shortcuts,
++.site-editor,
++.site-editor label,
++.browser-field {
++	grid-template-columns: minmax(0, 1fr);
++}
++.site-row.named {
++	display: grid;
++	grid-template-columns: minmax(0, 1fr);
++	justify-items: start;
++}
++.named .site {
++	width: 100%;
++	min-width: 0;
++	box-sizing: border-box;
++	justify-content: flex-start;
++	gap: 10px;
++	padding: 6px 10px;
++	height: calc(var(--icon-size) + 14px);
++}
++.named .site-label {
++	max-width: none;
++	min-width: 0;
++	text-align: left;
++}
++.site canvas,
++.initial {
++	width: var(--icon-size);
++	height: var(--icon-size);
++	flex: none;
++}
++.site-editor input:not([hidden]) {
++	min-height: 36px;
++	padding: 8px 10px;
++}
++.browser-field {
++	display: grid;
++	gap: 8px;
++}
++.browser-trigger {
++	display: flex;
++	align-items: center;
++	justify-content: space-between;
++	padding: 8px 10px;
++}
++.browser-menu {
++	position: relative;
++	z-index: 50;
++	background: #18181b;
++	color: #fafafa;
++	border: 1px solid #2e2e32;
++	border-radius: 8px;
++	padding: 4px;
++	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
++}
++.browser-menu button {
++	width: 100%;
++	box-sizing: border-box;
++	text-align: left;
++	color: inherit;
++	background: transparent;
++	border: 0;
++}
++.browser-menu button:hover,
++.browser-menu button:focus-visible {
++	background: #343438;
++}
++.form-actions {
++	margin-top: 12px;
++	display: flex;
++	gap: 8px;
++}
++</style>
+diff --git a/apps/app-frontend/src/features/settings/settings-actions.ts b/apps/app-frontend/src/features/settings/settings-actions.ts
+index e7bfa51..65ba892 100644
+--- a/apps/app-frontend/src/features/settings/settings-actions.ts
++++ b/apps/app-frontend/src/features/settings/settings-actions.ts
+@@ -7,6 +7,7 @@ export type InstanceDefaultsTab = 'sandbox' | 'java' | 'window' | 'hooks'
+  */
+ export interface SettingsActions {
+ 	openSettings: () => void
++	openAppearance: () => void
+ 	openProfile: () => void
+ 	openFeatureFlags: () => void
+ 	openSyncedOptions: () => void
+diff --git a/apps/app-frontend/src/main.js b/apps/app-frontend/src/main.js
+index f80f6c8..fc7e554 100644
+--- a/apps/app-frontend/src/main.js
++++ b/apps/app-frontend/src/main.js
+@@ -6,6 +6,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
+ import { createApp } from 'vue'
+ 
+ import App from '@/App.vue'
++import '@/features/settings/display/launcher-appearance.css'
+ import { overlayScrollbarsDirective } from '@/directives/overlayScrollbars'
+ import { setupErrorReporting } from '@/helpers/error-reporting'
+ import { debugStartup, traceStartupStep } from '@/helpers/startup-debug'
+diff --git a/apps/app-frontend/src/pages/Index.vue b/apps/app-frontend/src/pages/Index.vue
+index 45bbc6e..c9b6b63 100644
+--- a/apps/app-frontend/src/pages/Index.vue
++++ b/apps/app-frontend/src/pages/Index.vue
+@@ -16,6 +16,9 @@ import { onBeforeRouteLeave } from 'vue-router'
+ import LibrarySection from '@/components/ui/library/index.vue'
+ import { libraryScrollTop } from '@/components/ui/library/view-state'
+ import WelcomeScreen from '@/components/ui/WelcomeScreen.vue'
++import { wallpaperSettings } from '@/features/settings/display/local-theme'
++import ShellControls from '@/features/settings/display/shell-controls.vue'
++import HomeWallpaper from '@/features/settings/display/home-wallpaper.vue'
+ import RecentWorldsList from '@/components/ui/world/RecentWorldsList.vue'
+ import { useAppSettings } from '@/composables/use-app-settings.ts'
+ import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
+@@ -121,10 +124,15 @@ function openPageContextMenu(event: MouseEvent) {
+ 	<WelcomeScreen v-if="isReady && !hasCreatedInstance" @skip="skipWelcomeScreen" />
+ 	<div
+ 		v-else-if="isReady"
++		:class="{ 'glass-home': wallpaperSettings.glass }"
++		:style="{ '--icon-opacity': wallpaperSettings.iconOpacity }"
++		data-local-home
+ 		data-library-page-background
+-		class="flex flex-col gap-3 p-6"
++		class="relative isolate min-h-full box-border flex flex-col gap-3 p-6"
+ 		@contextmenu="openPageContextMenu"
+ 	>
++		<HomeWallpaper :branding-only="wallpaperSettings.fit === 'full-bleed'" />
++		<details class="home-quick"><summary>Quick appearance</summary><ShellControls quick /></details>
+ 		<RecentWorldsList
+ 			v-if="recentInstances?.length > 0 && appSettings.showJumpIn"
+ 			:recent-instances="recentInstances"
+@@ -133,3 +141,37 @@ function openPageContextMenu(event: MouseEvent) {
+ 		<ContextMenu ref="pageOptions" :label="formatMessage(messages.libraryActionsLabel)" />
+ 	</div>
+ </template>
++
++<style scoped>
++.glass-home :deep([data-library-instance-card] .bg-surface-3),
++.glass-home :deep([data-library-instance-card].bg-surface-3),
++.glass-home :deep(.jump-back-in-item .bg-bg-raised),
++.glass-home :deep(.jump-back-in-item .bg-surface-2) {
++	background: color-mix(in srgb, var(--surface-3) 32%, transparent) !important;
++	backdrop-filter: blur(5px);
++	border-color: color-mix(in srgb, var(--color-contrast) 23%, transparent);
++}
++.glass-home :deep([data-library-instance-card] .avatar),
++.glass-home :deep(.jump-back-in-item .avatar) {
++	opacity: var(--icon-opacity);
++}
++.home-quick {
++	align-self: flex-end;
++	min-width: 0;
++	color: var(--color-contrast);
++	font-size: .875rem;
++}
++.home-quick summary {
++	cursor: pointer;
++}
++.home-quick[open] {
++	box-sizing: border-box;
++	width: min(100%, 20rem);
++	padding: 12px;
++	border-radius: 10px;
++	background: var(--surface-2);
++}
++.home-quick[open] summary {
++	margin-bottom: 12px;
++}
++</style>
+diff --git a/apps/app-frontend/src/pages/instance/content/index.vue b/apps/app-frontend/src/pages/instance/content/index.vue
+index d75a1c7..43ab2c2 100644
+--- a/apps/app-frontend/src/pages/instance/content/index.vue
++++ b/apps/app-frontend/src/pages/instance/content/index.vue
+@@ -92,6 +92,7 @@
+ </template>
+ 
+ <script setup lang="ts">
++import { invoke } from '@tauri-apps/api/core'
+ import type { Labrinth } from '@modrinth/api-client'
+ import { ClipboardCopyIcon, FolderOpenIcon, LockIcon, LockOpenIcon } from '@modrinth/assets'
+ import {
+@@ -250,6 +251,18 @@ const contentQuery = useQuery(
+ 		enabled: !!instancePage.instanceId.value,
+ 	})),
+ )
++const rollbacks = useQuery({
++	queryKey: computed(() => [
++		'gx-mod-rollbacks',
++		instancePage.instanceId.value,
++		contentQuery.dataUpdatedAt.value,
++	]),
++	enabled: computed(() => !!instancePage.instanceId.value && !isServerInstance.value),
++	queryFn: ({ queryKey }) =>
++		invoke<string[]>('plugin:instance|instance_available_mod_rollbacks', {
++			instanceId: queryKey[1],
++		}),
++})
+ const loading = ref(contentQuery.data.value === undefined)
+ const projects = ref<ContentItem[]>([])
+ 
+@@ -1598,6 +1611,32 @@ const packActions = useSyncedPackActions(instance, syncedContentModal, canMutate
+ function getOverflowOptions(item: ContentItem): ButtonMenuOption[] {
+ 	const options: ButtonMenuOption[] = packActions.overflowOptions(item)
+ 
++	if (
++		canChangeContentVersion(item) &&
++		rollbacks.data.value?.includes(item.file_path?.replace(/\.disabled$/, ''))
++	) {
++		options.push({
++			id: 'restore-previous-mod',
++			label: 'Restore previous version',
++			action: async () => {
++				if (!canChangeContentVersion(item) || isInstanceBusy.value) return
++				const operation = beginContentOperation(item)
++				if (!operation) return
++				try {
++					await invoke('plugin:instance|instance_restore_previous_mod', {
++						instanceId: instance.value.id,
++						projectPath: item.file_path,
++					})
++					await refreshContentState('must_revalidate')
++					await rollbacks.refetch()
++				} catch (err) {
++					handleError(err as Error)
++				} finally {
++					finishContentOperation(item, operation)
++				}
++			},
++		})
++	}
+ 	options.push({
+ 		id: 'show-file',
+ 		label: formatMessage(commonMessages.showFileButton),
+diff --git a/apps/app-frontend/src/pages/instance/layout.vue b/apps/app-frontend/src/pages/instance/layout.vue
+index 137b610..a472871 100644
+--- a/apps/app-frontend/src/pages/instance/layout.vue
++++ b/apps/app-frontend/src/pages/instance/layout.vue
+@@ -801,6 +801,15 @@ const handlePlayServer = async () => {
+ 	}
+ }
+ 
++watch([settingsModal, () => route.query.showSettings], ([modal, requested]) => {
++	if (modal && requested === '1') {
++		modal.show()
++		const query = { ...route.query }
++		delete query.showSettings
++		void router.replace({ query })
++	}
++}, {flush:'post'})
++
+ function openSettings(tab?: number) {
+ 	settingsModal.value?.show(tab)
+ }
+diff --git a/apps/app/Cargo.toml b/apps/app/Cargo.toml
+index 1b6162b..b6aa67d 100644
+--- a/apps/app/Cargo.toml
++++ b/apps/app/Cargo.toml
+@@ -10,6 +10,7 @@ license = "GPL-3.0-only"
+ [dependencies]
+ aes-gcm = { workspace = true }
+ anyhow = { workspace = true }
++reqwest = { workspace = true }
+ 
+ base64 = { workspace = true }
+ chrono = { workspace = true }
+diff --git a/apps/app/build.rs b/apps/app/build.rs
+index dae9f52..8c5ff61 100644
+--- a/apps/app/build.rs
++++ b/apps/app/build.rs
+@@ -286,6 +286,8 @@ fn main() {
+                         "instance_set_group_memberships",
+                         "instance_check_installed",
+                         "instance_update_project",
++                        "instance_available_mod_rollbacks",
++                        "instance_restore_previous_mod",
+                         "instance_add_project_from_version",
+                         "instance_install_project_with_dependencies",
+                         "instance_switch_project_version_with_dependencies",
+diff --git a/apps/app/capabilities/plugins.json b/apps/app/capabilities/plugins.json
+index 0c4acc3..d5068a7 100644
+--- a/apps/app/capabilities/plugins.json
++++ b/apps/app/capabilities/plugins.json
+@@ -7,6 +7,10 @@
+ 		"dialog:allow-open",
+ 		"dialog:allow-confirm",
+ 		"opener:default",
++		{
++			"identifier": "opener:allow-open-path",
++			"allow": [{ "path": "$APPCONFIG/assets/wallpapers" }]
++		},
+ 		"os:allow-platform",
+ 		"os:allow-version",
+ 		"os:allow-os-type",
+@@ -64,6 +68,28 @@
+ 			]
+ 		},
+ 		"dialog:allow-save",
++		{
++			"identifier": "fs:allow-mkdir",
++			"allow": [
++				{ "path": "$APPCONFIG/assets" },
++				{ "path": "$APPCONFIG/assets/wallpapers" },
++				{ "path": "$APPCONFIG/assets/logos" },
++				{ "path": "$APPCONFIG/assets/banners" },
++				{ "path": "$APPCONFIG/themes" }
++			]
++		},
++		{
++			"identifier": "fs:allow-write-text-file",
++			"allow": [{ "path": "$APPCONFIG/themes/*.css" }, { "path": "$APPCONFIG/desktop-apps.json" }]
++		},
++		{
++			"identifier": "fs:allow-copy-file",
++			"allow": [
++				{ "path": "$APPCONFIG/assets/wallpapers/*" },
++				{ "path": "$APPCONFIG/assets/logos/*" },
++				{ "path": "$APPCONFIG/assets/banners/*" }
++			]
++		},
+ 		"fs:allow-read-dir",
+ 		"fs:allow-read-file",
+ 		"fs:allow-read-text-file",
+@@ -72,6 +98,14 @@
+ 		{
+ 			"identifier": "fs:scope",
+ 			"allow": [
++				{ "path": "$APPCONFIG/desktop-apps.json" },
++				{ "path": "$APPCONFIG/desktop-app-icons.json" },
++				{ "path": "$APPCONFIG/assets/wallpapers" },
++				{ "path": "$APPCONFIG/assets/wallpapers/*" },
++				{ "path": "$APPCONFIG/assets/logos/*" },
++				{ "path": "$APPCONFIG/assets/banners/*" },
++				{ "path": "$APPCONFIG/themes" },
++				{ "path": "$APPCONFIG/themes/*.css" },
+ 				{
+ 					"path": "$APPDATA/profiles"
+ 				},
+diff --git a/apps/app/src/api/instance.rs b/apps/app/src/api/instance.rs
+index 18eeba0..6d3e313 100644
+--- a/apps/app/src/api/instance.rs
++++ b/apps/app/src/api/instance.rs
+@@ -95,6 +95,8 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+             instance_rebuild_synced_options,
+             instance_check_installed,
+             instance_update_project,
++            instance_available_mod_rollbacks,
++            instance_restore_previous_mod,
+             instance_add_project_from_version,
+             instance_install_project_with_dependencies,
+             instance_switch_project_version_with_dependencies,
+@@ -1195,6 +1197,15 @@ pub async fn instance_check_installed(
+     }
+ }
+ 
++#[tauri::command]
++pub async fn instance_available_mod_rollbacks(instance_id: &str) -> Result<Vec<String>> {
++    Ok(theseus::instance::available_mod_rollbacks(&instance_id).await?)
++}
++#[tauri::command]
++pub async fn instance_restore_previous_mod(instance_id: &str, project_path: &str) -> Result<String> {
++    Ok(theseus::instance::restore_previous_mod(&instance_id,&project_path).await?)
++}
++
+ #[tauri::command]
+ pub async fn instance_update_project(
+     instance_id: &str,
+diff --git a/apps/app/src/desktop_apps.rs b/apps/app/src/desktop_apps.rs
+new file mode 100644
+index 0000000..94167a2
+--- /dev/null
++++ b/apps/app/src/desktop_apps.rs
+@@ -0,0 +1,43 @@
++use std::path::PathBuf;
++use tauri::{AppHandle, Manager};
++use tauri_plugin_opener::OpenerExt;
++
++fn desktop_apps(app: &AppHandle) -> Result<Vec<(String, PathBuf)>, String> {
++    let desktop = app.path().desktop_dir().map_err(|e| e.to_string())?;
++    let mut roots = vec![("desktop", desktop)];
++    if let Some(public) = std::env::var_os("PUBLIC") {
++        roots.push(("shared", PathBuf::from(public).join("Desktop")));
++    }
++    let mut apps = Vec::new();
++    for (scope, root) in roots {
++        let entries = match std::fs::read_dir(&root) {
++            Ok(entries) => entries,
++            Err(e) if scope == "shared" || e.kind() == std::io::ErrorKind::NotFound => continue,
++            Err(e) => return Err(e.to_string()),
++        };
++        for entry in entries.flatten() {
++            let path = entry.path();
++            let Some(ext) = path.extension().and_then(|s| s.to_str()) else { continue };
++            if !(ext.eq_ignore_ascii_case("lnk") || ext.eq_ignore_ascii_case("exe")) || !path.is_file() {
++                continue;
++            }
++            if let Some(name) = path.file_name().and_then(|s| s.to_str()) {
++                apps.push((format!("{scope}/{name}"), path));
++            }
++        }
++    }
++    apps.sort_by_cached_key(|(_, p)| p.file_name().unwrap_or_default().to_string_lossy().to_lowercase());
++    Ok(apps)
++}
++
++#[tauri::command]
++pub async fn list_desktop_apps(app: AppHandle) -> Result<Vec<String>, String> {
++    Ok(desktop_apps(&app)?.into_iter().map(|(id, _)| id).collect())
++}
++
++#[tauri::command]
++pub async fn launch_desktop_app(app: AppHandle, id: String) -> Result<(), String> {
++    let (_, path) = desktop_apps(&app)?.into_iter().find(|(key, _)| key == &id)
++        .ok_or_else(|| "This app is no longer on your Desktop.".to_string())?;
++    app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
++}
+diff --git a/apps/app/src/main.rs b/apps/app/src/main.rs
+index 2fe2cc2..7b637eb 100644
+--- a/apps/app/src/main.rs
++++ b/apps/app/src/main.rs
+@@ -1,5 +1,5 @@
+ #![cfg_attr(
+-    all(not(debug_assertions), target_os = "windows"),
++    target_os = "windows",
+     windows_subsystem = "windows"
+ )]
+ #![recursion_limit = "256"]
+@@ -13,6 +13,8 @@ use tauri_plugin_fs::FsExt;
+ use theseus::prelude::*;
+ 
+ mod api;
++mod desktop_apps;
++mod website_shortcuts;
+ 
+ #[cfg(target_os = "macos")]
+ mod macos;
+@@ -351,6 +353,10 @@ fn main() {
+         .invoke_handler(tauri::generate_handler![
+             initialize_state,
+             is_dev,
++            desktop_apps::list_desktop_apps,
++            desktop_apps::launch_desktop_app,
++            website_shortcuts::open_shortcut_chrome,
++            website_shortcuts::shortcut_favicon,
+             are_updates_enabled,
+             get_update_size,
+             enqueue_update_for_installation,
+diff --git a/apps/app/src/website_shortcuts.rs b/apps/app/src/website_shortcuts.rs
+new file mode 100644
+index 0000000..4002256
+--- /dev/null
++++ b/apps/app/src/website_shortcuts.rs
+@@ -0,0 +1,45 @@
++use std::time::Duration;
++use url::Url;
++
++fn website(raw: &str) -> Result<Url, String> {
++    let url = Url::parse(raw).map_err(|_| "Invalid website URL")?;
++    if url.scheme() != "https" || url.host_str().is_none() || !url.username().is_empty() || url.password().is_some() {
++        return Err("Enter an HTTPS website address without credentials.".into());
++    }
++    Ok(url)
++}
++
++#[tauri::command]
++pub fn open_shortcut_chrome(raw: String) -> Result<bool, String> {
++    let url = website(&raw)?;
++    #[cfg(target_os = "windows")]
++    for dir in ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"] {
++        if let Some(root) = std::env::var_os(dir) {
++            let chrome = std::path::PathBuf::from(root).join("Google/Chrome/Application/chrome.exe");
++            if chrome.is_file() {
++                std::process::Command::new(chrome).arg(url.as_str()).spawn().map_err(|e| e.to_string())?;
++                return Ok(true);
++            }
++        }
++    }
++    let _ = url;
++    Ok(false)
++}
++
++#[tauri::command]
++pub async fn shortcut_favicon(raw: String) -> Result<Vec<u8>, String> {
++    let url = website(&raw)?;
++    let domain = url.domain().ok_or("No public domain")?;
++    let mut endpoint = Url::parse("https://icons.duckduckgo.com/ip3/").unwrap();
++    endpoint.path_segments_mut().unwrap().pop_if_empty().push(&format!("{domain}.ico"));
++    let client = reqwest::Client::builder().timeout(Duration::from_secs(6))
++        .redirect(reqwest::redirect::Policy::none()).build().map_err(|e| e.to_string())?;
++    let mut response = client.get(endpoint).send().await.map_err(|e| e.to_string())?;
++    if !response.status().is_success() { return Err("Icon unavailable".into()); }
++    let mut bytes = Vec::new();
++    while let Some(chunk) = response.chunk().await.map_err(|e| e.to_string())? {
++        if bytes.len() + chunk.len() > 131072 { return Err("Icon too large".into()); }
++        bytes.extend_from_slice(&chunk);
++    }
++    Ok(bytes)
++}
+diff --git a/apps/app/tauri.conf.json b/apps/app/tauri.conf.json
+index 4ab54b5..7300fc6 100644
+--- a/apps/app/tauri.conf.json
++++ b/apps/app/tauri.conf.json
+@@ -91,6 +91,9 @@
+ 		"security": {
+ 			"assetProtocol": {
+ 				"scope": [
++					"$APPCONFIG/assets/wallpapers/*",
++					"$APPCONFIG/assets/logos/*",
++					"$APPCONFIG/assets/banners/*",
+ 					"$APPDATA/caches/icons/*",
+ 					"$APPCONFIG/caches/icons/*",
+ 					"$CONFIG/caches/icons/*",
+@@ -109,7 +112,7 @@
+ 				"style-src": "'unsafe-inline' 'self'",
+ 				"script-src": "https://js.stripe.com https://widget.intercom.io https://js.intercomcdn.com https://tally.so/widgets/embed.js 'self'",
+ 				"frame-src": "https://www.youtube.com https://www.youtube-nocookie.com https://discord.com https://tally.so/popup/ https://js.stripe.com https://hooks.stripe.com https://*.intercom.io https://intercom-sheets.com https://www.intercom-reporting.com https://app.intercom.com 'self'",
+-				"media-src": "'self' https://*.githubusercontent.com"
++				"media-src": "'self' asset: http://asset.localhost https://asset.localhost https://*.githubusercontent.com"
+ 			}
+ 		}
+ 	}
+diff --git a/customization/.gitignore b/customization/.gitignore
+new file mode 100644
+index 0000000..e660fd9
+--- /dev/null
++++ b/customization/.gitignore
+@@ -0,0 +1 @@
++bin/
+diff --git a/customization/build.ps1 b/customization/build.ps1
+new file mode 100644
+index 0000000..e3b34d7
+--- /dev/null
++++ b/customization/build.ps1
+@@ -0,0 +1,37 @@
++param([switch]$Release)
++$ErrorActionPreference = 'Stop'
++function Run([string]$command, [string[]]$arguments) {
++    & $command @arguments
++    if ($LASTEXITCODE -ne 0) { throw "$command failed ($LASTEXITCODE)" }
++}
++Push-Location (Split-Path $PSScriptRoot)
++try {
++    if (!(Test-Path packages/app-lib/.env)) { Copy-Item packages/app-lib/.env.prod packages/app-lib/.env }
++    $manifest = Get-Content package.json -Raw | ConvertFrom-Json
++    $version = $manifest.packageManager -replace '^pnpm@',''
++    $pinned = "$env:LOCALAPPDATA/pnpm/.tools/pnpm/$version/node_modules/pnpm/bin/pnpm.mjs"
++    $installArgs = @('--filter', '@modrinth/app-frontend...', 'install', '--frozen-lockfile', '--ignore-scripts')
++    if (Test-Path -LiteralPath $pinned) { Run node (@($pinned) + $installArgs) }
++    else { Run pnpm $installArgs }
++    Push-Location packages/api-client
++    try { Run node @('esbuild.config.mjs') } finally { Pop-Location }
++    Run node @('scripts/run.mjs', 'coverage-i18n', '--write', 'packages/ui/src/layouts/wrapped/settings/language-settings/language-settings-coverage.generated.ts', '--quiet')
++    Push-Location apps/app-frontend
++    try {
++        Run './node_modules/.bin/vue-tsc.cmd' @('--noEmit')
++        Run './node_modules/.bin/vite.cmd' @('build')
++    } finally { Pop-Location }
++    Push-Location apps/app
++    try {
++        $arguments = @('build', '--locked', '--features', 'tauri/custom-protocol')
++        if ($Release) { $arguments += '--release' }
++        Run cargo $arguments
++        $meta = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json)
++        if ($LASTEXITCODE) { throw 'Could not locate build output' }
++        $profile = if ($Release) { 'release' } else { 'debug' }
++        $source = Join-Path $meta.target_directory "$profile/theseus_gui.exe"
++        $out = New-Item -ItemType Directory -Force "$PSScriptRoot/bin/Rollback"
++        Copy-Item -LiteralPath $source -Destination "$out/Modrinth Custom.exe"
++        Write-Host "Built $out/Modrinth Custom.exe"
++    } finally { Pop-Location }
++} finally { Pop-Location }
+diff --git a/packages/app-lib/src/api/instance.rs b/packages/app-lib/src/api/instance.rs
+index 3c373f1..8d7ee70 100644
+--- a/packages/app-lib/src/api/instance.rs
++++ b/packages/app-lib/src/api/instance.rs
+@@ -60,7 +60,7 @@ pub use self::projects::{
+     add_project_from_version, install_project_with_dependencies,
+     is_file_on_modrinth, remove_project, repair_managed_modrinth,
+     set_project_locked, switch_project_version_with_dependencies,
+-    toggle_disable_project, update_managed_modrinth_version, update_project,
++    available_mod_rollbacks, restore_previous_mod, toggle_disable_project, update_managed_modrinth_version, update_project,
+ };
+ pub use self::run::{
+     QuickPlayType, kill, run, try_update_playtime_by_instance_id,
+diff --git a/packages/app-lib/src/api/instance/projects.rs b/packages/app-lib/src/api/instance/projects.rs
+index f01ca02..20b71d2 100644
+--- a/packages/app-lib/src/api/instance/projects.rs
++++ b/packages/app-lib/src/api/instance/projects.rs
+@@ -20,6 +20,20 @@ pub struct InstallProjectWithDependenciesRequest {
+     pub selected: ResolutionPreferences,
+ }
+ 
++pub async fn available_mod_rollbacks(instance_id: &str) -> crate::Result<Vec<String>> {
++    let state = State::get().await?;
++    crate::state::instances::commands::mod_rollback::available(instance_id,&state).await
++}
++
++pub async fn restore_previous_mod(instance_id: &str, project_path: &str) -> crate::Result<String> {
++    let state = State::get().await?;
++    ensure_shared_instance_can_modify_project(instance_id,project_path,&state).await?;
++    ensure_project_not_frozen(instance_id,project_path,&state).await?;
++    let path=crate::state::instances::commands::mod_rollback::restore(instance_id,project_path,&state).await?;
++    emit_instance(instance_id,InstancePayloadType::Edited).await?;
++    Ok(path)
++}
++
+ #[tracing::instrument]
+ pub async fn update_project(
+     instance_id: &str,
+diff --git a/packages/app-lib/src/state/content_store/commands/file_changes.rs b/packages/app-lib/src/state/content_store/commands/file_changes.rs
+index 905989b..ed8ceef 100644
+--- a/packages/app-lib/src/state/content_store/commands/file_changes.rs
++++ b/packages/app-lib/src/state/content_store/commands/file_changes.rs
+@@ -23,6 +23,12 @@ pub(crate) struct PendingFileChange {
+     _previous_file_lease: Option<StoredFileHandle>,
+ }
+ 
++impl PendingFileChange {
++    pub(crate) fn previous_sha512(&self) -> Option<&str> {
++        self.journal.before.as_ref().map(|file| file.sha512.as_str())
++    }
++}
++
+ impl ContentStore {
+     pub(crate) async fn prepare_file_change(
+         &self,
+diff --git a/packages/app-lib/src/state/instances/commands/content_mutation.rs b/packages/app-lib/src/state/instances/commands/content_mutation.rs
+index fa5e977..14c1601 100644
+--- a/packages/app-lib/src/state/instances/commands/content_mutation.rs
++++ b/packages/app-lib/src/state/instances/commands/content_mutation.rs
+@@ -34,6 +34,7 @@ pub(crate) struct InstallContent<'a> {
+ 
+ pub(super) enum ContentChange<'a> {
+     Install(InstallContent<'a>),
++    Restore(InstallContent<'a>),
+     Toggle {
+         project_path: &'a str,
+         desired_enabled: Option<bool>,
+@@ -52,6 +53,7 @@ enum PreparedChange {
+     Install {
+         relative_path: String,
+         rename_from: Option<String>,
++        replacing: bool,
+         enabled: bool,
+         stored_file: StoredFileHandle,
+         project_type: ProjectType,
+@@ -125,8 +127,9 @@ impl<'a> InstanceContent<'a> {
+         &self,
+         request: ContentChange<'_>,
+     ) -> crate::Result<ContentChangeResult> {
++        let restoring = matches!(&request, ContentChange::Restore(_));
+         let mut prepared = match request {
+-            ContentChange::Install(request) => {
++            ContentChange::Install(request) | ContentChange::Restore(request) => {
+                 self.prepare_install(request).await?
+             }
+             ContentChange::Toggle {
+@@ -141,7 +144,7 @@ impl<'a> InstanceContent<'a> {
+             .file_change
+             .apply(&self.state.content_store)
+             .await?;
+-        let output = match self.commit(&prepared).await {
++        let output = match self.commit(&prepared, restoring).await {
+             Ok(output) => output,
+             Err(error) => {
+                 prepared
+@@ -281,6 +284,7 @@ impl<'a> InstanceContent<'a> {
+             change: PreparedChange::Install {
+                 relative_path: relative_path.to_string(),
+                 rename_from,
++                replacing: previous_path.is_some(),
+                 enabled,
+                 stored_file: request.stored_file.clone(),
+                 project_type: request.project_type,
+@@ -508,6 +512,7 @@ impl<'a> InstanceContent<'a> {
+     async fn commit(
+         &self,
+         prepared: &PendingContentChange,
++        restoring: bool,
+     ) -> crate::Result<ContentChangeResult> {
+         let legacy_sha1 = match &prepared.change {
+             PreparedChange::Install { stored_file, .. } => Some(
+@@ -535,6 +540,11 @@ impl<'a> InstanceContent<'a> {
+                 origin,
+                 ..
+             } => {
++                if *project_type == ProjectType::Mod && matches!(&prepared.change, PreparedChange::Install { replacing: true, .. }) {
++                    let old_path = rename_from.as_deref().unwrap_or(relative_path);
++                    super::mod_rollback::record(&mut tx, &self.instance.id, &content_scope.content_set_id,
++                        old_path, legacy_sha1.as_deref().unwrap(), prepared.file_change.previous_sha512(), restoring).await?;
++                }
+                 let file_name = canonical_file_name(relative_path)?;
+                 if let Some(rename_from) = rename_from {
+                     content_rows::rename_instance_file(
+diff --git a/packages/app-lib/src/state/instances/commands/mod.rs b/packages/app-lib/src/state/instances/commands/mod.rs
+index 409e67b..33dc9d7 100644
+--- a/packages/app-lib/src/state/instances/commands/mod.rs
++++ b/packages/app-lib/src/state/instances/commands/mod.rs
+@@ -45,6 +45,7 @@ pub(crate) use self::launch_context::*;
+ mod apply_content_install;
+ pub(crate) use self::apply_content_install::*;
+ 
++pub(crate) mod mod_rollback;
+ mod content_mutation;
+ pub(crate) use self::content_mutation::{
+     ContentOrigin, InstallContent, install_stored_file, remove_project,
+diff --git a/packages/app-lib/src/state/instances/commands/mod_rollback.rs b/packages/app-lib/src/state/instances/commands/mod_rollback.rs
+new file mode 100644
+index 0000000..7c8fdcf
+--- /dev/null
++++ b/packages/app-lib/src/state/instances/commands/mod_rollback.rs
+@@ -0,0 +1,102 @@
++use super::content_mutation::{ContentChange, ContentChangeResult, ContentOrigin, InstallContent, InstanceContent};
++use crate::{ErrorKind, state::{ContentSourceKind, ProjectType, State}};
++use sqlx::{Sqlite, Transaction};
++
++const SCHEMA: &str = include_str!("mod_rollback.sql");
++
++pub(super) async fn record(tx: &mut Transaction<'_, Sqlite>, instance: &str, set: &str,
++    path: &str, new_sha1: &str, old_blob: Option<&str>, restoring: bool) -> crate::Result<()> {
++    sqlx::raw_sql(SCHEMA).execute(&mut **tx).await?;
++    let (file_id, old_sha1): (String,String) = sqlx::query_as(
++        "SELECT id,sha1 FROM instance_files WHERE instance_id=? AND relative_path=?")
++        .bind(instance).bind(path).fetch_one(&mut **tx).await?;
++    if old_sha1 == new_sha1 && !restoring { return Ok(()) }
++    sqlx::query("DELETE FROM gx_mod_rollback WHERE file_id=?").bind(&file_id).execute(&mut **tx).await?;
++    if !restoring {
++        let hash = old_blob.ok_or_else(|| ErrorKind::InputError("Cannot update: the previous mod file is missing".into()))?;
++        sqlx::query("INSERT INTO gx_mod_rollback SELECT f.id, ?, f.relative_path, ?, e.project_id, e.version_id, COALESCE(e.source_kind,'local')
++            FROM instance_files f LEFT JOIN instance_content_entries e ON e.file_id=f.id AND e.content_set_id=?
++            WHERE f.id=? ORDER BY e.modified_at DESC LIMIT 1")
++            .bind(new_sha1).bind(hash).bind(set).bind(file_id).execute(&mut **tx).await?;
++    }
++    Ok(())
++}
++
++pub(crate) async fn available(instance: &str,state: &State) -> crate::Result<Vec<String>> {
++    sqlx::raw_sql(SCHEMA).execute(&state.pool).await?;
++    Ok(sqlx::query_scalar("SELECT f.relative_path FROM instance_files f JOIN gx_mod_rollback r ON f.id=r.file_id AND f.sha1=r.installed_sha1 WHERE f.instance_id=?")
++        .bind(instance).fetch_all(&state.pool).await?)
++}
++
++pub(crate) async fn restore(instance: &str, path: &str, state: &State) -> crate::Result<String> {
++    let content = InstanceContent::lock(instance,state).await?;
++    let path = path.trim_end_matches(".disabled");
++    sqlx::raw_sql(SCHEMA).execute(&state.pool).await?;
++    let (old,hash,project,version,source): (String,String,Option<String>,Option<String>,String) = sqlx::query_as(
++        "SELECT r.previous_path,r.blob_sha512,r.project_id,r.version_id,r.source_kind FROM gx_mod_rollback r
++         JOIN instance_files f ON f.id=r.file_id AND f.sha1=r.installed_sha1 WHERE f.instance_id=? AND f.relative_path=?")
++        .bind(instance).bind(path).fetch_optional(&state.pool).await?.ok_or_else(|| ErrorKind::InputError("No previous version saved for this mod".into()))?;
++    let backup = state.content_store.lookup(Some(&hash),None).await?.ok_or_else(|| ErrorKind::InputError("The saved mod file needs repair".into()))?;
++    if !state.content_store.is_healthy(&backup.metadata,true).await? {
++        return Err(ErrorKind::InputError("Saved mod failed its integrity check".into()).into())
++    }
++    let result = content.apply_change(ContentChange::Restore(InstallContent {
++        requested_path: &old, previous_path: Some(path), stored_file: &backup, project_type: ProjectType::Mod,
++        enabled_override: None, source_kind: ContentSourceKind::from_str(&source)?,
++        origin: project.as_deref().zip(version.as_deref()).map(|(p,v)|ContentOrigin{project_id:p,version_id:v}),
++    })).await?;
++    match result { ContentChangeResult::File(file)=>Ok(file.relative_path), _=>unreachable!() }
++}
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::state::{InstanceLink, ModLoader};
++    use crate::state::instances::commands::{create_instance, CreateInstance, install_stored_file, toggle_disable_project};
++
++    #[test]
++    fn update_and_restore_mod_offline() {
++        // Isolate the process-global launcher state from both the real launcher and other tests.
++        const CHILD: &str = "GX_ROLLBACK_TEST_CHILD";
++        if std::env::var_os(CHILD).is_none() {
++            let dir = tempfile::tempdir().unwrap();
++            let status = std::process::Command::new(std::env::current_exe().unwrap())
++                .args(["update_and_restore_mod_offline","--nocapture"])
++                .env(CHILD,"1").env("THESEUS_CONFIG_DIR",dir.path()).status().unwrap();
++            assert!(status.success());
++            return;
++        }
++        let _ = rustls::crypto::ring::default_provider().install_default();
++        tokio::runtime::Runtime::new().unwrap().block_on(async {
++            State::init("GXRollbackTest".into()).await.unwrap();
++            let state=State::get().await.unwrap();
++            let instance=create_instance(CreateInstance {
++                name:"Rollback fixture".into(),path:None, game_version:"26.2".into(),
++                loader:ModLoader::Vanilla,loader_version:None,icon_path:None,icon_config:None,
++                link:InstanceLink::Unmanaged,
++            },&state).await.unwrap();
++            let old="mods/example-1.jar";
++            let new="mods/example-2.jar";
++            for (path, bytes, previous,version) in [(old,&b"previous bytes"[..],None,"v1"),(new,&b"updated bytes"[..],Some(old),"v2")] {
++                let stored=state.content_store.store_bytes(bytes).await.unwrap();
++                install_stored_file(&instance.id,InstallContent{
++                    requested_path:path,stored_file:&stored,project_type:ProjectType::Mod,
++                    origin:Some(ContentOrigin{project_id:"fixture",version_id:version}),source_kind:ContentSourceKind::Local,
++                    previous_path:previous,enabled_override:None,
++                },&state).await.unwrap();
++            }
++            assert_eq!(available(&instance.id,&state).await.unwrap(),vec![new]);
++            toggle_disable_project(&instance.id,new,Some(false),&state).await.unwrap();
++            assert_eq!(restore(&instance.id,new,&state).await.unwrap(),old);
++            assert!(available(&instance.id,&state).await.unwrap().is_empty());
++            assert!(restore(&instance.id,new,&state).await.is_err());
++            let enabled:bool=sqlx::query_scalar("SELECT enabled FROM instance_files WHERE instance_id=? AND relative_path=?").bind(&instance.id).bind(old).fetch_one(&state.pool).await.unwrap();
++            assert!(!enabled);
++            toggle_disable_project(&instance.id,old,Some(true),&state).await.unwrap();
++            let root=state.directories.instances_dir().join(&instance.path);
++            assert_eq!(tokio::fs::read(root.join(old)).await.unwrap(),b"previous bytes");
++            assert!(!root.join(new).exists());
++            let refs:i64=sqlx::query_scalar("SELECT count(*) FROM store_retained_refs WHERE owner_kind='gx_mod_rollback'").fetch_one(&state.pool).await.unwrap();
++            assert_eq!(refs,0);
++        })
++    }
++}
+diff --git a/packages/app-lib/src/state/instances/commands/mod_rollback.sql b/packages/app-lib/src/state/instances/commands/mod_rollback.sql
+new file mode 100644
+index 0000000..1a83d79
+--- /dev/null
++++ b/packages/app-lib/src/state/instances/commands/mod_rollback.sql
+@@ -0,0 +1,16 @@
++CREATE TABLE IF NOT EXISTS gx_mod_rollback (
++    file_id TEXT PRIMARY KEY REFERENCES instance_files(id) ON DELETE CASCADE,
++    installed_sha1 TEXT NOT NULL,
++    previous_path TEXT NOT NULL,
++    blob_sha512 TEXT NOT NULL,
++    project_id TEXT,
++    version_id TEXT,
++    source_kind TEXT NOT NULL
++);
++CREATE TRIGGER IF NOT EXISTS gx_mod_rollback_retain AFTER INSERT ON gx_mod_rollback BEGIN
++    INSERT INTO store_retained_refs(owner_kind, owner_id, blob_sha512)
++    VALUES ('gx_mod_rollback', NEW.file_id, NEW.blob_sha512);
++END;
++CREATE TRIGGER IF NOT EXISTS gx_mod_rollback_release AFTER DELETE ON gx_mod_rollback BEGIN
++    DELETE FROM store_retained_refs WHERE owner_kind='gx_mod_rollback' AND owner_id=OLD.file_id;
++END;
+diff --git a/packages/ui/src/layouts/shared/content-tab/components/ContentCardTable.vue b/packages/ui/src/layouts/shared/content-tab/components/ContentCardTable.vue
+index 22cfb38..bc1e436 100644
+--- a/packages/ui/src/layouts/shared/content-tab/components/ContentCardTable.vue
++++ b/packages/ui/src/layouts/shared/content-tab/components/ContentCardTable.vue
+@@ -289,6 +289,7 @@ function handleSort(column: ContentCardTableSortColumn) {
+ <template>
+ 	<div
+ 		ref="tableRef"
++		data-content-table
+ 		role="table"
+ 		class="@container relative border border-solid border-surface-4 shadow-sm overflow-clip"
+ 		:class="[flat ? 'border-x-0' : 'rounded-[20px]', isStuck || hideHeader ? 'border-t-0' : '']"
+diff --git a/packages/ui/src/layouts/shared/content-tab/layout.vue b/packages/ui/src/layouts/shared/content-tab/layout.vue
+index fbe69e7..89fc250 100644
+--- a/packages/ui/src/layouts/shared/content-tab/layout.vue
++++ b/packages/ui/src/layouts/shared/content-tab/layout.vue
+@@ -1174,9 +1174,9 @@ const confirmUnlinkModal = ref<InstanceType<typeof ConfirmUnlinkModal>>()
+ 									v-if="hasBulkUpdateSupport && hasOutdatedProjects"
+ 									v-tooltip="formatMessage(messages.updateAll)"
+ 									type="quiet"
+-									color="green"
++									color="brand"
+ 									:disabled="isBulkOperating || loadingUpdateAll"
+-									class="!text-sm !font-medium hover:!bg-green focus-visible:!bg-green hover:!text-[var(--color-accent-contrast)] focus-visible:!text-[var(--color-accent-contrast)]"
++									class="!text-sm !font-medium hover:!bg-brand focus-visible:!bg-brand hover:!text-[var(--color-accent-contrast)] focus-visible:!text-[var(--color-accent-contrast)]"
+ 									@click="promptUpdateAll"
+ 								>
+ 									<DownloadIcon />
+@@ -1297,9 +1297,9 @@ const confirmUnlinkModal = ref<InstanceType<typeof ConfirmUnlinkModal>>()
+ 					v-if="hasBulkUpdateSupport && selectedItems.some((m) => m.has_update && !m.locked)"
+ 					v-tooltip="formatMessage(commonMessages.updateButton)"
+ 					type="quiet"
+-					color="green"
++					color="brand"
+ 					:disabled="loadingUpdateAll"
+-					class="hover:!bg-green focus-visible:!bg-green hover:!text-[var(--color-accent-contrast)] focus-visible:!text-[var(--color-accent-contrast)]"
++					class="hover:!bg-brand focus-visible:!bg-brand hover:!text-[var(--color-accent-contrast)] focus-visible:!text-[var(--color-accent-contrast)]"
+ 					@click="promptUpdateSelected"
+ 				>
+ 					<DownloadIcon />

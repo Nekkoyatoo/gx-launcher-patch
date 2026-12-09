@@ -1,0 +1,4 @@
+*.log
+*.exe
+*.zip
+current-build.json
