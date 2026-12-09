@@ -16137,6 +16137,139 @@ index 7d934e8..ef6050a 100644
  						@click="play"
  					>
  						<SpinnerIcon v-if="loading || installing" class="animate-spin" />
+diff --git a/apps/app-frontend/src/components/ui/world/RecentWorldsList.vue b/apps/app-frontend/src/components/ui/world/RecentWorldsList.vue
+index 111a3bd..46b9315 100644
+--- a/apps/app-frontend/src/components/ui/world/RecentWorldsList.vue
++++ b/apps/app-frontend/src/components/ui/world/RecentWorldsList.vue
+@@ -15,6 +15,8 @@ import type { Dayjs } from 'dayjs'
+ import dayjs from 'dayjs'
+ import { computed, onUnmounted, ref, watch } from 'vue'
+ 
++import JumpInServers from '@/features/servers/jump-in-servers.vue'
++import { jumpServerPins } from '@/features/servers/jump-in-pins'
+ import InstanceItem from '@/components/ui/world/InstanceItem.vue'
+ import {
+ 	instanceProtocolQueryOptions,
+@@ -33,6 +35,7 @@ import { get_game_versions } from '@/helpers/tags'
+ import type { GameInstance } from '@/helpers/types'
+ import {
+ 	getWorldIdentifier,
++	get_instance_worlds,
+ 	hasServerQuickPlaySupport,
+ 	hasWorldQuickPlaySupport,
+ 	type ProtocolVersion,
+@@ -207,6 +210,18 @@ const recentWorldsQuery = useQuery({
+ 	enabled: showWorlds,
+ })
+ const loading = computed(() => showWorlds.value && recentWorldsQuery.isLoading.value)
++const pinnedQueries = useQueries({
++	queries: computed(() => [...new Set(jumpServerPins.value.map(p => p.instanceId))]
++		.filter(id => props.recentInstances.some(i => i.id === id))
++		.map(id => ({ queryKey: ['worlds', 'jump-servers', id], queryFn: () => get_instance_worlds(id) }))),
++})
++const pinnedItems = computed<WorldJumpBackInItem[]>(() => jumpServerPins.value.flatMap(pin => {
++	const instance = props.recentInstances.find(i => i.id === pin.instanceId)
++	const ids = [...new Set(jumpServerPins.value.map(p => p.instanceId))].filter(id => props.recentInstances.some(i => i.id === id))
++	const result = pinnedQueries.value[ids.indexOf(pin.instanceId)]?.data
++	const world = result?.find(w => w.type === 'server' && w.address === pin.address)
++	return instance && world ? [{ type: 'world' as const, instance, world: { ...world, instance_id: instance.id }, sort_time: dayjs(pin.addedAt) }] : []
++}))
+ const worldItems = computed<WorldJumpBackInItem[]>(() => {
+ 	if (!showWorlds.value) return []
+ 	return (recentWorldsQuery.data.value ?? []).flatMap<WorldJumpBackInItem>((world) => {
+@@ -217,7 +232,7 @@ const worldItems = computed<WorldJumpBackInItem[]>(() => {
+ })
+ 
+ const jumpBackInItems = computed<JumpBackInItem[]>(() => {
+-	const worlds = [...worldItems.value]
++	const worlds = [...worldItems.value].filter(item => !pinnedItems.value.some(p => p.instance.id === item.instance.id && getWorldIdentifier(p.world) === getWorldIdentifier(item.world)))
+ 	const instanceItems: InstanceJumpBackInItem[] = []
+ 	for (const instance of props.recentInstances) {
+ 		const worldItem = worlds.find((item) => item.instance.id === instance.id)
+@@ -242,7 +257,7 @@ const jumpBackInItems = computed<JumpBackInItem[]>(() => {
+ 	const items: JumpBackInItem[] = [...worlds, ...instanceItems]
+ 	items.sort((a, b) => b.sort_time.diff(a.sort_time))
+ 	let newInstanceCount = 0
+-	return items
++	return [...pinnedItems.value, ...items]
+ 		.filter((item) => {
+ 			if (item.type !== 'instance' || !item.newly_added) return true
+ 			if (newInstanceCount >= MAX_NEW_INSTANCES) return false
+@@ -435,6 +450,7 @@ onUnmounted(() => {
+ </script>
+ 
+ <template>
++	<div class="flex justify-end mb-2"><JumpInServers :instances="recentInstances" :running="runningInstances" /></div>
+ 	<Accordion
+ 		v-if="loading || jumpBackInItems.length > 0"
+ 		open-by-default
+diff --git a/apps/app-frontend/src/components/ui/world/modal/AddServerModal.vue b/apps/app-frontend/src/components/ui/world/modal/AddServerModal.vue
+index 335b0b8..745d74c 100644
+--- a/apps/app-frontend/src/components/ui/world/modal/AddServerModal.vue
++++ b/apps/app-frontend/src/components/ui/world/modal/AddServerModal.vue
+@@ -31,31 +31,42 @@ const props = defineProps<{
+ 
+ const modal = ref<InstanceType<typeof NewModal>>()
+ 
++const busy = ref(false)
+ const name = ref('')
+ const address = ref('')
+ const resourcePack = ref<ServerPackStatus>('enabled')
+ 
+ async function addServer(play: boolean) {
+-	const serverName = name.value ? name.value : address.value
++	if (busy.value || !address.value.trim()) return
++	busy.value = true
++	const serverAddress = address.value.trim()
++	const serverName = name.value.trim() || serverAddress
+ 	const resourcePackStatus = resourcePack.value
+-	const index =
+-		(await add_server_to_instance(
++	let index: number
++	try {
++		index = await add_server_to_instance(
+ 			props.instance.id,
+ 			serverName,
+-			address.value,
++			serverAddress,
+ 			resourcePackStatus,
+-		).catch(handleError)) ?? 0
++		)
++	} catch (error) {
++		handleError(error)
++		busy.value = false
++		return
++	}
+ 	emit(
+ 		'submit',
+ 		{
+ 			name: serverName,
+ 			type: 'server',
+ 			index,
+-			address: address.value,
++			address: serverAddress,
+ 			pack_status: resourcePackStatus,
+ 		},
+ 		play,
+ 	)
++	busy.value = false
+ 	hide()
+ }
+ 
+@@ -100,11 +111,11 @@ defineExpose({ show, hide })
+ 					<XIcon />
+ 					{{ formatMessage(commonMessages.cancelButton) }}
+ 				</Button>
+-				<Button :disabled="!address" @click="addServer(false)">
++				<Button :disabled="busy || !address.trim()" @click="addServer(false)">
+ 					<PlusIcon />
+ 					{{ formatMessage(messages.addServer) }}
+ 				</Button>
+-				<Button type="colored" color="brand" :disabled="!address" @click="addServer(true)">
++				<Button type="colored" color="brand" :disabled="busy || !address.trim()" @click="addServer(true)">
+ 					<PlayIcon />
+ 					{{ formatMessage(messages.addAndPlay) }}
+ 				</Button>
 diff --git a/apps/app-frontend/src/features/instances/settings-modal/sharing-settings/index.vue b/apps/app-frontend/src/features/instances/settings-modal/sharing-settings/index.vue
 index 412e68e..be66609 100644
 --- a/apps/app-frontend/src/features/instances/settings-modal/sharing-settings/index.vue
@@ -16163,6 +16296,132 @@ index 6e6c82d..a27243f 100644
  	},
  	leaveHeader: {
  		id: 'app.library.leave-shared-instance.modal.header',
+diff --git a/apps/app-frontend/src/features/servers/jump-in-pins.ts b/apps/app-frontend/src/features/servers/jump-in-pins.ts
+new file mode 100644
+index 0000000..aa92139
+--- /dev/null
++++ b/apps/app-frontend/src/features/servers/jump-in-pins.ts
+@@ -0,0 +1,18 @@
++import { ref, watch } from 'vue'
++
++type Pin = { instanceId: string; address: string; addedAt: number }
++const key = 'gx-jump-server-pins'
++function restore(): Pin[] {
++	try {
++		const saved = JSON.parse(localStorage.getItem(key) ?? '[]')
++		return Array.isArray(saved) ? saved.filter(p => typeof p?.instanceId === 'string' && typeof p.address === 'string' && Number.isFinite(p.addedAt)) : []
++	} catch { return [] }
++}
++export const jumpServerPins = ref<Pin[]>(restore())
++watch(jumpServerPins, pins => localStorage.setItem(key, JSON.stringify(pins)))
++export function pinServer(instanceId: string, address: string) {
++	jumpServerPins.value = [{ instanceId, address, addedAt: Date.now() }, ...jumpServerPins.value.filter(p => p.instanceId !== instanceId || p.address !== address)]
++}
++export function unpinServer(instanceId: string, address: string) {
++	jumpServerPins.value = jumpServerPins.value.filter(p => p.instanceId !== instanceId || p.address !== address)
++}
+diff --git a/apps/app-frontend/src/features/servers/jump-in-servers.vue b/apps/app-frontend/src/features/servers/jump-in-servers.vue
+new file mode 100644
+index 0000000..e7db26c
+--- /dev/null
++++ b/apps/app-frontend/src/features/servers/jump-in-servers.vue
+@@ -0,0 +1,96 @@
++<script setup lang="ts">
++import { computed, nextTick, ref, watch } from 'vue'
++import { Button, NewModal } from '@modrinth/ui'
++import { useQuery, useQueryClient } from '@tanstack/vue-query'
++import AddServerModal from '@/components/ui/world/modal/AddServerModal.vue'
++import ConfirmRemoveWorldModal from '@/components/ui/world/modal/ConfirmRemoveWorldModal.vue'
++import type { GameInstance } from '@/helpers/types'
++import { get_instance_worlds, remove_server_from_instance, start_join_server, type ServerWorld, type World } from '@/helpers/worlds'
++import { set_synced_option } from '@/helpers/instance'
++import { jumpServerPins, pinServer, unpinServer } from './jump-in-pins'
++
++const props = defineProps<{ instances: GameInstance[]; running: string[] }>()
++const modal = ref<InstanceType<typeof NewModal>>()
++const addModal = ref<InstanceType<typeof AddServerModal>>()
++const removeModal = ref<InstanceType<typeof ConfirmRemoveWorldModal>>()
++const selectedId = ref('')
++const selected = computed(() => props.instances.find(i => i.id === selectedId.value))
++const pending = ref<ServerWorld | null>(null)
++const busy = ref(false)
++const error = ref('')
++const client = useQueryClient()
++watch(() => props.instances, instances => {
++	if (!instances.some(i => i.id === selectedId.value)) selectedId.value = instances[0]?.id ?? ''
++}, { immediate: true })
++const query = useQuery({
++	queryKey: computed(() => ['worlds', 'jump-servers', selectedId.value]),
++	queryFn: () => get_instance_worlds(selectedId.value),
++	enabled: computed(() => !!selectedId.value),
++})
++const servers = computed(() => (query.data.value ?? []).filter((w): w is ServerWorld => w.type === 'server'))
++const locked = computed(() => busy.value || props.running.includes(selectedId.value) || !!selected.value?.launch_blocked)
++async function refresh() {
++	await Promise.all([
++		client.invalidateQueries({ queryKey: ['worlds'] }),
++		client.invalidateQueries({ queryKey: ['instances'] }),
++		client.invalidateQueries({ queryKey: ['instance-synced-options'] }),
++	])
++}
++async function added(server: ServerWorld, play: boolean) {
++	pinServer(selectedId.value, server.address)
++	await refresh()
++	if (play) {
++		try { await start_join_server(selectedId.value, server.address) }
++		catch (e) { error.value = String(e) }
++	}
++}
++async function askRemove(server: ServerWorld) {
++	pending.value = server
++	await nextTick()
++	removeModal.value?.show()
++}
++async function remove(world: World, scope: 'here' | 'all') {
++	if (world.type !== 'server' || locked.value) return
++	busy.value = true
++	error.value = ''
++	try {
++		const current = (await get_instance_worlds(selectedId.value)).find((w): w is ServerWorld => w.type === 'server' && w.address === world.address && w.name === world.name)
++		if (!current) throw Error('This server has already been removed. Refresh the list.')
++		if (scope === 'here' && current.source === 'user_synced')
++			await set_synced_option(selectedId.value, 'multiplayer_servers', false)
++		await remove_server_from_instance(selectedId.value, current.index)
++		unpinServer(selectedId.value, current.address)
++	} catch (e) { error.value = String(e) }
++	finally { busy.value = false; await refresh() }
++}
++function isPinned(address: string) {
++	return jumpServerPins.value.some(p => p.instanceId === selectedId.value && p.address === address)
++}
++</script>
++<template>
++	<Button type="outlined" @click="modal?.show()">Manage servers</Button>
++	<NewModal ref="modal" header="Jump in servers" max-width="650px">
++		<div class="flex flex-col gap-4">
++			<label class="flex flex-col gap-2">Instance
++				<select v-model="selectedId" :disabled="busy" class="w-full">
++					<option v-for="instance in instances" :key="instance.id" :value="instance.id">{{ instance.name }}</option>
++				</select>
++			</label>
++			<Button :disabled="!selected || locked" @click="addModal?.show()">Add server</Button>
++			<p v-if="running.includes(selectedId)" class="m-0">Close the running instance to change its server list.</p>
++			<p v-if="query.isPending.value" role="status">Loading servers...</p>
++			<p v-else-if="query.error.value" role="alert">{{ query.error.value }}</p>
++			<p v-else-if="!servers.length">No saved servers in this instance.</p>
++			<div v-for="server in servers" :key="server.index" class="flex flex-wrap items-center gap-2 border-b border-surface-4 pb-3">
++				<div class="min-w-0 flex-1"><strong>{{ server.name }}</strong><div class="break-all text-secondary">{{ server.address }}</div></div>
++				<Button type="outlined" @click="isPinned(server.address) ? unpinServer(selectedId, server.address) : pinServer(selectedId, server.address)">
++					{{ isPinned(server.address) ? 'Unpin' : 'Pin to Jump in' }}
++				</Button>
++				<Button type="outlined" color="red" :disabled="locked || server.source === 'linked_server_project'" @click="askRemove(server)">Remove</Button>
++			</div>
++			<p v-if="error" role="alert">{{ error }}</p>
++		</div>
++	</NewModal>
++	<AddServerModal v-if="selected" ref="addModal" :instance="selected" @submit="added" />
++	<ConfirmRemoveWorldModal ref="removeModal" :world="pending" @confirm="remove" />
++</template>
 diff --git a/apps/app-frontend/src/features/settings/account/privacy-settings.vue b/apps/app-frontend/src/features/settings/account/privacy-settings.vue
 index 3252d62..b79ccb7 100644
 --- a/apps/app-frontend/src/features/settings/account/privacy-settings.vue
@@ -17038,10 +17297,10 @@ index 0000000..25d5e3c
 +}
 diff --git a/apps/app-frontend/src/features/settings/display/home-wallpaper.vue b/apps/app-frontend/src/features/settings/display/home-wallpaper.vue
 new file mode 100644
-index 0000000..ddfc0a9
+index 0000000..67ae3de
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/home-wallpaper.vue
-@@ -0,0 +1,280 @@
+@@ -0,0 +1,286 @@
 +<script setup lang="ts">
 +import { computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 +import { useElementSize } from '@vueuse/core'
@@ -17092,6 +17351,10 @@ index 0000000..ddfc0a9
 +		transform: 'translate(-50%, -50%) rotate(' + angle.value + 'deg)',
 +	}
 +})
++function onImageLoad() {
++	measureMedia()
++	freezeImage()
++}
 +function freezeImage() {
 +	const img = image.value,
 +		canvas = still.value
@@ -17159,7 +17422,7 @@ index 0000000..ddfc0a9
 +			filter: wallpaperSettings.blur ? 'blur(' + wallpaperSettings.blur + 'px)' : undefined,
 +		}"
 +	>
-+		<div class="motion-layer" :class="{ idle: !wantedPause && mediaStyle.objectFit === 'cover', reactive: !muted && !wantedPause && mediaStyle.objectFit === 'cover' }">
++		<div class="motion-layer" :class="{ idle: wallpaperSettings.wallpaperMotion && !wantedPause && mediaStyle.objectFit === 'cover', reactive: wallpaperSettings.wallpaperMotion && !muted && !wantedPause && mediaStyle.objectFit === 'cover' }">
 +		<video
 +			v-if="media.video"
 +			:style="mediaStyle"
@@ -17171,6 +17434,7 @@ index 0000000..ddfc0a9
 +			@loadeddata="syncPlayback"
 +			:muted="muted"
 +			loop
++			preload="auto"
 +			playsinline
 +		/>
 +		<template v-else>
@@ -17182,7 +17446,7 @@ index 0000000..ddfc0a9
 +				}"
 +				:src="media.url"
 +				alt=""
-+				@load="measureMedia(); freezeImage()"
++				@load="onImageLoad"
 +			/>
 +			<canvas
 +				v-if="animatedImage"
@@ -17208,7 +17472,7 @@ index 0000000..ddfc0a9
 +		>
 +			<PlayIcon v-if="wantedPause || blocked" /><PauseIcon v-else />
 +		</button>
-+		<button type="button" title="Rotate wallpaper clockwise by 90°" aria-label="Rotate wallpaper clockwise by 90°" @click="rotateWallpaper">
++		<button type="button" title="Rotate wallpaper clockwise by 90Ã‚Â°" aria-label="Rotate wallpaper clockwise by 90Ã‚Â°" @click="rotateWallpaper">
 +			<RotateClockwiseIcon />
 +		</button>
 +		<button
@@ -17263,6 +17527,7 @@ index 0000000..ddfc0a9
 +	right: var(--right-bar-width);
 +}
 +.motion-layer { position: absolute; inset: 0; }
++.motion-layer:has(video) { will-change: transform; }
 +@media (prefers-reduced-motion: no-preference) {
 +	.motion-layer.idle { animation: wallpaper-drift 22s ease-in-out infinite alternate; }
 +	.motion-layer.reactive { scale: var(--audio-scale, 1); transition: scale 130ms ease-out; }
@@ -17440,12 +17705,13 @@ index 0000000..9a864e9
 +}
 diff --git a/apps/app-frontend/src/features/settings/display/local-appearance.vue b/apps/app-frontend/src/features/settings/display/local-appearance.vue
 new file mode 100644
-index 0000000..dc8777d
+index 0000000..a821f0e
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/local-appearance.vue
-@@ -0,0 +1,415 @@
+@@ -0,0 +1,421 @@
 +<script setup lang="ts">
 +import { DropdownSelect, Toggle } from '@modrinth/ui'
++import VideoPlaybackInfo from './video-playback-info.vue'
 +import AppearanceRange from './appearance-range.vue'
 +import { onBeforeUnmount, ref, watch } from 'vue'
 +import {
@@ -17614,6 +17880,11 @@ index 0000000..dc8777d
 +			<label for="gx-smartFit">Smart fit</label>
 +			<Toggle id="gx-smartFit" v-model="wallpaperSettings.smartFit" small />
 +		</div>
++		<div class="switch-row">
++			<label for="gx-wallpaperMotion">Extra wallpaper zoom and beat motion</label>
++			<Toggle id="gx-wallpaperMotion" v-model="wallpaperSettings.wallpaperMotion" small />
++		</div>
++		<VideoPlaybackInfo />
 +		<div class="switch-row">
 +			<label for="gx-soundWave">Show bottom sound wave</label>
 +			<Toggle id="gx-soundWave" v-model="wallpaperSettings.soundWave" small />
@@ -17861,10 +18132,10 @@ index 0000000..dc8777d
 +</style>
 diff --git a/apps/app-frontend/src/features/settings/display/local-theme.ts b/apps/app-frontend/src/features/settings/display/local-theme.ts
 new file mode 100644
-index 0000000..568c8e1
+index 0000000..7deb446
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/local-theme.ts
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,99 @@
 +import parse from 'postcss/lib/parse'
 +import { reactive, watch } from 'vue'
 +
@@ -17897,6 +18168,7 @@ index 0000000..568c8e1
 +export const wallpaperSettings = reactive({
 +	fit: 'cover' as 'cover' | 'contain' | 'fill' | 'scale-down' | 'full-bleed',
 +	smartFit: true,
++	wallpaperMotion: false,
 +	accentMode: 'Theme default' as 'Theme default' | 'Match wallpaper' | 'Custom color',
 +	customAccent: '#b58aff',
 +	rotations: {} as Record<string, number>,
@@ -17926,6 +18198,7 @@ index 0000000..568c8e1
 +		wallpaperSettings.accentMode = saved.accentMode
 +	if (typeof saved.customAccent === 'string' && /^#[0-9a-f]{6}$/i.test(saved.customAccent))
 +		wallpaperSettings.customAccent = saved.customAccent
++	if (typeof saved.wallpaperMotion === 'boolean') wallpaperSettings.wallpaperMotion = saved.wallpaperMotion
 +	if (typeof saved.smartFit === 'boolean') wallpaperSettings.smartFit = saved.smartFit
 +	if (saved.rotations && typeof saved.rotations === 'object') {
 +		for (const [key, angle] of Object.entries(saved.rotations)) {
@@ -17964,10 +18237,10 @@ index 0000000..568c8e1
 +)
 diff --git a/apps/app-frontend/src/features/settings/display/music-effects.vue b/apps/app-frontend/src/features/settings/display/music-effects.vue
 new file mode 100644
-index 0000000..7a2013d
+index 0000000..3d580eb
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/music-effects.vue
-@@ -0,0 +1,176 @@
+@@ -0,0 +1,182 @@
 +<script setup lang="ts">
 +import { onMounted, onBeforeUnmount, ref } from 'vue'
 +
@@ -17988,7 +18261,7 @@ index 0000000..7a2013d
 +		phase: Math.random(),
 +		period: 4 + Math.random() * 5,
 +		size: 11 + Math.random() * 10,
-+		glyph: Math.random() > 0.5 ? '♪' : '♫',
++		glyph: Math.random() > 0.5 ? 'â™ª' : 'â™«',
 +	}))
 +	const motion = matchMedia('(prefers-reduced-motion: reduce)')
 +	let width = 0
@@ -17998,6 +18271,7 @@ index 0000000..7a2013d
 +	let frame = 0
 +	let time = 0
 +	let previous = 0
++	let lastDraw = 0
 +	let gradient: CanvasGradient | undefined
 +	let gradientKey = ''
 +	let palette: string[] = []
@@ -18009,6 +18283,11 @@ index 0000000..7a2013d
 +	function render(now: number) {
 +		if (!ctx || !element) return
 +		frame = 0
++		if (now - lastDraw < 1000 / 30) {
++			frame = requestAnimationFrame(render)
++			return
++		}
++		lastDraw = now
 +		const dt = previous ? Math.min(0.05, (now - previous) / 1000) : 0
 +		const blend = 1 - Math.exp(-dt * 12)
 +		motionEnergy += blend * (signal.energy - motionEnergy)
@@ -18627,6 +18906,33 @@ index 0000000..a842c81
 +		</div>
 +	</details>
 +</template>
+diff --git a/apps/app-frontend/src/features/settings/display/video-playback-info.vue b/apps/app-frontend/src/features/settings/display/video-playback-info.vue
+new file mode 100644
+index 0000000..6bb22e1
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/video-playback-info.vue
+@@ -0,0 +1,21 @@
++<script setup lang="ts">
++import { onMounted, onBeforeUnmount, ref } from 'vue'
++
++const status = ref('')
++let timer: ReturnType<typeof setInterval> | undefined
++function update() {
++	const video = document.querySelector<HTMLVideoElement>('.global-wallpaper video, .home-backdrop video')
++	if (!video?.videoWidth) { status.value = ''; return }
++	const quality = video.getVideoPlaybackQuality()
++	status.value = video.videoWidth + ' x ' + video.videoHeight + ' source, ' +
++		quality.droppedVideoFrames + ' dropped / ' + quality.totalVideoFrames + ' frames'
++}
++onMounted(() => { update(); timer = setInterval(update, 2000) })
++onBeforeUnmount(() => clearInterval(timer))
++</script>
++<template>
++	<div v-if="status" class="text-secondary text-sm" role="status">
++		{{ status }}
++		<p class="my-1">For a sharper picture, use Blur 0 and Opacity 100%. Contain preserves the whole frame. Extra motion adds scaling.</p>
++	</div>
++</template>
 diff --git a/apps/app-frontend/src/features/settings/display/wallpaper-accent.ts b/apps/app-frontend/src/features/settings/display/wallpaper-accent.ts
 new file mode 100644
 index 0000000..b721e86
@@ -18743,10 +19049,10 @@ index 0000000..b721e86
 +})
 diff --git a/apps/app-frontend/src/features/settings/display/wallpaper-audio.ts b/apps/app-frontend/src/features/settings/display/wallpaper-audio.ts
 new file mode 100644
-index 0000000..22071fd
+index 0000000..87daad0
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/wallpaper-audio.ts
-@@ -0,0 +1,90 @@
+@@ -0,0 +1,91 @@
 +import { watch, type Ref } from 'vue'
 +
 +export const signal = { bass: 0, energy: 0, beat: 0 }
@@ -18776,6 +19082,7 @@ index 0000000..22071fd
 +			try {
 +				if (!stream) {
 +					stream = video.captureStream!()
++					stream.getVideoTracks().forEach(track => track.stop())
 +					stream.addEventListener('addtrack', start)
 +				}
 +				if (!stream.getAudioTracks().length) return
@@ -18839,16 +19146,22 @@ index 0000000..22071fd
 +}
 diff --git a/apps/app-frontend/src/features/settings/display/wallpaper-gallery.vue b/apps/app-frontend/src/features/settings/display/wallpaper-gallery.vue
 new file mode 100644
-index 0000000..269c4d5
+index 0000000..4832e61
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/wallpaper-gallery.vue
-@@ -0,0 +1,117 @@
+@@ -0,0 +1,132 @@
 +<script setup lang="ts">
++import { openExternalUrl } from '@/platform/external-links'
 +import { onMounted, ref } from 'vue'
 +import { openPath } from '@tauri-apps/plugin-opener'
 +import { gallery, homeAssets, refreshGallery, selectAsset, wallpaperFolder } from './home-assets'
 +const target = ref<'wallpapers' | 'sidebar'>('wallpapers')
 +const error = ref('')
++const suggestions = [
++	{ title: 'Forest waterfall aerial', detail: '4K, 24 FPS, 28 seconds', url: 'https://www.pexels.com/video/aerial-view-of-forest-with-flowing-waterfall-37019268/' },
++	{ title: 'Tropical waterfall', detail: '4K, 25 FPS, 14 seconds', url: 'https://www.pexels.com/video/serene-tropical-forest-waterfall-in-motion-31470008/' },
++	{ title: 'Moody city at night', detail: '4K, 30 FPS, 9 seconds', url: 'https://www.pexels.com/video/moody-nighttime-city-scene-with-classic-architecture-36244093/' },
++]
 +async function run(action: () => Promise<void>) {
 +	try {
 +		error.value = ''
@@ -18900,6 +19213,15 @@ index 0000000..269c4d5
 +			</button>
 +		</div>
 +		<small v-else>Choose a wallpaper above or add a file to the folder and refresh.</small>
++		<details>
++			<summary>Videos to try</summary>
++			<p>Preview these landscape videos on Pexels, download the original, then use Choose file to import it.</p>
++			<div class="actions">
++				<button v-for="video in suggestions" :key="video.url" type="button" @click="run(() => openExternalUrl(video.url))">
++					{{ video.title }}<br /><small>{{ video.detail }}</small>
++				</button>
++			</div>
++		</details>
 +		<small v-if="error" role="status">{{ error }}</small>
 +	</section>
 +</template>

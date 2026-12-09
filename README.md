@@ -37,6 +37,9 @@ An unofficial source customization patch for the Modrinth App, maintained by **N
 - Control video playback and sound. Full-bleed controls sit in the title bar.
 - Reuse imported wallpapers through the wallpaper gallery.
 - Add a custom Home logo or banner.
+- Toggle extra wallpaper zoom and beat motion independently.
+- Inspect source resolution and dropped frames in Appearance settings.
+- Explore three curated landscape video links under **Videos to try**.
 
 ### Music effects
 
@@ -45,6 +48,7 @@ An unofficial source customization patch for the Modrinth App, maintained by **N
 - Enable the wave and particles independently.
 - Adjust the particle count from **1 to 60**.
 - Customize effect colors, glow, opacity, and outlines.
+- Run decorative effects at 30 FPS to reduce rendering overhead.
 
 ### Library and navigation
 
@@ -54,6 +58,8 @@ An unofficial source customization patch for the Modrinth App, maintained by **N
 - Add and organize website shortcuts with custom icons and labels.
 - Pin desktop applications for quick access.
 - Restore a saved previous mod version when a rollback is available.
+- Add and remove saved servers through **Manage servers** beside Jump in.
+- Pin servers for quick access, including servers you have just added.
 
 ### Local source updates
 
