@@ -16,3 +16,5 @@ requires permission for their use and removal of branding assets from forks.
 The source license does not grant trademark rights. Review
 https://github.com/modrinth/code/blob/v0.24.0/COPYING.md and each package's
 COPYING.md before distributing a built executable.
+
+The cat reference was supplied by the maintainer. AI image editing produced the transparent cutout used for the launcher icon.
