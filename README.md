@@ -2,15 +2,17 @@
 
 # GX Launcher Patch
 
+<img src="assets/gx-mark.png" width="96" alt="GX Launcher logo" />
+
 **Make the Modrinth App feel like your own.**
 
-Live wallpapers · Custom themes · Music effects · Flexible layouts
+Live wallpapers Â· Custom themes Â· Music effects Â· Flexible layouts
 
 ![Windows x64](https://img.shields.io/badge/platform-Windows_x64-0078D4)
 ![Tested base](https://img.shields.io/badge/tested_base-Modrinth_v0.24.0-8B5CF6)
 ![License](https://img.shields.io/badge/license-GPL--3.0--only-blue)
 
-[Download source](https://github.com/Nekkoyatoo/gx-launcher-patch/archive/refs/heads/main.zip) · [Report an issue](https://github.com/Nekkoyatoo/gx-launcher-patch/issues) · [Contribute](CONTRIBUTING.md)
+[Download source](https://github.com/Nekkoyatoo/gx-launcher-patch/archive/refs/heads/main.zip) Â· [Report an issue](https://github.com/Nekkoyatoo/gx-launcher-patch/issues) Â· [Contribute](CONTRIBUTING.md)
 
 An unofficial source customization patch for the Modrinth App, maintained by **Nekkoyatoo**.
 
@@ -80,19 +82,19 @@ This package builds the custom launcher from source on your Windows PC. The firs
 
 ### Installation
 
-1. Download the repository using **Code → Download ZIP** or the download link above.
+1. Download the repository using **Code â†’ Download ZIP** or the download link above.
 2. Extract the entire archive to a folder.
 3. Run **Apply-GX.cmd** and allow the build to finish.
 4. Close any running Modrinth launcher before switching builds.
-5. Open **GX Modrinth** from the desktop or Start menu.
+5. Open **GX Launcher** from the desktop or Start menu.
 
 The custom launcher uses the same local Modrinth profiles. Keep a backup of your launcher data before switching between versions.
 
-Open **Settings → Appearance** to explore the theme, wallpaper, and visual effect controls.
+Open **Settings â†’ Appearance** to explore the theme, wallpaper, and visual effect controls.
 
 ## Updating
 
-Open GX Modrinth through its shortcut to launch your current build and check for a stable upstream release. A successful new build becomes active the next time you open the launcher.
+Open GX Launcher through its shortcut to launch your current build and check for a stable upstream release. A successful new build becomes active the next time you open the launcher.
 
 The patch is verified against **Modrinth v0.24.0**. Future upstream changes may require maintenance before the patch can apply or build successfully. The installed patch itself is updated by downloading a newer copy of this repository and running Apply-GX.cmd again.
 
@@ -132,7 +134,7 @@ The v0.24.0 port was checked locally for Windows build success and startup with 
 
 Bug reports and focused pull requests are welcome. Include your Windows version, upstream version, reproduction steps, and a relevant log excerpt. Remove credentials and account information from logs before posting.
 
-[Read the contribution guide](CONTRIBUTING.md) · [Open an issue](https://github.com/Nekkoyatoo/gx-launcher-patch/issues)
+[Read the contribution guide](CONTRIBUTING.md) Â· [Open an issue](https://github.com/Nekkoyatoo/gx-launcher-patch/issues)
 
 ## License and credits
 
@@ -140,6 +142,8 @@ Distributed under **GPL-3.0-only**. Original modifications and accompanying scri
 
 Based on the Modrinth App and its shared libraries. AI coding tools assisted with implementation, debugging, and documentation.
 
+GX Launcher uses its own icon, wordmark, loading screen, app title, and API identification.
+
 This project is independently maintained and has no official affiliation with Modrinth or Rinth, Inc. Modrinth branding carries separate restrictions. Review upstream copying guidelines before distributing a built application.
 
-[License](LICENSE) · [Attribution and notices](NOTICE.md) · [Upstream source](https://github.com/modrinth/code/tree/v0.24.0) · [Upstream copying guidelines](https://github.com/modrinth/code/blob/v0.24.0/COPYING.md)
+[License](LICENSE) Â· [Attribution and notices](NOTICE.md) Â· [Upstream source](https://github.com/modrinth/code/tree/v0.24.0) Â· [Upstream copying guidelines](https://github.com/modrinth/code/blob/v0.24.0/COPYING.md)

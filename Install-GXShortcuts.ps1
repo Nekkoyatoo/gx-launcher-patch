@@ -9,9 +9,9 @@ foreach ($file in 'Apply-GX.ps1','GX-Launcher.patch') {
 }
 $shell = New-Object -ComObject WScript.Shell
 foreach ($folder in [Environment]::GetFolderPath('Desktop'),[Environment]::GetFolderPath('Programs')) {
-    foreach ($name in 'GX Modrinth','Modrinth Custom') {
+    foreach ($name in 'GX Launcher','GX Modrinth','Modrinth Custom') {
         $path = Join-Path $folder "$name.lnk"
-        if ($name -eq 'Modrinth Custom' -and !(Test-Path -LiteralPath $path)) { continue }
+        if ($name -ne 'GX Launcher' -and !(Test-Path -LiteralPath $path)) { continue }
         $shortcut = $shell.CreateShortcut($path)
         $shortcut.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
         $shortcut.Arguments = '-NoProfile -WindowStyle Hidden -File "' + (Join-Path $kit 'Apply-GX.ps1') + '" -Launch'

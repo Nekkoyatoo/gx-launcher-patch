@@ -51,7 +51,7 @@ try {
     if (!$env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR = Join-Path $root 'cargo-target' }
     $env:CARGO_PROFILE_DEV_DEBUG = '0'
     & (Join-Path $src 'customization/build.ps1') *> $log
-    $exe = Join-Path $src 'customization/bin/Rollback/Modrinth Custom.exe'
+    $exe = Join-Path $src 'customization/bin/GX/GX Launcher.exe'
     if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'The build produced no executable.' }
     $pending = "$stateFile.new"
     @{tag=$tag; exe=$exe; patchHash=$patchHash} | ConvertTo-Json | Set-Content -LiteralPath $pending
