@@ -1,57 +1,145 @@
+<div align="center">
+
 # GX Launcher Patch
 
-An unofficial Windows customization patch for the Modrinth App, maintained by Nekkoyatoo.
+**Make the Modrinth App feel like your own.**
+
+Live wallpapers · Custom themes · Music effects · Flexible layouts
+
+![Windows x64](https://img.shields.io/badge/platform-Windows_x64-0078D4)
+![Tested base](https://img.shields.io/badge/tested_base-Modrinth_v0.24.0-8B5CF6)
+![License](https://img.shields.io/badge/license-GPL--3.0--only-blue)
+
+[Download source](https://github.com/Nekkoyatoo/gx-launcher-patch/archive/refs/heads/main.zip) · [Report an issue](https://github.com/Nekkoyatoo/gx-launcher-patch/issues) · [Contribute](CONTRIBUTING.md)
+
+An unofficial source customization patch for the Modrinth App, maintained by **Nekkoyatoo**.
+
+</div>
 
 ## Features
 
-- Custom CSS, accent colors, theme presets, and wallpaper color matching.
-- Image, GIF, and video wallpapers with full-window display.
-- Glass surfaces, adjustable opacity, and custom library layouts.
-- Wave effects and floating music notes with hover glows.
-- Independent effect switches and particle count controls.
-- Website shortcuts and pinned desktop applications.
-- Saved previous mod versions with restore controls.
-- Local source updates that reapply the patch to stable upstream releases.
+### Themes and appearance
 
-## Install
+- Choose a theme preset or customize your launcher with CSS.
+- Set your own accent color or match the accent to your wallpaper.
+- Use glass-style cards and adjust surface and instance icon opacity.
+- Import, export, and save stylesheets.
+- Keep Play buttons and other accent-driven controls consistent with your theme.
 
-Download this repository as a ZIP, extract it, and run Apply-GX.cmd.
-After building, open GX Modrinth from the desktop or Start menu.
+### Live wallpapers
 
-Requires Git, Node.js 24.15+, pnpm 12.11.2, Rust 1.95.0 with the MSVC
-toolchain, Visual Studio C++ Build Tools and Windows SDK, a JDK for Gradle,
-and WebView2. The first build downloads dependencies and requires time and disk
-space. Both launchers use the same local profiles.
+- Import images, animated images, or video wallpapers.
+- Set separate Home and right sidebar backgrounds.
+- Choose cover, contain, fill, or full-bleed display.
+- Adjust wallpaper blur and opacity.
+- Control video playback and sound. Full-bleed controls sit in the title bar.
+- Reuse imported wallpapers through the wallpaper gallery.
+- Add a custom Home logo or banner.
 
-## Updates and verification
+### Music effects
 
-The shortcut starts the current build and checks for stable upstream releases at
-most once a day. New builds take effect on the next launch. Patch conflicts or
-build failures retain the current executable. Future releases may require patch
-maintenance.
+- Show an animated wave along the bottom edge of the launcher.
+- Let music notes rise, fade, and glisten when hovered.
+- Enable the wave and particles independently.
+- Adjust the particle count from **1 to 60**.
+- Customize effect colors, glow, opacity, and outlines.
 
-Apply-GX.cmd -CheckOnly checks the upstream version.
-Apply-GX.cmd -ApplyOnly fetches and checks the patch without building.
-Logs and build selection live under %LOCALAPPDATA%/GXLauncher.
+### Library and navigation
 
-Tested against Modrinth v0.24.0. The Windows build, database migration history,
-sidebar actions, and updater current-version and failure handling were checked
-locally. Compatibility with future upstream releases depends on successful patch
-application and building.
+- Choose compact, single-column, or showcase library layouts.
+- Preview opacity and layout changes through Quick appearance.
+- Hide navigation icons you do not use.
+- Add and organize website shortcuts with custom icons and labels.
+- Pin desktop applications for quick access.
+- Restore a saved previous mod version when a rollback is available.
+
+### Local source updates
+
+- Check stable upstream releases when opening the launcher, at most once per day.
+- Apply the customization patch and build the new version locally.
+- Select a successful build for the next launch.
+- Keep the current executable selected when patching or building fails.
+
+## Getting started
+
+This package builds the custom launcher from source on your Windows PC. The first build downloads dependencies and can take several minutes or longer, depending on your system and connection.
+
+### Requirements
+
+| Component | Requirement |
+| --- | --- |
+| Operating system | Windows x64 |
+| Git | Git for Windows |
+| Node.js | 24.15 or newer |
+| Package manager | pnpm 12.11.2 |
+| Rust | 1.95.0 with the MSVC toolchain |
+| Native build tools | Visual Studio C++ Build Tools and Windows SDK |
+| Java | A JDK, with Java 17 available for Gradle |
+| Webview | Microsoft Edge WebView2 |
+| Resources | Internet access and enough space for source, dependencies, and native build output |
+
+### Installation
+
+1. Download the repository using **Code → Download ZIP** or the download link above.
+2. Extract the entire archive to a folder.
+3. Run **Apply-GX.cmd** and allow the build to finish.
+4. Close any running Modrinth launcher before switching builds.
+5. Open **GX Modrinth** from the desktop or Start menu.
+
+The custom launcher uses the same local Modrinth profiles. Keep a backup of your launcher data before switching between versions.
+
+Open **Settings → Appearance** to explore the theme, wallpaper, and visual effect controls.
+
+## Updating
+
+Open GX Modrinth through its shortcut to launch your current build and check for a stable upstream release. A successful new build becomes active the next time you open the launcher.
+
+The patch is verified against **Modrinth v0.24.0**. Future upstream changes may require maintenance before the patch can apply or build successfully. The installed patch itself is updated by downloading a newer copy of this repository and running Apply-GX.cmd again.
+
+| Command | Purpose |
+| --- | --- |
+| `Apply-GX.cmd` | Fetch, patch, build, and install shortcuts |
+| `Apply-GX.cmd -CheckOnly` | Print the latest stable upstream version |
+| `Apply-GX.cmd -ApplyOnly` | Fetch and check patched source without building |
+
+Update files are stored in `%LOCALAPPDATA%\GXLauncher`.
+
+| File | Purpose |
+| --- | --- |
+| `update.log` | Build output and update errors |
+| `current-build.json` | Selected executable, upstream version, and patch hash |
+| `current-build.json.previous` | Previous build selection after replacement |
+
+## Troubleshooting
+
+**The patch cannot apply to a newer release**  
+Keep using your current build and report the upstream version with the relevant log excerpt. Upstream source changes may require an updated patch.
+
+**A dependency or build tool is missing**  
+Check the requirements above. Build errors are recorded in update.log. A Developer Command Prompt can help when the MSVC linker is unavailable on your PATH.
+
+**The launcher reports a missing database migration**  
+Check that the selected custom build supports the upstream version that last opened your profiles. Include the migration number in your issue report.
+
+**A wallpaper video does not play**  
+Playback depends on the video codec support available through WebView2. Try another supported video file and include its format when reporting the issue.
+
+## Verification
+
+The v0.24.0 port was checked locally for Windows build success and startup with an existing launcher database. Migration history compatibility, sidebar actions, and updater current-version and failure handling were also checked.
+
+## Contributing
+
+Bug reports and focused pull requests are welcome. Include your Windows version, upstream version, reproduction steps, and a relevant log excerpt. Remove credentials and account information from logs before posting.
+
+[Read the contribution guide](CONTRIBUTING.md) · [Open an issue](https://github.com/Nekkoyatoo/gx-launcher-patch/issues)
 
 ## License and credits
 
-GPL-3.0-only. See LICENSE and NOTICE.md.
-Based on [modrinth/code](https://github.com/modrinth/code/tree/v0.24.0).
-Upstream contributors retain ownership of their work.
+Distributed under **GPL-3.0-only**. Original modifications and accompanying scripts are maintained by Nekkoyatoo. Upstream contributors retain their copyrights.
 
-Independently maintained with no official affiliation with Modrinth or Rinth,
-Inc. Modrinth branding has separate restrictions. Review upstream COPYING.md
-before distributing a built application.
+Based on the Modrinth App and its shared libraries. AI coding tools assisted with implementation, debugging, and documentation.
 
-AI coding tools assisted with implementation, debugging, and documentation.
+This project is independently maintained and has no official affiliation with Modrinth or Rinth, Inc. Modrinth branding carries separate restrictions. Review upstream copying guidelines before distributing a built application.
 
-## Issues
-
-Include your upstream version, Windows version, and relevant update.log excerpt.
-Remove credentials, account information, and personal paths from shared logs.
+[License](LICENSE) · [Attribution and notices](NOTICE.md) · [Upstream source](https://github.com/modrinth/code/tree/v0.24.0) · [Upstream copying guidelines](https://github.com/modrinth/code/blob/v0.24.0/COPYING.md)
