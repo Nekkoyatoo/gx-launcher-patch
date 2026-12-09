@@ -2,17 +2,17 @@
 
 # GX Launcher Patch
 
-<img src="assets/gx-mark.png" width="96" alt="GX Launcher logo" />
+<img src="assets/cat-mascot.png" width="96" alt="GX Launcher cat mascot" />
 
 **Make the Modrinth App feel like your own.**
 
-Live wallpapers Ã‚Â· Custom themes Ã‚Â· Music effects Ã‚Â· Flexible layouts
+Live wallpapers | Custom themes | Music effects | Flexible layouts
 
 ![Windows x64](https://img.shields.io/badge/platform-Windows_x64-0078D4)
 ![Tested base](https://img.shields.io/badge/tested_base-Modrinth_v0.24.0-8B5CF6)
 ![License](https://img.shields.io/badge/license-GPL--3.0--only-blue)
 
-[Download source](https://github.com/Nekkoyatoo/gx-launcher-patch/archive/refs/heads/main.zip) Ã‚Â· [Report an issue](https://github.com/Nekkoyatoo/gx-launcher-patch/issues) Ã‚Â· [Contribute](CONTRIBUTING.md)
+[Download source](https://github.com/Nekkoyatoo/gx-launcher-patch/archive/refs/heads/main.zip) | [Report an issue](https://github.com/Nekkoyatoo/gx-launcher-patch/issues) | [Contribute](CONTRIBUTING.md)
 
 An unofficial source customization patch for the Modrinth App, maintained by **Nekkoyatoo**.
 
@@ -82,7 +82,7 @@ This package builds the custom launcher from source on your Windows PC. The firs
 
 ### Installation
 
-1. Download the repository using **Code Ã¢â€ â€™ Download ZIP** or the download link above.
+1. Download the repository using **Code > Download ZIP** or the download link above.
 2. Extract the entire archive to a folder.
 3. Run **Apply-GX.cmd** and allow the build to finish.
 4. Close any running Modrinth launcher before switching builds.
@@ -90,7 +90,7 @@ This package builds the custom launcher from source on your Windows PC. The firs
 
 The custom launcher uses the same local Modrinth profiles. Keep a backup of your launcher data before switching between versions.
 
-Open **Settings Ã¢â€ â€™ Appearance** to explore the theme, wallpaper, and visual effect controls.
+Open **Settings > Appearance** to explore the theme, wallpaper, and visual effect controls.
 
 ## Updating
 
@@ -134,7 +134,7 @@ The v0.24.0 port was checked locally for Windows build success and startup with 
 
 Bug reports and focused pull requests are welcome. Include your Windows version, upstream version, reproduction steps, and a relevant log excerpt. Remove credentials and account information from logs before posting.
 
-[Read the contribution guide](CONTRIBUTING.md) Ã‚Â· [Open an issue](https://github.com/Nekkoyatoo/gx-launcher-patch/issues)
+[Read the contribution guide](CONTRIBUTING.md) | [Open an issue](https://github.com/Nekkoyatoo/gx-launcher-patch/issues)
 
 ## License and credits
 
@@ -147,4 +147,4 @@ loading screen, app title, and API identification. The cat cutout was refined wi
 
 This project is independently maintained and has no official affiliation with Modrinth or Rinth, Inc. Modrinth branding carries separate restrictions. Review upstream copying guidelines before distributing a built application.
 
-[License](LICENSE) Ã‚Â· [Attribution and notices](NOTICE.md) Ã‚Â· [Upstream source](https://github.com/modrinth/code/tree/v0.24.0) Ã‚Â· [Upstream copying guidelines](https://github.com/modrinth/code/blob/v0.24.0/COPYING.md)
+[License](LICENSE) | [Attribution and notices](NOTICE.md) | [Upstream source](https://github.com/modrinth/code/tree/v0.24.0) | [Upstream copying guidelines](https://github.com/modrinth/code/blob/v0.24.0/COPYING.md)
