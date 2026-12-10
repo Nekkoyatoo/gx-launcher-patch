@@ -16296,6 +16296,178 @@ index 6e6c82d..a27243f 100644
  	},
  	leaveHeader: {
  		id: 'app.library.leave-shared-instance.modal.header',
+diff --git a/apps/app-frontend/src/features/minecraft-accounts/accounts-card.vue b/apps/app-frontend/src/features/minecraft-accounts/accounts-card.vue
+index d73d789..93df2df 100644
+--- a/apps/app-frontend/src/features/minecraft-accounts/accounts-card.vue
++++ b/apps/app-frontend/src/features/minecraft-accounts/accounts-card.vue
+@@ -9,6 +9,7 @@
+ 			<SpinnerIcon v-else class="animate-spin" />
+ 			{{ formatMessage(messages.signInToMinecraft) }}
+ 		</Button>
++		<Button :disabled="loginDisabled" @click="offlineModal?.show()">{{ formatMessage(messages.addOfflineProfile) }}</Button>
+ 	</div>
+ 	<Accordion
+ 		v-else
+@@ -57,6 +58,7 @@
+ 						>
+ 							{{ account.profile.name }}
+ 						</p>
++						<span v-if="account.offline" class="text-xs text-secondary shrink-0">{{ formatMessage(messages.offlineLabel) }}</span>
+ 					</button>
+ 					<IconButton
+ 						v-tooltip="formatMessage(messages.removeAccount)"
+@@ -80,9 +82,39 @@
+ 					<PlusIcon />
+ 					{{ formatMessage(messages.addAccount) }}
+ 				</Button>
++				<Button class="w-full" :disabled="loginDisabled" @click="offlineModal?.show()">
++					<PlusIcon /> {{ formatMessage(messages.addOfflineProfile) }}
++				</Button>
+ 			</div>
+ 		</div>
+ 	</Accordion>
++	<NewModal ref="offlineModal" :header="formatMessage(messages.addOfflineProfile)" :max-width="'420px'">
++		<form class="flex flex-col gap-4" @submit.prevent="addOffline">
++			<p class="m-0 text-sm text-secondary">
++				{{ formatMessage(messages.offlineDescription) }}
++			</p>
++			<label class="flex flex-col gap-2 text-sm font-semibold">
++				{{ formatMessage(messages.minecraftName) }}
++				<input
++					v-model.trim="offlineName"
++					class="w-full rounded-lg border border-solid border-surface-5 bg-button-bg p-2 text-primary"
++					maxlength="16"
++					minlength="3"
++					pattern="[A-Za-z0-9_]{3,16}"
++					required
++					autocomplete="off"
++				/>
++			</label>
++			<Button
++				type="colored"
++				color="brand"
++				:disabled="offlineBusy || !validOfflineName"
++				@click="addOffline"
++			>
++				{{ formatMessage(messages.addProfile) }}
++			</Button>
++		</form>
++	</NewModal>
+ </template>
+ 
+ <script setup lang="ts">
+@@ -101,6 +133,7 @@ import {
+ 	defineMessages,
+ 	IconButton,
+ 	injectNotificationManager,
++	NewModal,
+ 	useVIntl,
+ } from '@modrinth/ui'
+ import type { Ref } from 'vue'
+@@ -110,6 +143,7 @@ import { useAppEvent } from '@/composables/use-app-event'
+ import { handleSevereError } from '@/composables/use-error.js'
+ import {
+ 	get_default_user,
++	add_offline_user,
+ 	login as login_flow,
+ 	remove_user,
+ 	set_default_user,
+@@ -127,6 +161,7 @@ const emit = defineEmits<{
+ }>()
+ 
+ type MinecraftCredential = {
++	offline?: boolean
+ 	profile: {
+ 		id: string
+ 		name: string
+@@ -134,6 +169,10 @@ type MinecraftCredential = {
+ }
+ 
+ const accounts: Ref<MinecraftCredential[]> = ref([])
++const offlineModal = ref<InstanceType<typeof NewModal>>()
++const offlineName = ref('')
++const offlineBusy = ref(false)
++const validOfflineName = computed(() => /^[A-Za-z0-9_]{3,16}$/.test(offlineName.value))
+ const loginDisabled = ref(false)
+ const defaultUser = ref<string | undefined>()
+ const equippedSkin = ref<Skin | null>(null)
+@@ -153,10 +192,25 @@ onUnmounted(() => {
+ })
+ 
+ async function refreshValues() {
+-	defaultUser.value = await get_default_user().catch(handleError)
++	let authFailed = false
++	try {
++		defaultUser.value = await get_default_user()
++	} catch (error) {
++		authFailed = true
++		if (error?.code?.startsWith('minecraft_auth_')) handleSevereError(error)
++		else handleError(error)
++	}
+ 	const userList = await users().catch(handleError)
+ 	accounts.value = Array.isArray(userList) ? [...userList] : []
+ 	accounts.value.sort((a, b) => (a.profile?.name ?? '').localeCompare(b.profile?.name ?? ''))
++	if (
++		authFailed ||
++		accounts.value.find((account) => account.profile.id === defaultUser.value)?.offline
++	) {
++		equippedSkin.value = null
++		void updateHeadUrl(null)
++		return
++	}
+ 
+ 	try {
+ 		const skins = await get_available_skins()
+@@ -242,6 +296,22 @@ async function login() {
+ 	loginDisabled.value = false
+ }
+ 
++async function addOffline() {
++	if (offlineBusy.value || !validOfflineName.value) return
++	offlineBusy.value = true
++	try {
++		await add_offline_user(offlineName.value)
++		offlineName.value = ''
++		offlineModal.value?.hide()
++		await refreshValues()
++		emit('change')
++	} catch (error) {
++		handleError(error)
++	} finally {
++		offlineBusy.value = false
++	}
++}
++
+ async function logout(id: string) {
+ 	await remove_user(id).catch(handleError)
+ 	await refreshValues()
+@@ -267,6 +337,26 @@ const messages = defineMessages({
+ 		id: 'minecraft-account.add-account',
+ 		defaultMessage: 'Add account',
+ 	},
++	addOfflineProfile: {
++		id: 'minecraft-account.add-offline-profile',
++		defaultMessage: 'Add offline profile',
++	},
++	offlineLabel: {
++		id: 'minecraft-account.offline-label',
++		defaultMessage: 'Offline',
++	},
++	offlineDescription: {
++		id: 'minecraft-account.offline-description',
++		defaultMessage: 'For singleplayer and servers that allow offline accounts. Online-mode servers require Microsoft sign-in.',
++	},
++	minecraftName: {
++		id: 'minecraft-account.minecraft-name',
++		defaultMessage: 'Minecraft name',
++	},
++	addProfile: {
++		id: 'minecraft-account.add-profile',
++		defaultMessage: 'Add profile',
++	},
+ 	removeAccount: {
+ 		id: 'minecraft-account.remove-account',
+ 		defaultMessage: 'Remove account',
 diff --git a/apps/app-frontend/src/features/servers/jump-in-pins.ts b/apps/app-frontend/src/features/servers/jump-in-pins.ts
 new file mode 100644
 index 0000000..aa92139
@@ -19961,6 +20133,18 @@ index cde7a9f..eed9c18 100644
  }
  
  async function handleCopyAdDetails() {
+diff --git a/apps/app-frontend/src/helpers/auth.js b/apps/app-frontend/src/helpers/auth.js
+index 94bd13e..60b080b 100644
+--- a/apps/app-frontend/src/helpers/auth.js
++++ b/apps/app-frontend/src/helpers/auth.js
+@@ -64,3 +64,7 @@ export async function remove_user(user) {
+ export async function users() {
+ 	return await invoke('plugin:auth|get_users')
+ }
++
++export async function add_offline_user(name) {
++	return await invoke('plugin:auth|add_offline_user', { name })
++}
 diff --git a/apps/app-frontend/src/helpers/shared-instance-errors.ts b/apps/app-frontend/src/helpers/shared-instance-errors.ts
 index f048fe5..4160160 100644
 --- a/apps/app-frontend/src/helpers/shared-instance-errors.ts
@@ -19975,10 +20159,10 @@ index f048fe5..4160160 100644
  	fileNotAllowedTitle: {
  		id: 'instance.shared-instance.file-not-allowed.title',
 diff --git a/apps/app-frontend/src/locales/ar-SA/index.json b/apps/app-frontend/src/locales/ar-SA/index.json
-index 6e0d14b..3fa79b2 100644
+index 6354d6b..3468347 100644
 --- a/apps/app-frontend/src/locales/ar-SA/index.json
 +++ b/apps/app-frontend/src/locales/ar-SA/index.json
-@@ -3384,7 +3384,7 @@
+@@ -3381,7 +3381,7 @@
      "message": "انتهى تنزيل تطبيق Modrinth v{version}. أعد التحميل للتحديث الآن، أو تلقائيًا عند إغلاق تطبيق Modrinth."
    },
    "app.update-popup.body.linux": {
@@ -19988,7 +20172,7 @@ index 6e0d14b..3fa79b2 100644
    "app.update-popup.body.metered": {
      "message": "تطبيق Modrinth v{version} متاح الآن! وبما أنك متصل بشبكة مقيّدة، لم نقم بتنزيله تلقائيًا."
 diff --git a/apps/app-frontend/src/locales/cs-CZ/index.json b/apps/app-frontend/src/locales/cs-CZ/index.json
-index 8db372a..853dba9 100644
+index 0076bf9..f64e64f 100644
 --- a/apps/app-frontend/src/locales/cs-CZ/index.json
 +++ b/apps/app-frontend/src/locales/cs-CZ/index.json
 @@ -222,7 +222,7 @@
@@ -20106,7 +20290,7 @@ index 8cf1f00..8486ed4 100644
    "app.update-popup.changelog": {
      "message": "Ændringslog"
 diff --git a/apps/app-frontend/src/locales/de-CH/index.json b/apps/app-frontend/src/locales/de-CH/index.json
-index 39bb829..682de79 100644
+index b07098c..998cb3a 100644
 --- a/apps/app-frontend/src/locales/de-CH/index.json
 +++ b/apps/app-frontend/src/locales/de-CH/index.json
 @@ -222,7 +222,7 @@
@@ -20154,7 +20338,7 @@ index 39bb829..682de79 100644
    },
    "app.library.unpublish-shared-instance.modal.admonition-header": {
      "message": "{count, plural, one {Du hebst die Veröffentlichung einer geteilten Instanz auf} other {Du hebst die Veröffentlichung von # geteilten Instanzen auf}}"
-@@ -1530,7 +1530,7 @@
+@@ -1533,7 +1533,7 @@
      "message": "Von einer anderen Installation gesendet"
    },
    "app.modal.update-to-play.owner-description": {
@@ -20163,7 +20347,7 @@ index 39bb829..682de79 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "Update verfügbar"
-@@ -1845,7 +1845,7 @@
+@@ -1851,7 +1851,7 @@
      "message": "Server mit Freunden teilen"
    },
    "app.settings.app-version": {
@@ -20172,7 +20356,7 @@ index 39bb829..682de79 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "Umgebungsvariablen, die beim Starten einer Instanz gesetzt werden."
-@@ -2958,7 +2958,7 @@
+@@ -2964,7 +2964,7 @@
      "message": "Werbung ermöglicht Modrinth und finanziert die Auszahlungen an die Ersteller. Unsere Partner speichern möglicherweise Cookies in der App oder greifen auf diese zu, um Werbung zu personalisieren und die Leistung zu messen. Du kannst dies unten deaktivieren oder deine Einstellungen verwalten."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -20181,7 +20365,7 @@ index 39bb829..682de79 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Discord Rich Presence"
-@@ -2970,7 +2970,7 @@
+@@ -2976,7 +2976,7 @@
      "message": "Telemetrie aktivieren"
    },
    "app.settings.privacy.telemetry.installation-id.description": {
@@ -20190,7 +20374,7 @@ index 39bb829..682de79 100644
    },
    "app.settings.privacy.telemetry.installation-id.title": {
      "message": "Installations-ID"
-@@ -3018,7 +3018,7 @@
+@@ -3024,7 +3024,7 @@
      "message": "Auf Standard ändern"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -20199,7 +20383,7 @@ index 39bb829..682de79 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-body": {
      "message": "Du kannst die Modrinth-App nicht nutzen, während wir deine Daten verschieben. Das kann eine Weile dauern."
-@@ -3084,7 +3084,7 @@
+@@ -3090,7 +3090,7 @@
      "message": "Pfad konnte nicht kopiert werden"
    },
    "app.settings.resource-management.app-directory.pending": {
@@ -20208,7 +20392,7 @@ index 39bb829..682de79 100644
    },
    "app.settings.resource-management.app-directory.title": {
      "message": "App-Verzeichnis"
-@@ -3636,7 +3636,7 @@
+@@ -3732,7 +3732,7 @@
      "message": "Dein App-Verzeichnis wird verschoben..."
    },
    "app.survey.body": {
@@ -20217,7 +20401,7 @@ index 39bb829..682de79 100644
    },
    "app.survey.footer": {
      "message": "Das Feedback geht direkt an das Modrinth-Team und wird helfen, zukünftige Updates zu gestalten!"
-@@ -3735,13 +3735,13 @@
+@@ -3831,13 +3831,13 @@
      "message": "Synchronisierte Ressourcenpakete"
    },
    "app.update-popup.body.download-complete": {
@@ -20234,7 +20418,7 @@ index 39bb829..682de79 100644
    },
    "app.update-popup.changelog": {
      "message": "Änderungen"
-@@ -4008,7 +4008,7 @@
+@@ -4104,7 +4104,7 @@
      "message": "Geteilte Instanz trennen"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -20243,7 +20427,7 @@ index 39bb829..682de79 100644
    },
    "instance.action.create-shortcut": {
      "message": "Verknüpfung erstellen"
-@@ -4428,7 +4428,7 @@
+@@ -4560,7 +4560,7 @@
      "message": "Netzwerkfehler"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -20253,7 +20437,7 @@ index 39bb829..682de79 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Update konnte nicht gesendet werden"
 diff --git a/apps/app-frontend/src/locales/de-DE/index.json b/apps/app-frontend/src/locales/de-DE/index.json
-index 8aaceb1..c2cba3a 100644
+index a9928aa..3cb567f 100644
 --- a/apps/app-frontend/src/locales/de-DE/index.json
 +++ b/apps/app-frontend/src/locales/de-DE/index.json
 @@ -165,7 +165,7 @@
@@ -20310,7 +20494,7 @@ index 8aaceb1..c2cba3a 100644
    },
    "app.library.unpublish-shared-instance.modal.admonition-header": {
      "message": "{count, plural, one {Du hebst die Veröffentlichung einer geteilten Instanz auf} other {Du hebst die Veröffentlichung von # geteilten Instanzen auf}}"
-@@ -1530,7 +1530,7 @@
+@@ -1533,7 +1533,7 @@
      "message": "Von einer anderen Installation gesendet"
    },
    "app.modal.update-to-play.owner-description": {
@@ -20319,7 +20503,7 @@ index 8aaceb1..c2cba3a 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "Update verfügbar"
-@@ -1845,7 +1845,7 @@
+@@ -1851,7 +1851,7 @@
      "message": "Server mit Freunden teilen"
    },
    "app.settings.app-version": {
@@ -20328,7 +20512,7 @@ index 8aaceb1..c2cba3a 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "Umgebungsvariablen, die beim Starten einer Instanz gesetzt werden."
-@@ -2958,7 +2958,7 @@
+@@ -2964,7 +2964,7 @@
      "message": "Werbung ermöglicht Modrinth und finanziert die Auszahlungen an die Ersteller. Unsere Partner speichern möglicherweise Cookies in der App oder greifen auf diese zu, um Werbung zu personalisieren und die Leistung zu messen. Du kannst dies unten deaktivieren oder deine Einstellungen verwalten."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -20337,7 +20521,7 @@ index 8aaceb1..c2cba3a 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Discord Rich Presence"
-@@ -2970,7 +2970,7 @@
+@@ -2976,7 +2976,7 @@
      "message": "Telemetrie aktivieren"
    },
    "app.settings.privacy.telemetry.installation-id.description": {
@@ -20346,7 +20530,7 @@ index 8aaceb1..c2cba3a 100644
    },
    "app.settings.privacy.telemetry.installation-id.title": {
      "message": "Installations-ID"
-@@ -3018,7 +3018,7 @@
+@@ -3024,7 +3024,7 @@
      "message": "Auf Standard ändern"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -20355,7 +20539,7 @@ index 8aaceb1..c2cba3a 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-body": {
      "message": "Du kannst die Modrinth-App nicht nutzen, während wir deine Daten verschieben. Das kann eine Weile dauern."
-@@ -3084,7 +3084,7 @@
+@@ -3090,7 +3090,7 @@
      "message": "Pfad konnte nicht kopiert werden"
    },
    "app.settings.resource-management.app-directory.pending": {
@@ -20364,7 +20548,7 @@ index 8aaceb1..c2cba3a 100644
    },
    "app.settings.resource-management.app-directory.title": {
      "message": "App-Verzeichnis"
-@@ -3636,7 +3636,7 @@
+@@ -3732,7 +3732,7 @@
      "message": "Dein App-Verzeichnis wird verschoben..."
    },
    "app.survey.body": {
@@ -20373,7 +20557,7 @@ index 8aaceb1..c2cba3a 100644
    },
    "app.survey.footer": {
      "message": "Das Feedback geht direkt an das Modrinth-Team und wird helfen, zukünftige Updates zu gestalten!"
-@@ -3735,13 +3735,13 @@
+@@ -3831,13 +3831,13 @@
      "message": "Synchronisierte Ressourcenpakete"
    },
    "app.update-popup.body.download-complete": {
@@ -20390,7 +20574,7 @@ index 8aaceb1..c2cba3a 100644
    },
    "app.update-popup.changelog": {
      "message": "Änderungen"
-@@ -4008,7 +4008,7 @@
+@@ -4104,7 +4104,7 @@
      "message": "Geteilte Instanz trennen"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -20399,7 +20583,7 @@ index 8aaceb1..c2cba3a 100644
    },
    "instance.action.create-shortcut": {
      "message": "Verknüpfung erstellen"
-@@ -4428,7 +4428,7 @@
+@@ -4560,7 +4560,7 @@
      "message": "Netzwerkfehler"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -20409,7 +20593,7 @@ index 8aaceb1..c2cba3a 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Update konnte nicht gesendet werden"
 diff --git a/apps/app-frontend/src/locales/en-US/index.json b/apps/app-frontend/src/locales/en-US/index.json
-index 27cc914..1f05c47 100644
+index 27cc914..3364f63 100644
 --- a/apps/app-frontend/src/locales/en-US/index.json
 +++ b/apps/app-frontend/src/locales/en-US/index.json
 @@ -165,7 +165,7 @@
@@ -20559,11 +20743,39 @@ index 27cc914..1f05c47 100644
    },
    "instance.shared-instance.owner-behind.title": {
      "message": "Couldn't push update"
+@@ -4685,12 +4685,27 @@
+   "minecraft-account.add-account": {
+     "message": "Add account"
+   },
++  "minecraft-account.add-offline-profile": {
++    "message": "Add offline profile"
++  },
++  "minecraft-account.add-profile": {
++    "message": "Add profile"
++  },
+   "minecraft-account.label": {
+     "message": "Minecraft account"
+   },
++  "minecraft-account.minecraft-name": {
++    "message": "Minecraft name"
++  },
+   "minecraft-account.not-signed-in": {
+     "message": "Not signed in"
+   },
++  "minecraft-account.offline-description": {
++    "message": "For singleplayer and servers that allow offline accounts. Online-mode servers require Microsoft sign-in."
++  },
++  "minecraft-account.offline-label": {
++    "message": "Offline"
++  },
+   "minecraft-account.remove-account": {
+     "message": "Remove account"
+   },
 diff --git a/apps/app-frontend/src/locales/es-419/index.json b/apps/app-frontend/src/locales/es-419/index.json
-index 008e3b6..ddabe31 100644
+index b74b418..e1cd1b5 100644
 --- a/apps/app-frontend/src/locales/es-419/index.json
 +++ b/apps/app-frontend/src/locales/es-419/index.json
-@@ -3735,13 +3735,13 @@
+@@ -3831,13 +3831,13 @@
      "message": "Paquetes de recursos sincronizados"
    },
    "app.update-popup.body.download-complete": {
@@ -20581,7 +20793,7 @@ index 008e3b6..ddabe31 100644
    "app.update-popup.changelog": {
      "message": "Registro de cambios"
 diff --git a/apps/app-frontend/src/locales/es-ES/index.json b/apps/app-frontend/src/locales/es-ES/index.json
-index c982e0e..7982865 100644
+index c90f9d6..6e9ce95 100644
 --- a/apps/app-frontend/src/locales/es-ES/index.json
 +++ b/apps/app-frontend/src/locales/es-ES/index.json
 @@ -546,7 +546,7 @@
@@ -20593,7 +20805,7 @@ index c982e0e..7982865 100644
    },
    "app.install.phase.downloading_content": {
      "message": "Descargando contenido"
-@@ -1530,7 +1530,7 @@
+@@ -1533,7 +1533,7 @@
      "message": "Cargado desde otra instalación"
    },
    "app.modal.update-to-play.owner-description": {
@@ -20602,7 +20814,7 @@ index c982e0e..7982865 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "Actualización disponible"
-@@ -1845,7 +1845,7 @@
+@@ -1851,7 +1851,7 @@
      "message": "Compartir servidores con tus amigos"
    },
    "app.settings.app-version": {
@@ -20611,7 +20823,7 @@ index c982e0e..7982865 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "Variables de entorno definidas al ejecutar una instancia."
-@@ -2958,7 +2958,7 @@
+@@ -2964,7 +2964,7 @@
      "message": "Los anuncios hacen Modrinth posible y financian los pagos a los creadores. Nuestros socios pueden almacenar o acceder a cookies en la aplicación para personalizar los anuncios y medir el rendimiento. Puedes desactivar esta opción o modificar tus preferencias a continuación."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -20620,7 +20832,7 @@ index c982e0e..7982865 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Estado de la actividad en Discord"
-@@ -3018,10 +3018,10 @@
+@@ -3024,10 +3024,10 @@
      "message": "Cambiar a predeterminado"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -20633,7 +20845,7 @@ index c982e0e..7982865 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-header": {
      "message": "Todos tus archivos serán movidos"
-@@ -3084,7 +3084,7 @@
+@@ -3090,7 +3090,7 @@
      "message": "No se pudo copiar el link"
    },
    "app.settings.resource-management.app-directory.pending": {
@@ -20642,7 +20854,7 @@ index c982e0e..7982865 100644
    },
    "app.settings.resource-management.app-directory.title": {
      "message": "Directorio de aplicaciones"
-@@ -3636,7 +3636,7 @@
+@@ -3732,7 +3732,7 @@
      "message": "Moviendo el directorio de la aplicación..."
    },
    "app.survey.body": {
@@ -20651,7 +20863,7 @@ index c982e0e..7982865 100644
    },
    "app.survey.footer": {
      "message": "¡Estos comentarios irán directamente al equipo de Modrinth y ayudarán a guiar futuras actualizaciones!"
-@@ -3735,13 +3735,13 @@
+@@ -3831,13 +3831,13 @@
      "message": "Paquetes de recursos sincronizados"
    },
    "app.update-popup.body.download-complete": {
@@ -20729,7 +20941,7 @@ index f6774d5..ce69d27 100644
    "app.update-popup.changelog": {
      "message": "Changelog"
 diff --git a/apps/app-frontend/src/locales/fr-FR/index.json b/apps/app-frontend/src/locales/fr-FR/index.json
-index 3d3416d..21df92e 100644
+index 814324f..b928acf 100644
 --- a/apps/app-frontend/src/locales/fr-FR/index.json
 +++ b/apps/app-frontend/src/locales/fr-FR/index.json
 @@ -165,7 +165,7 @@
@@ -20777,7 +20989,7 @@ index 3d3416d..21df92e 100644
    },
    "app.instance.admonitions.shared-instance.owner-update-button": {
      "message": "Télécharger la mise à jour"
-@@ -1842,7 +1842,7 @@
+@@ -1848,7 +1848,7 @@
      "message": "Partager les serveurs avec vos amis"
    },
    "app.settings.app-version": {
@@ -20786,7 +20998,7 @@ index 3d3416d..21df92e 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "Variables d'environnement définies lors du lancement d'une instance."
-@@ -2946,7 +2946,7 @@
+@@ -2961,7 +2961,7 @@
      "message": "Les publicités rendent Modrinth possible et financent les rémunérations des créateurs. Nos partenaires peuvent stocker des cookies ou y accéder au sein de l'application afin de personnaliser les publicités et de mesurer les performances. Vous pouvez refuser ou gérer vos préférences ci-dessous."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -20795,7 +21007,7 @@ index 3d3416d..21df92e 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Discord Rich Presence"
-@@ -3705,13 +3705,13 @@
+@@ -3828,13 +3828,13 @@
      "message": "Packs de ressources synchronisés"
    },
    "app.update-popup.body.download-complete": {
@@ -20812,7 +21024,7 @@ index 3d3416d..21df92e 100644
    },
    "app.update-popup.changelog": {
      "message": "Journal des modifications"
-@@ -3978,7 +3978,7 @@
+@@ -4101,7 +4101,7 @@
      "message": "Dissocier l'instance partagée"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -20821,7 +21033,7 @@ index 3d3416d..21df92e 100644
    },
    "instance.action.create-shortcut": {
      "message": "Créer un raccourci"
-@@ -4398,7 +4398,7 @@
+@@ -4557,7 +4557,7 @@
      "message": "Erreur de réseau"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -20831,11 +21043,11 @@ index 3d3416d..21df92e 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Impossible de déployer la mise à jour"
 diff --git a/apps/app-frontend/src/locales/he-IL/index.json b/apps/app-frontend/src/locales/he-IL/index.json
-index 9dd21e2..525fb26 100644
+index cbb4470..c8a07e4 100644
 --- a/apps/app-frontend/src/locales/he-IL/index.json
 +++ b/apps/app-frontend/src/locales/he-IL/index.json
-@@ -1809,13 +1809,13 @@
-     "message": "שמור"
+@@ -2250,13 +2250,13 @@
+     "message": "מחק"
    },
    "app.update-popup.body.download-complete": {
 -    "message": "Modrinth App v{version} סיימה את תהליך ההורדה. יש לרענן כדי לעדכן עכשיו, או באופן אוטומטי בעת סגירת האפליקציה."
@@ -20852,7 +21064,7 @@ index 9dd21e2..525fb26 100644
    "app.update-popup.changelog": {
      "message": "יומן שינויים"
 diff --git a/apps/app-frontend/src/locales/hu-HU/index.json b/apps/app-frontend/src/locales/hu-HU/index.json
-index 13396bd..db51708 100644
+index 7a382f9..a2a30ff 100644
 --- a/apps/app-frontend/src/locales/hu-HU/index.json
 +++ b/apps/app-frontend/src/locales/hu-HU/index.json
 @@ -165,7 +165,7 @@
@@ -20882,8 +21094,8 @@ index 13396bd..db51708 100644
    },
    "app.install.phase.downloading_content": {
      "message": "A tartalom letöltése..."
-@@ -1749,7 +1749,7 @@
-     "message": "Legrégibb"
+@@ -1794,7 +1794,7 @@
+     "message": "Frissítés megtekintése"
    },
    "app.settings.app-version": {
 -    "message": "Modrinth App {version}"
@@ -20891,7 +21103,7 @@ index 13396bd..db51708 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "A példány indításakor beállított környezeti változók."
-@@ -2853,7 +2853,7 @@
+@@ -2898,7 +2898,7 @@
      "message": "A hirdetések teszik lehetővé a Modrinth működését, és biztosítják a tartalomkészítők juttatásait. Partnereink sütiket tárolhatnak vagy érhetnek el az alkalmazásban a hirdetések személyre szabása és a teljesítmény mérése céljából. Alább leiratkozhatsz erről, illetve beállíthatod a preferenciáidat."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -20900,7 +21112,7 @@ index 13396bd..db51708 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Discord Rich Presence"
-@@ -3414,7 +3414,7 @@
+@@ -3522,7 +3522,7 @@
      "message": "Bekapcsolás"
    },
    "app.survey.body": {
@@ -20909,7 +21121,7 @@ index 13396bd..db51708 100644
    },
    "app.survey.footer": {
      "message": "A visszajelzésed közvetlenül a Modrinth csapatához kerül, és segít a jövőbeli frissítések alakításában!"
-@@ -3513,13 +3513,13 @@
+@@ -3621,13 +3621,13 @@
      "message": "Szinkronizált erőforráscsomagok"
    },
    "app.update-popup.body.download-complete": {
@@ -20926,7 +21138,7 @@ index 13396bd..db51708 100644
    },
    "app.update-popup.changelog": {
      "message": "Változásnapló"
-@@ -3708,7 +3708,7 @@
+@@ -3816,7 +3816,7 @@
      "message": "Megosztott példány leválasztása"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -20966,7 +21178,7 @@ index 7a5e336..76fe2eb 100644
    "app.update-popup.changelog": {
      "message": "Catatan perubahan"
 diff --git a/apps/app-frontend/src/locales/it-IT/index.json b/apps/app-frontend/src/locales/it-IT/index.json
-index 08aaa45..4b1d308 100644
+index 2ccc887..32b6ea4 100644
 --- a/apps/app-frontend/src/locales/it-IT/index.json
 +++ b/apps/app-frontend/src/locales/it-IT/index.json
 @@ -222,7 +222,7 @@
@@ -20987,7 +21199,7 @@ index 08aaa45..4b1d308 100644
    },
    "app.instance.admonitions.shared-instance.owner-update-button": {
      "message": "Scarica"
-@@ -1530,7 +1530,7 @@
+@@ -1533,7 +1533,7 @@
      "message": "Inviato da un'altra installazione"
    },
    "app.modal.update-to-play.owner-description": {
@@ -20996,7 +21208,7 @@ index 08aaa45..4b1d308 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "Aggiornamento disponibile"
-@@ -1845,7 +1845,7 @@
+@@ -1851,7 +1851,7 @@
      "message": "Condividi i server con chi vuoi"
    },
    "app.settings.app-version": {
@@ -21005,7 +21217,7 @@ index 08aaa45..4b1d308 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "Le variabili d'ambiente impostate all'avvio di un'istanza."
-@@ -2958,7 +2958,7 @@
+@@ -2964,7 +2964,7 @@
      "message": "Le pubblicità sostengono Modrinth e finanziano i creatori. I nostri partner potrebbero memorizzare o accedere ai cookie per personalizzare gli annunci e misurarne le prestazioni. Puoi negare il consenso o gestire le tue preferenze qui sotto."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -21014,7 +21226,7 @@ index 08aaa45..4b1d308 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Rich Presence su Discord"
-@@ -2970,7 +2970,7 @@
+@@ -2976,7 +2976,7 @@
      "message": "Abilita telemetria"
    },
    "app.settings.privacy.telemetry.installation-id.description": {
@@ -21023,7 +21235,7 @@ index 08aaa45..4b1d308 100644
    },
    "app.settings.privacy.telemetry.installation-id.title": {
      "message": "ID installazione"
-@@ -3018,7 +3018,7 @@
+@@ -3024,7 +3024,7 @@
      "message": "Ripristina al predefinito"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -21032,7 +21244,7 @@ index 08aaa45..4b1d308 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-body": {
      "message": "Non potrai usare l'app durante il processo. Potrebbe richiedere alcuni minuti."
-@@ -3633,7 +3633,7 @@
+@@ -3729,7 +3729,7 @@
      "message": "Spostamento cartella app..."
    },
    "app.survey.body": {
@@ -21041,7 +21253,7 @@ index 08aaa45..4b1d308 100644
    },
    "app.survey.footer": {
      "message": "Le tue risposte andranno direttamente al team di Modrinth e aiuteranno a guidare gli aggiornamenti futuri!"
-@@ -3732,13 +3732,13 @@
+@@ -3828,13 +3828,13 @@
      "message": "Pacchetti di risorse sincronizzati"
    },
    "app.update-popup.body.download-complete": {
@@ -21058,7 +21270,7 @@ index 08aaa45..4b1d308 100644
    },
    "app.update-popup.changelog": {
      "message": "Novità"
-@@ -4425,7 +4425,7 @@
+@@ -4557,7 +4557,7 @@
      "message": "Errore di connessione"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -21068,7 +21280,7 @@ index 08aaa45..4b1d308 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Impossibile inviare l'aggiornamento"
 diff --git a/apps/app-frontend/src/locales/ja-JP/index.json b/apps/app-frontend/src/locales/ja-JP/index.json
-index 17c28d1..e8688a1 100644
+index d8d930a..cb20015 100644
 --- a/apps/app-frontend/src/locales/ja-JP/index.json
 +++ b/apps/app-frontend/src/locales/ja-JP/index.json
 @@ -165,7 +165,7 @@
@@ -21116,7 +21328,7 @@ index 17c28d1..e8688a1 100644
    },
    "app.instance.admonitions.shared-instance.owner-update-button": {
      "message": "アップデートをダウンロード"
-@@ -1845,7 +1845,7 @@
+@@ -1851,7 +1851,7 @@
      "message": "フレンドとサーバーを共有する"
    },
    "app.settings.app-version": {
@@ -21125,7 +21337,7 @@ index 17c28d1..e8688a1 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "インスタンス起動時に設定される環境変数"
-@@ -2958,7 +2958,7 @@
+@@ -2964,7 +2964,7 @@
      "message": "Modrinthは広告収益によって運営され、クリエイターへの報酬もその収益から支払われています。当社のパートナーは、広告のパーソナライズや効果測定のために、アプリ内でCookieを保存・利用する場合があります。この機能は下のボタンから個別に拒否や許可または変更することができます。"
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -21134,7 +21346,7 @@ index 17c28d1..e8688a1 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Discord Rich Presence"
-@@ -3018,7 +3018,7 @@
+@@ -3024,7 +3024,7 @@
      "message": "デフォルトに戻す"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -21143,7 +21355,7 @@ index 17c28d1..e8688a1 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-body": {
      "message": "データの移動中はModrinthアプリを使用できません。しばらく時間がかかる場合があります。"
-@@ -3084,7 +3084,7 @@
+@@ -3090,7 +3090,7 @@
      "message": "パスのコピーに失敗しました"
    },
    "app.settings.resource-management.app-directory.pending": {
@@ -21152,7 +21364,7 @@ index 17c28d1..e8688a1 100644
    },
    "app.settings.resource-management.app-directory.title": {
      "message": "アプリのディレクトリ"
-@@ -3636,7 +3636,7 @@
+@@ -3732,7 +3732,7 @@
      "message": "アプリディレクトリを移動しています…"
    },
    "app.survey.body": {
@@ -21161,7 +21373,7 @@ index 17c28d1..e8688a1 100644
    },
    "app.survey.footer": {
      "message": "このフィードバックはModrinthチームに直接届けられ、今後のアップデートの改善に役立てられます！"
-@@ -3735,13 +3735,13 @@
+@@ -3831,13 +3831,13 @@
      "message": "同期されたリソースパック"
    },
    "app.update-popup.body.download-complete": {
@@ -21179,7 +21391,7 @@ index 17c28d1..e8688a1 100644
    "app.update-popup.changelog": {
      "message": "更新履歴"
 diff --git a/apps/app-frontend/src/locales/ko-KR/index.json b/apps/app-frontend/src/locales/ko-KR/index.json
-index 9072b33..a281c1b 100644
+index 2569c68..5de9281 100644
 --- a/apps/app-frontend/src/locales/ko-KR/index.json
 +++ b/apps/app-frontend/src/locales/ko-KR/index.json
 @@ -162,7 +162,7 @@
@@ -21285,7 +21497,7 @@ index 9072b33..a281c1b 100644
    },
    "app.settings.resource-management.app-directory.title": {
      "message": "앱 경로"
-@@ -3594,7 +3594,7 @@
+@@ -3591,7 +3591,7 @@
      "message": "앱 디렉터리 이동 중..."
    },
    "app.survey.body": {
@@ -21294,7 +21506,7 @@ index 9072b33..a281c1b 100644
    },
    "app.survey.footer": {
      "message": "이 피드백은 Modrinth 팀에 직접 전달되어 향후 업데이트에 반영됩니다!"
-@@ -3693,13 +3693,13 @@
+@@ -3690,13 +3690,13 @@
      "message": "동기화된 리소스 팩"
    },
    "app.update-popup.body.download-complete": {
@@ -21311,7 +21523,7 @@ index 9072b33..a281c1b 100644
    },
    "app.update-popup.changelog": {
      "message": "변경 내역"
-@@ -3966,7 +3966,7 @@
+@@ -3963,7 +3963,7 @@
      "message": "공유 인스턴스 연동 해제"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -21320,7 +21532,7 @@ index 9072b33..a281c1b 100644
    },
    "instance.action.create-shortcut": {
      "message": "바로가기 만들기"
-@@ -4386,7 +4386,7 @@
+@@ -4380,7 +4380,7 @@
      "message": "네트워크 오류"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -21351,7 +21563,7 @@ index be979b4..9987689 100644
    "app.update-popup.changelog": {
      "message": "Log perubahan"
 diff --git a/apps/app-frontend/src/locales/nl-NL/index.json b/apps/app-frontend/src/locales/nl-NL/index.json
-index ad1e798..74d76f3 100644
+index 385bb49..ddf9247 100644
 --- a/apps/app-frontend/src/locales/nl-NL/index.json
 +++ b/apps/app-frontend/src/locales/nl-NL/index.json
 @@ -222,7 +222,7 @@
@@ -21399,7 +21611,7 @@ index ad1e798..74d76f3 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "Update beschikbaar"
-@@ -2991,7 +2991,7 @@
+@@ -3003,7 +3003,7 @@
      "message": "Wijzigen naar standaard"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -21408,7 +21620,7 @@ index ad1e798..74d76f3 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-body": {
      "message": "Je kunt de Modrinth-app niet gebruiken terwijl we je gegevens verplaatsen. Dit kan even duren."
-@@ -3051,7 +3051,7 @@
+@@ -3063,7 +3063,7 @@
      "message": "Fout bij het kopiëren van het pad"
    },
    "app.settings.resource-management.app-directory.pending": {
@@ -21417,7 +21629,7 @@ index ad1e798..74d76f3 100644
    },
    "app.settings.resource-management.app-directory.title": {
      "message": "App-folder"
-@@ -3693,13 +3693,13 @@
+@@ -3702,13 +3702,13 @@
      "message": "Gesyncte bronpakketten"
    },
    "app.update-popup.body.download-complete": {
@@ -21433,7 +21645,7 @@ index ad1e798..74d76f3 100644
    },
    "app.update-popup.changelog": {
      "message": "Wijzigingen"
-@@ -4317,7 +4317,7 @@
+@@ -4323,7 +4323,7 @@
      "message": "Netwerkfout"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -21465,7 +21677,7 @@ index 73c681b..28818b1 100644
    "app.behavior-settings.refocus-on-game-close.title": {
      "message": "Refokuser appen når Minecraft lukkes"
 diff --git a/apps/app-frontend/src/locales/pl-PL/index.json b/apps/app-frontend/src/locales/pl-PL/index.json
-index 8e240da..b039ded 100644
+index a777001..b10cd86 100644
 --- a/apps/app-frontend/src/locales/pl-PL/index.json
 +++ b/apps/app-frontend/src/locales/pl-PL/index.json
 @@ -537,7 +537,7 @@
@@ -21481,12 +21693,12 @@ index 8e240da..b039ded 100644
      "message": "Podekscytowany Modrinth Bot"
    },
    "app.hosting.update-required.title": {
--    "message": "Wymagana aktualizacja Modrinth App"
+-    "message": "Wymagana aktualizacja aplikacji Modrinth"
 +    "message": "Wymagana aktualizacja GX Launcher"
    },
    "app.install.phase.downloading_content": {
      "message": "Pobieranie zawartości"
-@@ -1833,7 +1833,7 @@
+@@ -1839,7 +1839,7 @@
      "message": "Udostępniaj serwery znajomym"
    },
    "app.settings.app-version": {
@@ -21495,7 +21707,7 @@ index 8e240da..b039ded 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "Zmienne środowiskowe ustawione podczas uruchamiania instancji."
-@@ -2946,7 +2946,7 @@
+@@ -2952,7 +2952,7 @@
      "message": "Reklamy pozwalają na dalsze działanie Modrinth i finansują dochody dla twórców. Nasi partnerzy mogą gromadzić albo uzyskiwać dostęp do plików cookies w celu personalizacji reklam i mierzenia skuteczności."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -21504,7 +21716,7 @@ index 8e240da..b039ded 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Discord Rich Presence"
-@@ -3009,7 +3009,7 @@
+@@ -3015,7 +3015,7 @@
      "message": "Gdzie aplikacja Modrinth przechowuje instancje i inne pliki."
    },
    "app.settings.resource-management.app-directory.modal.admonition-body": {
@@ -21513,7 +21725,7 @@ index 8e240da..b039ded 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-header": {
      "message": "Wszystkie twoje pliki zostaną przeniesione"
-@@ -3723,13 +3723,13 @@
+@@ -3819,13 +3819,13 @@
      "message": "Synchronizowane paczki zasobów"
    },
    "app.update-popup.body.download-complete": {
@@ -21530,7 +21742,7 @@ index 8e240da..b039ded 100644
    },
    "app.update-popup.changelog": {
      "message": "Dziennik zmian"
-@@ -3996,7 +3996,7 @@
+@@ -4092,7 +4092,7 @@
      "message": "Odłącz wspólną instancję"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -21539,7 +21751,7 @@ index 8e240da..b039ded 100644
    },
    "instance.action.create-shortcut": {
      "message": "Utwórz skrót"
-@@ -4416,7 +4416,7 @@
+@@ -4548,7 +4548,7 @@
      "message": "Błąd sieci"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -21549,7 +21761,7 @@ index 8e240da..b039ded 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Nie udało się przesłać aktualizacji"
 diff --git a/apps/app-frontend/src/locales/pt-BR/index.json b/apps/app-frontend/src/locales/pt-BR/index.json
-index 4830e99..8389f63 100644
+index dd8d365..a8ceab0 100644
 --- a/apps/app-frontend/src/locales/pt-BR/index.json
 +++ b/apps/app-frontend/src/locales/pt-BR/index.json
 @@ -165,7 +165,7 @@
@@ -21606,7 +21818,7 @@ index 4830e99..8389f63 100644
    },
    "app.library.unpublish-shared-instance.modal.admonition-header": {
      "message": "{count, plural, one {Despublicando uma instância compartilhada} other {Despublicando # instâncias compartilhadas}}"
-@@ -1530,7 +1530,7 @@
+@@ -1533,7 +1533,7 @@
      "message": "Enviado de outra instalação"
    },
    "app.modal.update-to-play.owner-description": {
@@ -21615,7 +21827,7 @@ index 4830e99..8389f63 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "Atualização disponível"
-@@ -1845,7 +1845,7 @@
+@@ -1851,7 +1851,7 @@
      "message": "Compartilhar servidores com amigos"
    },
    "app.settings.app-version": {
@@ -21624,7 +21836,7 @@ index 4830e99..8389f63 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "As variáveis do ambiente definidas ao iniciar uma instância."
-@@ -2958,7 +2958,7 @@
+@@ -2964,7 +2964,7 @@
      "message": "Anúncios tornam o Modrinth possível e financiam os pagamentos dos criadores. Nossos parceiros talvez armazenem ou acessem os cookies no aplicativo para personalizar anúncios e medir o desempenho. Você pode recusar ou gerenciar suas preferências abaixo."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -21633,7 +21845,7 @@ index 4830e99..8389f63 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Presença Rica do Discord"
-@@ -3018,7 +3018,7 @@
+@@ -3024,7 +3024,7 @@
      "message": "Alterar para o padrão"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -21642,7 +21854,7 @@ index 4830e99..8389f63 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-body": {
      "message": "Você não poderá usar o aplicativo Modrinth enquanto transferimos seus dados. Isso pode levar algum tempo."
-@@ -3084,7 +3084,7 @@
+@@ -3090,7 +3090,7 @@
      "message": "Falha ao copiar o caminho"
    },
    "app.settings.resource-management.app-directory.pending": {
@@ -21651,7 +21863,7 @@ index 4830e99..8389f63 100644
    },
    "app.settings.resource-management.app-directory.title": {
      "message": "Diretório de aplicativo"
-@@ -3636,7 +3636,7 @@
+@@ -3732,7 +3732,7 @@
      "message": "Movendo seu diretório do aplicativo..."
    },
    "app.survey.body": {
@@ -21660,7 +21872,7 @@ index 4830e99..8389f63 100644
    },
    "app.survey.footer": {
      "message": "Este comentário vai diretamente para a equipe Modrinth e ajudará a guiar futuras atualizações!"
-@@ -3735,13 +3735,13 @@
+@@ -3831,13 +3831,13 @@
      "message": "Pacotes de recursos sincronizados"
    },
    "app.update-popup.body.download-complete": {
@@ -21677,7 +21889,7 @@ index 4830e99..8389f63 100644
    },
    "app.update-popup.changelog": {
      "message": "Mudanças"
-@@ -4008,7 +4008,7 @@
+@@ -4104,7 +4104,7 @@
      "message": "Desvincular instância compartilhada"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -21686,7 +21898,7 @@ index 4830e99..8389f63 100644
    },
    "instance.action.create-shortcut": {
      "message": "Criar atalho"
-@@ -4428,7 +4428,7 @@
+@@ -4560,7 +4560,7 @@
      "message": "Erro de conexão"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -21726,7 +21938,7 @@ index 37052b1..9e6b36f 100644
    "app.update-popup.changelog": {
      "message": "Lista de alterações"
 diff --git a/apps/app-frontend/src/locales/ru-RU/index.json b/apps/app-frontend/src/locales/ru-RU/index.json
-index f8751b5..6f2f058 100644
+index 9f97d05..e30bba3 100644
 --- a/apps/app-frontend/src/locales/ru-RU/index.json
 +++ b/apps/app-frontend/src/locales/ru-RU/index.json
 @@ -537,7 +537,7 @@
@@ -21756,7 +21968,7 @@ index f8751b5..6f2f058 100644
    },
    "app.instance.admonitions.shared-instance.owner-update-button": {
      "message": "Скачать обновление"
-@@ -1518,7 +1518,7 @@
+@@ -1521,7 +1521,7 @@
      "message": "Отправлено из другой установки"
    },
    "app.modal.update-to-play.owner-description": {
@@ -21765,7 +21977,7 @@ index f8751b5..6f2f058 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "Доступно обновление"
-@@ -1830,7 +1830,7 @@
+@@ -1836,7 +1836,7 @@
      "message": "Поделиться серверами с друзьями"
    },
    "app.settings.app-version": {
@@ -21774,7 +21986,7 @@ index f8751b5..6f2f058 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "Переменные среды при запуске игры."
-@@ -2955,7 +2955,7 @@
+@@ -2961,7 +2961,7 @@
      "message": "Включить телеметрию"
    },
    "app.settings.privacy.telemetry.installation-id.description": {
@@ -21783,7 +21995,7 @@ index f8751b5..6f2f058 100644
    },
    "app.settings.privacy.telemetry.installation-id.title": {
      "message": "ID установки"
-@@ -3003,10 +3003,10 @@
+@@ -3009,10 +3009,10 @@
      "message": "Сбросить"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -21796,7 +22008,7 @@ index f8751b5..6f2f058 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-header": {
      "message": "Все ваши файлы будут перемещены"
-@@ -3069,7 +3069,7 @@
+@@ -3075,7 +3075,7 @@
      "message": "Не удалось скопировать путь"
    },
    "app.settings.resource-management.app-directory.pending": {
@@ -21805,7 +22017,7 @@ index f8751b5..6f2f058 100644
    },
    "app.settings.resource-management.app-directory.title": {
      "message": "Каталог приложения"
-@@ -3621,7 +3621,7 @@
+@@ -3717,7 +3717,7 @@
      "message": "Перемещаем каталог приложения..."
    },
    "app.survey.body": {
@@ -21814,7 +22026,7 @@ index f8751b5..6f2f058 100644
    },
    "app.survey.footer": {
      "message": "Этот отзыв будет доставлен напрямую команде Modrinth и поможет разрабатывать будущие обновления!"
-@@ -4410,7 +4410,7 @@
+@@ -4542,7 +4542,7 @@
      "message": "Ошибка сети"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -21837,7 +22049,7 @@ index d724c48..2c7bceb 100644
    "app.appearance-settings.minimize-launcher.title": {
      "message": "Smanji aplikaciju"
 diff --git a/apps/app-frontend/src/locales/sv-SE/index.json b/apps/app-frontend/src/locales/sv-SE/index.json
-index ab89e77..89310ae 100644
+index d049918..d04acf2 100644
 --- a/apps/app-frontend/src/locales/sv-SE/index.json
 +++ b/apps/app-frontend/src/locales/sv-SE/index.json
 @@ -165,7 +165,7 @@
@@ -21885,16 +22097,17 @@ index ab89e77..89310ae 100644
    },
    "app.settings.privacy.telemetry.title": {
      "message": "Telemetri"
-@@ -2820,7 +2820,7 @@
+@@ -2819,6 +2819,9 @@
+   "app.settings.resource-management.app-database-backups.title": {
      "message": "Säkerhetskopior av appdatabas"
    },
-   "app.settings.resource-management.app-directory.description": {
--    "message": "Var Modrinth App lagrar instanser och andra filer. Ändringar träder i kraft efter appen startas om."
++  "app.settings.resource-management.app-directory.description": {
 +    "message": "Var GX Launcher lagrar instanser och andra filer. Ändringar träder i kraft efter appen startas om."
-   },
++  },
    "app.settings.resource-management.app-directory.modal.new": {
      "message": "Ny"
-@@ -3288,7 +3288,7 @@
+   },
+@@ -3282,7 +3285,7 @@
      "message": "Växla på"
    },
    "app.survey.body": {
@@ -21903,7 +22116,7 @@ index ab89e77..89310ae 100644
    },
    "app.survey.footer": {
      "message": "Den här återkopplingen kommer gå direkt till Modrinth-teamet och hjälper till att vägleda framtida uppdateringar!"
-@@ -3363,13 +3363,13 @@
+@@ -3357,13 +3360,13 @@
      "message": "Synkroniserade resurspaket"
    },
    "app.update-popup.body.download-complete": {
@@ -21920,7 +22133,7 @@ index ab89e77..89310ae 100644
    },
    "app.update-popup.changelog": {
      "message": "Ändringslogg"
-@@ -3552,7 +3552,7 @@
+@@ -3546,7 +3549,7 @@
      "message": "Avlänka delad instans"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -21930,10 +22143,10 @@ index ab89e77..89310ae 100644
    "instance.action.create-shortcut": {
      "message": "Skapa genväg"
 diff --git a/apps/app-frontend/src/locales/th-TH/index.json b/apps/app-frontend/src/locales/th-TH/index.json
-index b0e8fbe..a221308 100644
+index ed3ad6b..0d25233 100644
 --- a/apps/app-frontend/src/locales/th-TH/index.json
 +++ b/apps/app-frontend/src/locales/th-TH/index.json
-@@ -162,7 +162,7 @@
+@@ -165,7 +165,7 @@
      "message": "ซ่อนป้ายชื่อ"
    },
    "app.appearance-settings.minimize-launcher.description": {
@@ -21943,10 +22156,10 @@ index b0e8fbe..a221308 100644
    "app.appearance-settings.minimize-launcher.title": {
      "message": "ย่อแอปให้เล็กสุด"
 diff --git a/apps/app-frontend/src/locales/tr-TR/index.json b/apps/app-frontend/src/locales/tr-TR/index.json
-index 20a4a75..75bd83f 100644
+index d778cca..d31ab46 100644
 --- a/apps/app-frontend/src/locales/tr-TR/index.json
 +++ b/apps/app-frontend/src/locales/tr-TR/index.json
-@@ -219,7 +219,7 @@
+@@ -222,7 +222,7 @@
      "message": "Gizli oturumlar"
    },
    "app.behavior-settings.refocus-on-game-close.description": {
@@ -21955,7 +22168,7 @@ index 20a4a75..75bd83f 100644
    },
    "app.behavior-settings.refocus-on-game-close.title": {
      "message": "Minecraft kapandığında uygulamaya yeniden odaklan"
-@@ -528,7 +528,7 @@
+@@ -537,7 +537,7 @@
      "message": "Kurulumu göster"
    },
    "app.hosting.update-required.description": {
@@ -21964,7 +22177,7 @@ index 20a4a75..75bd83f 100644
    },
    "app.hosting.update-required.download": {
      "message": "Güncellemeyi indir"
-@@ -537,7 +537,7 @@
+@@ -546,7 +546,7 @@
      "message": "Heyecanlı Modrinth Botu"
    },
    "app.hosting.update-required.title": {
@@ -21973,7 +22186,7 @@ index 20a4a75..75bd83f 100644
    },
    "app.install.phase.downloading_content": {
      "message": "İçerik indiriliyor"
-@@ -645,7 +645,7 @@
+@@ -654,7 +654,7 @@
      "message": "Değişiklikler henüz paylaşılmadı"
    },
    "app.instance.admonitions.shared-instance.owner-update-body": {
@@ -21982,7 +22195,7 @@ index 20a4a75..75bd83f 100644
    },
    "app.instance.admonitions.shared-instance.owner-update-button": {
      "message": "Güncellemeyi indir"
-@@ -1407,7 +1407,7 @@
+@@ -1416,7 +1416,7 @@
      "message": "Paylaşılan kurulumun paylaşımını kaldır {count} ve bunlardan ayrıl"
    },
    "app.library.unpublish-shared-instance.modal.admonition-body": {
@@ -21991,7 +22204,7 @@ index 20a4a75..75bd83f 100644
    },
    "app.library.unpublish-shared-instance.modal.admonition-header": {
      "message": "{count, plural, one {Paylaşılan oturum paylaşımdan kaldırılıyor} other {Paylaşılan # oturum paylaşımdan kaldırılıyor}}"
-@@ -1521,7 +1521,7 @@
+@@ -1533,7 +1533,7 @@
      "message": "Diğer oturumdan yüklendi"
    },
    "app.modal.update-to-play.owner-description": {
@@ -22000,7 +22213,7 @@ index 20a4a75..75bd83f 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "Güncelleme mevcut"
-@@ -2847,7 +2847,7 @@
+@@ -2961,7 +2961,7 @@
      "message": "Reklamlar, Modrinth'i mümkün kılıyor ve içerik üreticilerine yapılan ödemeleri finanse ediyor. Partnerlerimiz, reklamları kişiselleştirmek ve performansı ölçmek amacıyla uygulama içinde çerez depolayabilir veya bunlara erişebilir. Aşağıdan tercihinizi yönetebilir veya vazgeçebilirsiniz."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -22009,7 +22222,7 @@ index 20a4a75..75bd83f 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Discord Rich Presence"
-@@ -3150,7 +3150,7 @@
+@@ -3327,7 +3327,7 @@
      "message": "Aç"
    },
    "app.survey.body": {
@@ -22018,7 +22231,7 @@ index 20a4a75..75bd83f 100644
    },
    "app.survey.footer": {
      "message": "Bu geri bildirim doğrudan Modrinth ekibine gidecek ve gelecek güncellemeleri şekillendirecek!"
-@@ -3165,13 +3165,13 @@
+@@ -3342,13 +3342,13 @@
      "message": "Merhaba Modrinth kullanıcısı!"
    },
    "app.update-popup.body.download-complete": {
@@ -22035,7 +22248,7 @@ index 20a4a75..75bd83f 100644
    },
    "app.update-popup.changelog": {
      "message": "Yama Notları"
-@@ -3360,7 +3360,7 @@
+@@ -3537,7 +3537,7 @@
      "message": "Paylaşımlı örneğin bağlantısını kaldır"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -22045,7 +22258,7 @@ index 20a4a75..75bd83f 100644
    "instance.action.create-shortcut": {
      "message": "Kısayol oluştur"
 diff --git a/apps/app-frontend/src/locales/uk-UA/index.json b/apps/app-frontend/src/locales/uk-UA/index.json
-index f63954e..2a7e235 100644
+index c7339e8..2085073 100644
 --- a/apps/app-frontend/src/locales/uk-UA/index.json
 +++ b/apps/app-frontend/src/locales/uk-UA/index.json
 @@ -165,7 +165,7 @@
@@ -22084,7 +22297,7 @@ index f63954e..2a7e235 100644
    },
    "app.instance.admonitions.shared-instance.owner-update-button": {
      "message": "Завантажити оновлення"
-@@ -1521,7 +1521,7 @@
+@@ -1524,7 +1524,7 @@
      "message": "Опубліковано з іншої інсталяції"
    },
    "app.modal.update-to-play.owner-description": {
@@ -22093,7 +22306,7 @@ index f63954e..2a7e235 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "Доступне оновлення"
-@@ -1836,7 +1836,7 @@
+@@ -1842,7 +1842,7 @@
      "message": "Поділитися серверами з друзями"
    },
    "app.settings.app-version": {
@@ -22102,7 +22315,7 @@ index f63954e..2a7e235 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "Змінні середовища встановлюються, коли примірник запускається."
-@@ -2949,7 +2949,7 @@
+@@ -2955,7 +2955,7 @@
      "message": "Реклама підтримує існування Modrinth і фінансує виплати творцям. Наші партнери можуть зберігати й отримувати доступ до cookie в застосунку, щоб персоналізувати рекламу та збирати метрики. Ви можете відмовитися від них або керувати налаштуваннями нижче."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -22111,7 +22324,7 @@ index f63954e..2a7e235 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Discord Rich Presence"
-@@ -2961,7 +2961,7 @@
+@@ -2967,7 +2967,7 @@
      "message": "Увімкнути телеметрію"
    },
    "app.settings.privacy.telemetry.installation-id.description": {
@@ -22120,7 +22333,7 @@ index f63954e..2a7e235 100644
    },
    "app.settings.privacy.telemetry.installation-id.title": {
      "message": "Ідентифікатор інсталяції"
-@@ -3009,10 +3009,10 @@
+@@ -3015,10 +3015,10 @@
      "message": "Змінити на усталену"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -22133,7 +22346,7 @@ index f63954e..2a7e235 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-header": {
      "message": "Усі ваші файли буде перенесено"
-@@ -3075,7 +3075,7 @@
+@@ -3081,7 +3081,7 @@
      "message": "Не вдалося скопіювати шлях"
    },
    "app.settings.resource-management.app-directory.pending": {
@@ -22142,7 +22355,7 @@ index f63954e..2a7e235 100644
    },
    "app.settings.resource-management.app-directory.title": {
      "message": "Каталог застосунку"
-@@ -3627,7 +3627,7 @@
+@@ -3723,7 +3723,7 @@
      "message": "Переносимо директорію застосунку…"
    },
    "app.survey.body": {
@@ -22151,7 +22364,7 @@ index f63954e..2a7e235 100644
    },
    "app.survey.footer": {
      "message": "Цей відгук надійде безпосередньо команді Modrinth і допоможе у створенні майбутніх оновлень!"
-@@ -3726,13 +3726,13 @@
+@@ -3822,13 +3822,13 @@
      "message": "Синхронізовані пакети ресурсів"
    },
    "app.update-popup.body.download-complete": {
@@ -22168,7 +22381,7 @@ index f63954e..2a7e235 100644
    },
    "app.update-popup.changelog": {
      "message": "Список змін"
-@@ -3999,7 +3999,7 @@
+@@ -4095,7 +4095,7 @@
      "message": "Відвʼязування спільного примірника"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -22177,7 +22390,7 @@ index f63954e..2a7e235 100644
    },
    "instance.action.create-shortcut": {
      "message": "Створити ярлик"
-@@ -4419,7 +4419,7 @@
+@@ -4551,7 +4551,7 @@
      "message": "Помилка мережі"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -22187,7 +22400,7 @@ index f63954e..2a7e235 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Не вдалося опублікувати оновлення"
 diff --git a/apps/app-frontend/src/locales/zh-CN/index.json b/apps/app-frontend/src/locales/zh-CN/index.json
-index 0e5f77c..e18a6ec 100644
+index 86e3c47..bea18a6 100644
 --- a/apps/app-frontend/src/locales/zh-CN/index.json
 +++ b/apps/app-frontend/src/locales/zh-CN/index.json
 @@ -165,7 +165,7 @@
@@ -22207,7 +22420,7 @@ index 0e5f77c..e18a6ec 100644
 +    "message": "当 Minecraft 退出时，将GX Launcher调至前台。"
    },
    "app.behavior-settings.refocus-on-game-close.title": {
--    "message": "当《我的世界》关闭时，重新聚焦于Modrinth App"
+-    "message": "当关闭 Minecraft 时，聚焦于 Modrinth App"
 +    "message": "当《我的世界》关闭时，重新聚焦于GX Launcher"
    },
    "app.behavior-settings.startup-and-navigation.title": {
@@ -22239,7 +22452,7 @@ index 0e5f77c..e18a6ec 100644
    },
    "app.library.unpublish-shared-instance.modal.admonition-header": {
      "message": "{count, plural, other {正在取消发布#个共享实例}}"
-@@ -1530,7 +1530,7 @@
+@@ -1533,7 +1533,7 @@
      "message": "从其它地方安装推送"
    },
    "app.modal.update-to-play.owner-description": {
@@ -22248,7 +22461,7 @@ index 0e5f77c..e18a6ec 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "有可用的更新"
-@@ -1845,7 +1845,7 @@
+@@ -1851,7 +1851,7 @@
      "message": "与好友共享服务器"
    },
    "app.settings.app-version": {
@@ -22257,7 +22470,7 @@ index 0e5f77c..e18a6ec 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "启动实例时设置的环境变量。"
-@@ -2958,7 +2958,7 @@
+@@ -2964,7 +2964,7 @@
      "message": "广告使 Modrinth 得以运营，并为创作者报酬提供资金支持。我们的合作伙伴可能会在应用中存储或访问 Cookie，以便实现广告个性化和效果衡量。您可以在下方选择退出或管理您的偏好设置。"
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -22266,7 +22479,7 @@ index 0e5f77c..e18a6ec 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Discord Rich Presence"
-@@ -3018,10 +3018,10 @@
+@@ -3024,10 +3024,10 @@
      "message": "恢复为默认值"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -22279,7 +22492,7 @@ index 0e5f77c..e18a6ec 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-header": {
      "message": "您所有的文件都将被移动"
-@@ -3636,7 +3636,7 @@
+@@ -3732,7 +3732,7 @@
      "message": "正在移动您的程序目录……"
    },
    "app.survey.body": {
@@ -22288,7 +22501,7 @@ index 0e5f77c..e18a6ec 100644
    },
    "app.survey.footer": {
      "message": "此反馈将直接发送给Modrinth团队，为今后的更新提供指导！"
-@@ -3735,13 +3735,13 @@
+@@ -3831,13 +3831,13 @@
      "message": "同步的资源包"
    },
    "app.update-popup.body.download-complete": {
@@ -22305,7 +22518,7 @@ index 0e5f77c..e18a6ec 100644
    },
    "app.update-popup.changelog": {
      "message": "更新日志"
-@@ -4008,7 +4008,7 @@
+@@ -4104,7 +4104,7 @@
      "message": "解除共享实例关联"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -22314,7 +22527,7 @@ index 0e5f77c..e18a6ec 100644
    },
    "instance.action.create-shortcut": {
      "message": "创建快捷方式"
-@@ -4428,7 +4428,7 @@
+@@ -4560,7 +4560,7 @@
      "message": "网络错误"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -22324,7 +22537,7 @@ index 0e5f77c..e18a6ec 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "无法推送更新"
 diff --git a/apps/app-frontend/src/locales/zh-TW/index.json b/apps/app-frontend/src/locales/zh-TW/index.json
-index d7fb583..ec805b0 100644
+index f8f6b9e..9e3e0b0 100644
 --- a/apps/app-frontend/src/locales/zh-TW/index.json
 +++ b/apps/app-frontend/src/locales/zh-TW/index.json
 @@ -165,7 +165,7 @@
@@ -22367,7 +22580,7 @@ index d7fb583..ec805b0 100644
      "message": "變更尚未共用"
    },
    "app.instance.admonitions.shared-instance.owner-update-body": {
--    "message": "你已從另一個安裝的 Modrinth App 推送更新至此共用執行實例。請下載最新變更以繼續在此處管理。"
+-    "message": "你已從另一個安裝的 Modrinth App 推送更新至這個共用實例。請下載最新變更以繼續在這裡管理。"
 +    "message": "你已從另一個安裝的 GX Launcher 推送更新至此共用執行實例。請下載最新變更以繼續在此處管理。"
    },
    "app.instance.admonitions.shared-instance.owner-update-button": {
@@ -22381,7 +22594,7 @@ index d7fb583..ec805b0 100644
    },
    "app.library.unpublish-shared-instance.modal.admonition-header": {
      "message": "{count, plural, =1 {取消發布共用實例} other {取消發布 # 個共用實例}}"
-@@ -1518,7 +1518,7 @@
+@@ -1521,7 +1521,7 @@
      "message": "已從另一部裝置推送"
    },
    "app.modal.update-to-play.owner-description": {
@@ -22390,7 +22603,7 @@ index d7fb583..ec805b0 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "有可用的更新"
-@@ -1833,7 +1833,7 @@
+@@ -1839,7 +1839,7 @@
      "message": "與好友共遊伺服器"
    },
    "app.settings.app-version": {
@@ -22399,7 +22612,7 @@ index d7fb583..ec805b0 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "啟動實例時設定的環境變數。"
-@@ -2937,7 +2937,7 @@
+@@ -2952,7 +2952,7 @@
      "message": "廣告使 Modrinth 得以營運，並為創作者提供收益。我們的合作夥伴可能會在應用程式中儲存或存取 Cookie，以實現個人化廣告並衡量廣告成效。你可以在下方選擇退出或管理偏好設定。"
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -22408,7 +22621,7 @@ index d7fb583..ec805b0 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Discord 豐富狀態"
-@@ -2979,10 +2979,10 @@
+@@ -3012,10 +3012,10 @@
      "message": "重設為預設值"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -22421,7 +22634,7 @@ index d7fb583..ec805b0 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-header": {
      "message": "你的所有檔案將被移動"
-@@ -3045,7 +3045,7 @@
+@@ -3078,7 +3078,7 @@
      "message": "無法複製路徑"
    },
    "app.settings.resource-management.app-directory.pending": {
@@ -22430,7 +22643,7 @@ index d7fb583..ec805b0 100644
    },
    "app.settings.resource-management.app-directory.title": {
      "message": "應用程式資料夾"
-@@ -3597,7 +3597,7 @@
+@@ -3720,7 +3720,7 @@
      "message": "正在移動應用程式資料夾..."
    },
    "app.survey.body": {
@@ -22439,7 +22652,7 @@ index d7fb583..ec805b0 100644
    },
    "app.survey.footer": {
      "message": "你的回覆將直接傳送給 Modrinth 團隊，作為未來更新方向的指引！"
-@@ -3696,13 +3696,13 @@
+@@ -3819,13 +3819,13 @@
      "message": "已同步資源包"
    },
    "app.update-popup.body.download-complete": {
@@ -22456,7 +22669,7 @@ index d7fb583..ec805b0 100644
    },
    "app.update-popup.changelog": {
      "message": "更新日誌"
-@@ -3969,7 +3969,7 @@
+@@ -4092,7 +4092,7 @@
      "message": "取消連結共用實例"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -22465,7 +22678,7 @@ index d7fb583..ec805b0 100644
    },
    "instance.action.create-shortcut": {
      "message": "建立捷徑"
-@@ -4389,7 +4389,7 @@
+@@ -4548,7 +4548,7 @@
      "message": "網路錯誤"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -81612,6 +81825,27 @@ zWz@Qse!rD;7wJCIL!`$^&kT6c&C{gENDq?kCEY=~k#q&=e9~!BrN@S<b+8Q6y+W04
 z>j!c@#=ZY=?*EB?{|V`9q>nP!e_gp!mD=137V(Nr-m-F|w`|1t%NGEi2i6R@NeqRL
 Q*#H0l07*qoM6N<$f?<p!0{{R3
 
+diff --git a/apps/app/src/api/auth.rs b/apps/app/src/api/auth.rs
+index b9a2cf5..944aae5 100644
+--- a/apps/app/src/api/auth.rs
++++ b/apps/app/src/api/auth.rs
+@@ -16,6 +16,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
+             get_default_user,
+             set_default_user,
+             get_users,
++            add_offline_user,
+         ])
+         .build()
+ }
+@@ -179,3 +180,8 @@ pub async fn set_default_user(user: uuid::Uuid) -> Result<()> {
+ pub async fn get_users() -> Result<Vec<Credentials>> {
+     Ok(minecraft_auth::users().await?)
+ }
++
++#[tauri::command]
++pub async fn add_offline_user(name: String) -> Result<Credentials> {
++    Ok(minecraft_auth::add_offline_user(name.trim()).await?)
++}
 diff --git a/apps/app/src/api/instance.rs b/apps/app/src/api/instance.rs
 index 18eeba0..6d3e313 100644
 --- a/apps/app/src/api/instance.rs
@@ -81922,6 +82156,90 @@ index f01ca02..20b71d2 100644
  #[tracing::instrument]
  pub async fn update_project(
      instance_id: &str,
+diff --git a/packages/app-lib/src/api/minecraft_auth.rs b/packages/app-lib/src/api/minecraft_auth.rs
+index d7d4696..325fe4a 100644
+--- a/packages/app-lib/src/api/minecraft_auth.rs
++++ b/packages/app-lib/src/api/minecraft_auth.rs
+@@ -72,6 +72,11 @@ pub async fn set_default_user(user: uuid::Uuid) -> crate::Result<()> {
+     Ok(())
+ }
+ 
++pub async fn add_offline_user(name: &str) -> crate::Result<Credentials> {
++    let state = State::get().await?;
++    Credentials::create_offline(name, &state.pool).await
++}
++
+ /// Remove a user account from the database
+ #[tracing::instrument]
+ pub async fn remove_user(uuid: uuid::Uuid) -> crate::Result<()> {
+diff --git a/packages/app-lib/src/error.rs b/packages/app-lib/src/error.rs
+index d8ae034..83efc9d 100644
+--- a/packages/app-lib/src/error.rs
++++ b/packages/app-lib/src/error.rs
+@@ -391,8 +391,9 @@ pub fn error_code(error: &Error) -> &'static str {
+         "permission_denied"
+     } else if let Some(kind) = error.downcast_ref::<ErrorKind>() {
+         kind.code()
+-    } else if let Some(error) =
+-        error.downcast_ref::<MinecraftAuthenticationError>()
++    } else if let Some(error) = error
++        .chain()
++        .find_map(|cause| cause.downcast_ref::<MinecraftAuthenticationError>())
+     {
+         error.code()
+     } else if error.is::<LabrinthError>() {
+@@ -424,3 +425,18 @@ pub fn error_code(error: &Error) -> &'static str {
+ }
+ 
+ pub type Result<T> = core::result::Result<T, Error>;
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn wrapped_minecraft_rate_limit_keeps_auth_error_code() {
++        let error =
++            anyhow::Error::new(MinecraftAuthenticationError::RateLimited {
++                retry_after: 60,
++            })
++            .context("launching Minecraft");
++        assert_eq!(error_code(&error), "minecraft_auth_rate_limited");
++    }
++}
+diff --git a/packages/app-lib/src/launcher/args.rs b/packages/app-lib/src/launcher/args.rs
+index 5363864..c083abd 100644
+--- a/packages/app-lib/src/launcher/args.rs
++++ b/packages/app-lib/src/launcher/args.rs
+@@ -328,7 +328,14 @@ fn parse_minecraft_argument(
+         .replace("${uuid}", &uuid.simple().to_string())
+         .replace("${clientid}", "c4502edb-87c6-40cb-b595-64a280cf8906")
+         .replace("${user_properties}", "{}")
+-        .replace("${user_type}", "msa")
++        .replace(
++            "${user_type}",
++            if access_token.is_empty() {
++                "legacy"
++            } else {
++                "msa"
++            },
++        )
+         .replace("${version_name}", version)
+         .replace("${assets_index_name}", asset_index_name)
+         .replace("${game_directory}", &game_directory.to_string_lossy())
+diff --git a/packages/app-lib/src/launcher/sandbox.rs b/packages/app-lib/src/launcher/sandbox.rs
+index f3e33df..cfb322e 100644
+--- a/packages/app-lib/src/launcher/sandbox.rs
++++ b/packages/app-lib/src/launcher/sandbox.rs
+@@ -54,7 +54,7 @@ pub(super) fn prepare_session(
+     access_token: String,
+     sandboxed: bool,
+ ) -> Session {
+-    if !sandboxed {
++    if !sandboxed || access_token.is_empty() {
+         return Session {
+             access_token,
+             child: None,
 diff --git a/packages/app-lib/src/lib.rs b/packages/app-lib/src/lib.rs
 index 0e2c04a..1b4378d 100644
 --- a/packages/app-lib/src/lib.rs
@@ -82167,10 +82485,125 @@ index 0000000..1a83d79
 +    DELETE FROM store_retained_refs WHERE owner_kind='gx_mod_rollback' AND owner_id=OLD.file_id;
 +END;
 diff --git a/packages/app-lib/src/state/minecraft_auth.rs b/packages/app-lib/src/state/minecraft_auth.rs
-index 968a37f..c48bfe0 100644
+index b3d0efc..e78e0c5 100644
 --- a/packages/app-lib/src/state/minecraft_auth.rs
 +++ b/packages/app-lib/src/state/minecraft_auth.rs
-@@ -974,7 +974,7 @@ const MICROSOFT_CLIENT_ID: &str = "00000000402b5328";
+@@ -15,7 +15,7 @@ use p256::ecdsa::{Signature, SigningKey, VerifyingKey};
+ use p256::elliptic_curve::Generate;
+ use p256::pkcs8::{DecodePrivateKey, EncodePrivateKey, LineEnding};
+ use rand::RngExt;
+-use reqwest::header::HeaderMap;
++use reqwest::header::{HeaderMap, RETRY_AFTER};
+ use reqwest::{Response, StatusCode};
+ use serde::de::DeserializeOwned;
+ use serde::ser::SerializeStruct;
+@@ -78,6 +78,10 @@ pub enum MinecraftAuthenticationError {
+         #[source]
+         source: reqwest::Error,
+     },
++    #[error(
++        "Minecraft sign-in is temporarily rate limited. Try again in about {retry_after} seconds"
++    )]
++    RateLimited { retry_after: u64 },
+     #[error("Error reading XBOX Session ID header")]
+     NoSessionId,
+     #[error("Error reading user hash")]
+@@ -165,6 +169,7 @@ impl MinecraftAuthenticationError {
+             Self::SerializeBody { step, .. }
+             | Self::DeserializeResponse { step, .. }
+             | Self::Request { step, .. } => Some(*step),
++            Self::RateLimited { .. } => Some(MinecraftAuthStep::MinecraftToken),
+             Self::ReadingPublicKey
+             | Self::PEMSerialize(_)
+             | Self::NoSessionId
+@@ -174,6 +179,7 @@ impl MinecraftAuthenticationError {
+ 
+     pub(crate) fn error_code(&self) -> MinecraftAuthErrorCode {
+         match self {
++            Self::RateLimited { .. } => MinecraftAuthErrorCode::RateLimited,
+             Self::DeserializeResponse {
+                 step: MinecraftAuthStep::RefreshOAuthToken,
+                 ..
+@@ -376,6 +382,8 @@ pub struct Credentials {
+     pub active: bool,
+ }
+ 
++const OFFLINE_REFRESH_TOKEN: &str = "GX:offline";
++
+ /// An entry in the player profile cache, keyed by player UUID.
+ pub(super) enum ProfileCacheEntry {
+     /// A cached profile that is valid, even though it may be stale.
+@@ -457,13 +465,43 @@ fn needs_refresh(expires: DateTime<Utc>) -> bool {
+ }
+ 
+ impl Credentials {
++    pub fn is_offline(&self) -> bool {
++        self.refresh_token == OFFLINE_REFRESH_TOKEN
++    }
++
++    pub async fn create_offline(
++        name: &str,
++        exec: impl sqlx::Executor<'_, Database = sqlx::Sqlite> + Copy,
++    ) -> crate::Result<Self> {
++        anyhow::ensure!(
++            (3..=16).contains(&name.len())
++                && name
++                    .bytes()
++                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_'),
++            "Offline name must be 3 to 16 letters, numbers, or underscores"
++        );
++        let credentials = Self {
++            offline_profile: MinecraftProfile {
++                id: Uuid::new_v4(),
++                name: name.to_owned(),
++                ..MinecraftProfile::default()
++            },
++            access_token: String::new(),
++            refresh_token: OFFLINE_REFRESH_TOKEN.to_owned(),
++            expires: Utc::now(),
++            active: true,
++        };
++        credentials.upsert(exec).await?;
++        Ok(credentials)
++    }
++
+     /// Refreshes the authentication tokens for this user if they are expired, or
+     /// very close to expiration.
+     async fn refresh(
+         &mut self,
+         exec: impl sqlx::Executor<'_, Database = sqlx::Sqlite> + Copy,
+     ) -> crate::Result<()> {
+-        if !needs_refresh(self.expires) {
++        if self.is_offline() || !needs_refresh(self.expires) {
+             return Ok(());
+         }
+ 
+@@ -590,6 +628,9 @@ impl Credentials {
+         &self,
+         cache_intent: OnlineProfileCacheIntent,
+     ) -> Option<Arc<MinecraftProfile>> {
++        if self.is_offline() {
++            return None;
++        }
+         let max_age = cache_intent.max_age();
+         let stale_profile = {
+             let mut profile_cache = PROFILE_CACHE.lock().await;
+@@ -916,12 +957,13 @@ impl Serialize for Credentials {
+                 ),
+         };
+ 
+-        let mut ser = serializer.serialize_struct("Credentials", 5)?;
++        let mut ser = serializer.serialize_struct("Credentials", 6)?;
+         ser.serialize_field("profile", &*profile)?;
+         ser.serialize_field("access_token", &self.access_token)?;
+         ser.serialize_field("refresh_token", &self.refresh_token)?;
+         ser.serialize_field("expires", &self.expires)?;
+         ser.serialize_field("active", &self.active)?;
++        ser.serialize_field("offline", &self.is_offline())?;
+         ser.end()
+     }
+ }
+@@ -1057,7 +1099,7 @@ const MICROSOFT_CLIENT_ID: &str = "00000000402b5328";
  const AUTH_REPLY_URL: &str = "https://login.live.com/oauth20_desktop.srf";
  const REQUESTED_SCOPE: &str = "service::user.auth.xboxlive.com::MBI_SSL";
  pub const MINECRAFT_SERVICES_USER_AGENT: &str =
@@ -82179,6 +82612,73 @@ index 968a37f..c48bfe0 100644
  
  pub struct RequestWithDate<T> {
      pub date: DateTime<Utc>,
+@@ -1378,6 +1420,15 @@ struct MinecraftToken {
+ async fn minecraft_token(
+     token: DeviceToken,
+ ) -> Result<MinecraftToken, MinecraftAuthenticationError> {
++    static RATE_LIMIT_UNTIL: Mutex<Option<Instant>> = Mutex::const_new(None);
++    let mut rate_limit_until = RATE_LIMIT_UNTIL.lock().await;
++    if let Some(until) = *rate_limit_until
++        && let Some(remaining) = until.checked_duration_since(Instant::now())
++    {
++        return Err(MinecraftAuthenticationError::RateLimited {
++            retry_after: remaining.as_secs().max(1),
++        });
++    }
+     let uhs = token
+         .display_claims
+         .get("xui")
+@@ -1406,6 +1457,18 @@ async fn minecraft_token(
+     })?;
+ 
+     let status = res.status();
++    if status == StatusCode::TOO_MANY_REQUESTS {
++        let retry_after = res
++            .headers()
++            .get(RETRY_AFTER)
++            .and_then(|value| value.to_str().ok())
++            .and_then(|value| value.parse::<u64>().ok())
++            .unwrap_or(60)
++            .clamp(1, 3600);
++        *rate_limit_until =
++            Some(Instant::now() + std::time::Duration::from_secs(retry_after));
++        return Err(MinecraftAuthenticationError::RateLimited { retry_after });
++    }
+     let text = res.text().await.map_err(|source| {
+         MinecraftAuthenticationError::Request {
+             source,
+@@ -1870,3 +1933,31 @@ fn generate_oauth_challenge() -> String {
+     let bytes: Vec<u8> = (0..64).map(|_| rng.random::<u8>()).collect();
+     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+ }
++
++#[cfg(test)]
++mod offline_tests {
++    use super::*;
++
++    #[tokio::test]
++    async fn offline_profile_persists_without_login() -> crate::Result<()> {
++        let pool = sqlx::SqlitePool::connect("sqlite::memory:").await?;
++        sqlx::query(
++            "CREATE TABLE minecraft_users (uuid TEXT PRIMARY KEY, active INTEGER NOT NULL, username TEXT NOT NULL, access_token TEXT NOT NULL, refresh_token TEXT NOT NULL, expires INTEGER NOT NULL)",
++        )
++        .execute(&pool)
++        .await?;
++
++        assert!(
++            Credentials::create_offline("bad name", &pool)
++                .await
++                .is_err()
++        );
++        let created = Credentials::create_offline("Nekko_123", &pool).await?;
++        assert!(created.is_offline());
++        let active = Credentials::get_default_credential(&pool).await?.unwrap();
++        assert!(active.is_offline());
++        assert_eq!(active.offline_profile.id, created.offline_profile.id);
++        assert_eq!(active.offline_profile.name, "Nekko_123");
++        Ok(())
++    }
++}
 diff --git a/packages/ui/src/layouts/shared/content-tab/components/ContentCardTable.vue b/packages/ui/src/layouts/shared/content-tab/components/ContentCardTable.vue
 index 22cfb38..bc1e436 100644
 --- a/packages/ui/src/layouts/shared/content-tab/components/ContentCardTable.vue

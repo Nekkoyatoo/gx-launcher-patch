@@ -28,7 +28,7 @@ try {
     if ($CheckOnly) { Write-Output "Latest official release: $tag"; return }
     Set-Content -LiteralPath $stamp -Value $tag
     if ($active -and (Test-Path -LiteralPath $active.exe -PathType Leaf) -and $active.tag -eq $tag -and $active.patchHash -eq $patchHash -and !$ApplyOnly) { return }
-    if ([version]$tag.Substring(1) -lt [version]'0.24.0') { throw 'This patch requires Modrinth v0.24.0 or newer.' }
+    if ([version]$tag.Substring(1) -lt [version]'0.24.1') { throw 'This patch requires Modrinth v0.24.1 or newer.' }
     if ($active -and [version]$tag.Substring(1) -lt [version]$active.tag.Substring(1)) { throw 'Skipping a release older than the installed launcher.' }
     $src = Join-Path $root ("source-" + $tag + '-' + $patchHash.Substring(0,12))
     if (!(Test-Path (Join-Path $src '.git'))) {

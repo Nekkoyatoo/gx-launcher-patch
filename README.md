@@ -9,7 +9,7 @@
 Live wallpapers | Custom themes | Music effects | Flexible layouts
 
 ![Windows x64](https://img.shields.io/badge/platform-Windows_x64-0078D4)
-![Tested base](https://img.shields.io/badge/tested_base-Modrinth_v0.24.0-8B5CF6)
+![Tested base](https://img.shields.io/badge/tested_base-Modrinth_v0.24.1-8B5CF6)
 ![License](https://img.shields.io/badge/license-GPL--3.0--only-blue)
 
 [Download source](https://github.com/Nekkoyatoo/gx-launcher-patch/archive/refs/heads/main.zip) | [Report an issue](https://github.com/Nekkoyatoo/gx-launcher-patch/issues) | [Contribute](CONTRIBUTING.md)
@@ -61,6 +61,12 @@ An unofficial source customization patch for the Modrinth App, maintained by **N
 - Add and remove saved servers through **Manage servers** beside Jump in.
 - Pin servers for quick access, including servers you have just added.
 
+### Minecraft accounts
+
+- Add and switch between Microsoft accounts and local offline profiles in the account picker.
+- Use offline profiles for singleplayer and servers that allow offline accounts.
+- See clear guidance when Minecraft temporarily rate limits sign-in attempts.
+
 ### Local source updates
 
 - Check stable upstream releases when opening the launcher, at most once per day.
@@ -102,7 +108,7 @@ Open **Settings > Appearance** to explore the theme, wallpaper, and visual effec
 
 Open GX Launcher through its shortcut to launch your current build and check for a stable upstream release. A successful new build becomes active the next time you open the launcher.
 
-The patch is verified against **Modrinth v0.24.0**. Future upstream changes may require maintenance before the patch can apply or build successfully. The installed patch itself is updated by downloading a newer copy of this repository and running Apply-GX.cmd again.
+The patch is verified against **Modrinth v0.24.1**. Future upstream changes may require maintenance before the patch can apply or build successfully. The installed patch itself is updated by downloading a newer copy of this repository and running Apply-GX.cmd again.
 
 | Command | Purpose |
 | --- | --- |
@@ -134,7 +140,7 @@ Playback depends on the video codec support available through WebView2. Try anot
 
 ## Verification
 
-The v0.24.0 port was checked locally for Windows build success and startup with an existing launcher database. Migration history compatibility, sidebar actions, and updater current-version and failure handling were also checked.
+The v0.24.1 port passed a Windows source build, an offline profile persistence test, and an authentication rate-limit classification test. The patch was checked against the v0.24.1 source tree. No database migrations changed between v0.24.0 and v0.24.1.
 
 ## Contributing
 
@@ -153,4 +159,4 @@ loading screen, app title, and API identification. The cat cutout was refined wi
 
 This project is independently maintained and has no official affiliation with Modrinth or Rinth, Inc. Modrinth branding carries separate restrictions. Review upstream copying guidelines before distributing a built application.
 
-[License](LICENSE) | [Attribution and notices](NOTICE.md) | [Upstream source](https://github.com/modrinth/code/tree/v0.24.0) | [Upstream copying guidelines](https://github.com/modrinth/code/blob/v0.24.0/COPYING.md)
+[License](LICENSE) | [Attribution and notices](NOTICE.md) | [Upstream source](https://github.com/modrinth/code/tree/v0.24.1) | [Upstream copying guidelines](https://github.com/modrinth/code/blob/v0.24.1/COPYING.md)
