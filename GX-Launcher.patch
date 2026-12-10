@@ -16297,31 +16297,36 @@ index 6e6c82d..a27243f 100644
  	leaveHeader: {
  		id: 'app.library.leave-shared-instance.modal.header',
 diff --git a/apps/app-frontend/src/features/minecraft-accounts/accounts-card.vue b/apps/app-frontend/src/features/minecraft-accounts/accounts-card.vue
-index d73d789..93df2df 100644
+index d73d789..d96b065 100644
 --- a/apps/app-frontend/src/features/minecraft-accounts/accounts-card.vue
 +++ b/apps/app-frontend/src/features/minecraft-accounts/accounts-card.vue
-@@ -9,6 +9,7 @@
+@@ -9,6 +9,8 @@
  			<SpinnerIcon v-else class="animate-spin" />
  			{{ formatMessage(messages.signInToMinecraft) }}
  		</Button>
 +		<Button :disabled="loginDisabled" @click="offlineModal?.show()">{{ formatMessage(messages.addOfflineProfile) }}</Button>
++		<Button :disabled="loginDisabled" @click="sessionModal?.show()">{{ formatMessage(messages.addSessionToken) }}</Button>
  	</div>
  	<Accordion
  		v-else
-@@ -57,6 +58,7 @@
+@@ -57,6 +59,8 @@
  						>
  							{{ account.profile.name }}
  						</p>
 +						<span v-if="account.offline" class="text-xs text-secondary shrink-0">{{ formatMessage(messages.offlineLabel) }}</span>
++						<span v-else-if="account.session" class="text-xs text-secondary shrink-0">{{ formatMessage(messages.sessionLabel) }}</span>
  					</button>
  					<IconButton
  						v-tooltip="formatMessage(messages.removeAccount)"
-@@ -80,9 +82,39 @@
+@@ -80,9 +84,64 @@
  					<PlusIcon />
  					{{ formatMessage(messages.addAccount) }}
  				</Button>
 +				<Button class="w-full" :disabled="loginDisabled" @click="offlineModal?.show()">
 +					<PlusIcon /> {{ formatMessage(messages.addOfflineProfile) }}
++				</Button>
++				<Button class="w-full" :disabled="loginDisabled" @click="sessionModal?.show()">
++					<PlusIcon /> {{ formatMessage(messages.addSessionToken) }}
 +				</Button>
  			</div>
  		</div>
@@ -16353,10 +16358,32 @@ index d73d789..93df2df 100644
 +			</Button>
 +		</form>
 +	</NewModal>
++	<NewModal ref="sessionModal" :header="formatMessage(messages.addSessionToken)" :max-width="'420px'">
++		<form class="flex flex-col gap-4" @submit.prevent="addSession">
++			<p class="m-0 text-sm text-secondary">
++				{{ formatMessage(messages.sessionDescription) }}
++			</p>
++			<label class="flex flex-col gap-2 text-sm font-semibold">
++				{{ formatMessage(messages.minecraftAccessToken) }}
++				<input
++					v-model.trim="sessionToken"
++					class="w-full rounded-lg border border-solid border-surface-5 bg-button-bg p-2 text-primary"
++					type="password"
++					maxlength="4096"
++					required
++					autocomplete="off"
++					spellcheck="false"
++				/>
++			</label>
++			<Button type="colored" color="brand" :disabled="sessionBusy || !validSessionToken" @click="addSession">
++				{{ formatMessage(messages.addSessionAccount) }}
++			</Button>
++		</form>
++	</NewModal>
  </template>
  
  <script setup lang="ts">
-@@ -101,6 +133,7 @@ import {
+@@ -101,6 +160,7 @@ import {
  	defineMessages,
  	IconButton,
  	injectNotificationManager,
@@ -16364,23 +16391,25 @@ index d73d789..93df2df 100644
  	useVIntl,
  } from '@modrinth/ui'
  import type { Ref } from 'vue'
-@@ -110,6 +143,7 @@ import { useAppEvent } from '@/composables/use-app-event'
+@@ -110,6 +170,8 @@ import { useAppEvent } from '@/composables/use-app-event'
  import { handleSevereError } from '@/composables/use-error.js'
  import {
  	get_default_user,
 +	add_offline_user,
++	add_session_user,
  	login as login_flow,
  	remove_user,
  	set_default_user,
-@@ -127,6 +161,7 @@ const emit = defineEmits<{
+@@ -127,6 +189,8 @@ const emit = defineEmits<{
  }>()
  
  type MinecraftCredential = {
 +	offline?: boolean
++	session?: boolean
  	profile: {
  		id: string
  		name: string
-@@ -134,6 +169,10 @@ type MinecraftCredential = {
+@@ -134,6 +198,17 @@ type MinecraftCredential = {
  }
  
  const accounts: Ref<MinecraftCredential[]> = ref([])
@@ -16388,10 +16417,17 @@ index d73d789..93df2df 100644
 +const offlineName = ref('')
 +const offlineBusy = ref(false)
 +const validOfflineName = computed(() => /^[A-Za-z0-9_]{3,16}$/.test(offlineName.value))
++const sessionModal = ref<InstanceType<typeof NewModal>>()
++const sessionToken = ref('')
++const sessionBusy = ref(false)
++const validSessionToken = computed(() => {
++	const token = sessionToken.value.trim()
++	return token.length >= 8 && token.length <= 4096 && !/[\s\u0000-\u001f\u007f]/.test(token)
++})
  const loginDisabled = ref(false)
  const defaultUser = ref<string | undefined>()
  const equippedSkin = ref<Skin | null>(null)
-@@ -153,10 +192,25 @@ onUnmounted(() => {
+@@ -153,10 +228,25 @@ onUnmounted(() => {
  })
  
  async function refreshValues() {
@@ -16418,7 +16454,7 @@ index d73d789..93df2df 100644
  
  	try {
  		const skins = await get_available_skins()
-@@ -242,6 +296,22 @@ async function login() {
+@@ -242,6 +332,38 @@ async function login() {
  	loginDisabled.value = false
  }
  
@@ -16438,10 +16474,26 @@ index d73d789..93df2df 100644
 +	}
 +}
 +
++async function addSession() {
++	if (sessionBusy.value || !validSessionToken.value) return
++	sessionBusy.value = true
++	try {
++		await add_session_user(sessionToken.value.trim())
++		sessionToken.value = ''
++		sessionModal.value?.hide()
++		await refreshValues()
++		emit('change')
++	} catch (error) {
++		handleError(error)
++	} finally {
++		sessionBusy.value = false
++	}
++}
++
  async function logout(id: string) {
  	await remove_user(id).catch(handleError)
  	await refreshValues()
-@@ -267,6 +337,26 @@ const messages = defineMessages({
+@@ -267,6 +389,46 @@ const messages = defineMessages({
  		id: 'minecraft-account.add-account',
  		defaultMessage: 'Add account',
  	},
@@ -16464,6 +16516,26 @@ index d73d789..93df2df 100644
 +	addProfile: {
 +		id: 'minecraft-account.add-profile',
 +		defaultMessage: 'Add profile',
++	},
++	addSessionToken: {
++		id: 'minecraft-account.add-session-token',
++		defaultMessage: 'Use session token',
++	},
++	addSessionAccount: {
++		id: 'minecraft-account.add-session-account',
++		defaultMessage: 'Add session account',
++	},
++	minecraftAccessToken: {
++		id: 'minecraft-account.minecraft-access-token',
++		defaultMessage: 'Minecraft access token',
++	},
++	sessionDescription: {
++		id: 'minecraft-account.session-description',
++		defaultMessage: 'Paste an existing Minecraft access token. Session tokens can expire; Microsoft sign-in refreshes automatically.',
++	},
++	sessionLabel: {
++		id: 'minecraft-account.session-label',
++		defaultMessage: 'Session',
 +	},
  	removeAccount: {
  		id: 'minecraft-account.remove-account',
@@ -20344,16 +20416,20 @@ index cde7a9f..eed9c18 100644
  
  async function handleCopyAdDetails() {
 diff --git a/apps/app-frontend/src/helpers/auth.js b/apps/app-frontend/src/helpers/auth.js
-index 94bd13e..60b080b 100644
+index 94bd13e..c775188 100644
 --- a/apps/app-frontend/src/helpers/auth.js
 +++ b/apps/app-frontend/src/helpers/auth.js
-@@ -64,3 +64,7 @@ export async function remove_user(user) {
+@@ -64,3 +64,11 @@ export async function remove_user(user) {
  export async function users() {
  	return await invoke('plugin:auth|get_users')
  }
 +
 +export async function add_offline_user(name) {
 +	return await invoke('plugin:auth|add_offline_user', { name })
++}
++
++export async function add_session_user(token) {
++	return await invoke('plugin:auth|add_session_user', { token })
 +}
 diff --git a/apps/app-frontend/src/helpers/shared-instance-errors.ts b/apps/app-frontend/src/helpers/shared-instance-errors.ts
 index f048fe5..4160160 100644
@@ -20803,7 +20879,7 @@ index a9928aa..3cb567f 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Update konnte nicht gesendet werden"
 diff --git a/apps/app-frontend/src/locales/en-US/index.json b/apps/app-frontend/src/locales/en-US/index.json
-index 27cc914..3364f63 100644
+index 27cc914..f4ad91c 100644
 --- a/apps/app-frontend/src/locales/en-US/index.json
 +++ b/apps/app-frontend/src/locales/en-US/index.json
 @@ -165,7 +165,7 @@
@@ -20953,7 +21029,7 @@ index 27cc914..3364f63 100644
    },
    "instance.shared-instance.owner-behind.title": {
      "message": "Couldn't push update"
-@@ -4685,12 +4685,27 @@
+@@ -4685,12 +4685,42 @@
    "minecraft-account.add-account": {
      "message": "Add account"
    },
@@ -20963,9 +21039,18 @@ index 27cc914..3364f63 100644
 +  "minecraft-account.add-profile": {
 +    "message": "Add profile"
 +  },
++  "minecraft-account.add-session-account": {
++    "message": "Add session account"
++  },
++  "minecraft-account.add-session-token": {
++    "message": "Use session token"
++  },
    "minecraft-account.label": {
      "message": "Minecraft account"
    },
++  "minecraft-account.minecraft-access-token": {
++    "message": "Minecraft access token"
++  },
 +  "minecraft-account.minecraft-name": {
 +    "message": "Minecraft name"
 +  },
@@ -20977,6 +21062,12 @@ index 27cc914..3364f63 100644
 +  },
 +  "minecraft-account.offline-label": {
 +    "message": "Offline"
++  },
++  "minecraft-account.session-description": {
++    "message": "Paste an existing Minecraft access token. Session tokens can expire; Microsoft sign-in refreshes automatically."
++  },
++  "minecraft-account.session-label": {
++    "message": "Session"
 +  },
    "minecraft-account.remove-account": {
      "message": "Remove account"
@@ -23110,18 +23201,19 @@ index 1b6162b..80fcd05 100644
  base64 = { workspace = true }
  chrono = { workspace = true }
 diff --git a/apps/app/build.rs b/apps/app/build.rs
-index dae9f52..98cb641 100644
+index dae9f52..747d8a0 100644
 --- a/apps/app/build.rs
 +++ b/apps/app/build.rs
-@@ -18,6 +18,7 @@ fn main() {
+@@ -18,6 +18,8 @@ fn main() {
                          "get_default_user",
                          "set_default_user",
                          "get_users",
 +                        "add_offline_user",
++                        "add_session_user",
                      ])
                      .default_permission(
                          DefaultPermissionRule::AllowAllCommands,
-@@ -286,6 +287,8 @@ fn main() {
+@@ -286,6 +288,8 @@ fn main() {
                          "instance_set_group_memberships",
                          "instance_check_installed",
                          "instance_update_project",
@@ -82044,18 +82136,19 @@ z>j!c@#=ZY=?*EB?{|V`9q>nP!e_gp!mD=137V(Nr-m-F|w`|1t%NGEi2i6R@NeqRL
 Q*#H0l07*qoM6N<$f?<p!0{{R3
 
 diff --git a/apps/app/src/api/auth.rs b/apps/app/src/api/auth.rs
-index b9a2cf5..944aae5 100644
+index b9a2cf5..bd3d96f 100644
 --- a/apps/app/src/api/auth.rs
 +++ b/apps/app/src/api/auth.rs
-@@ -16,6 +16,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
+@@ -16,6 +16,8 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
              get_default_user,
              set_default_user,
              get_users,
 +            add_offline_user,
++            add_session_user,
          ])
          .build()
  }
-@@ -179,3 +180,8 @@ pub async fn set_default_user(user: uuid::Uuid) -> Result<()> {
+@@ -179,3 +181,13 @@ pub async fn set_default_user(user: uuid::Uuid) -> Result<()> {
  pub async fn get_users() -> Result<Vec<Credentials>> {
      Ok(minecraft_auth::users().await?)
  }
@@ -82063,6 +82156,11 @@ index b9a2cf5..944aae5 100644
 +#[tauri::command]
 +pub async fn add_offline_user(name: String) -> Result<Credentials> {
 +    Ok(minecraft_auth::add_offline_user(name.trim()).await?)
++}
++
++#[tauri::command]
++pub async fn add_session_user(token: String) -> Result<Credentials> {
++    Ok(minecraft_auth::add_session_user(token.trim()).await?)
 +}
 diff --git a/apps/app/src/api/instance.rs b/apps/app/src/api/instance.rs
 index 18eeba0..6d3e313 100644
@@ -82293,6 +82391,122 @@ index 0000000..e660fd9
 +++ b/customization/.gitignore
 @@ -0,0 +1 @@
 +bin/
+diff --git a/customization/AI_HANDOFF.md b/customization/AI_HANDOFF.md
+new file mode 100644
+index 0000000..02cc9ad
+--- /dev/null
++++ b/customization/AI_HANDOFF.md
+@@ -0,0 +1,53 @@
++# Modrinth customization handoff
++
++Base tag **v0.23.4**, commit **48ee950bf40515646a3b68e74e36003fee7ed354**. The source branch is **codex/local-appearance**. Read customization/README.md for usage and build steps.
++
++## Files
++
++Under apps/app-frontend/src, App.vue initializes local assets/styles and removes the Home ad and consent startup flow. app/shell/sidebar/index.vue removes the news, fundraising and promotion components. pages/Index.vue hosts the media layer. features/settings/display/appearance-settings.vue mounts the editor and exposes Retro.
++
++The new files in features/settings/display are home-assets.ts (native import and restore), home-wallpaper.vue (display and playback), local-appearance.vue (editor), local-theme.ts (CSS and wallpaper preferences), theme-files.ts (local folder and reload), theme-presets.ts (five palettes), and token-controls.vue (visual editor). apps/app/capabilities/plugins.json and apps/app/tauri.conf.json configure scoped file operations and media loading. customization/build.ps1 builds the native executable. customization/.gitignore excludes generated binaries.
++
++## Verification and remaining coverage
++
++1. **Core launcher.** Reviewed the changes against the tag. Account, instance, content installation and Minecraft launch implementations are untouched. Existing accounts, downloads and a live Minecraft launch need an interactive test.
++2. **Theme scope.** Headless Chromium selected each preset and checked the generated brand token. Verified live preview via computed style. The source uses upstream surface variables. Contrast and selectors across every dialog have not been visually audited.
++3. **Media lifecycle.** Browser test switched the Home layer between an image and a video, checked the loop flag, and verified removal on unmount. The native asset protocol serves files from disk. Browser-managed GIF/WebP animation timing and video decoding on different GPUs remain device-specific.
++4. **Malformed input.** Chromium confirmed invalid CSS syntax preserved the previous live preview and saved CSS. CSS values unsupported by the browser use its normal cascade. Wallpaper JSON parsing falls back to defaults on failure.
++5. **Home layout.** Reviewed the independent news and promotion components, removed their mount points and ad reservation, and retained account, friends, recent items and Library. The two-column screenshot layout needs validation with a populated library.
++6. **File paths.** Generated filenames isolate media imports. Named CSS copies accept a restricted basename and use exclusive creation. The native picker grants access to the selected source. Native directory access and volume-specific permissions should be retested on another Windows machine.
++7. **Build.** Vite bundled the complete launcher. The repository frontend test invokes vue-tsc against an empty reference root. A separate check against tsconfig.app.json reports existing project errors including AddContentButton.vue and InstanceIndicator.vue. No diagnostic referenced the seven added source files.
++8. **Missing assets.** Restore checks file existence for each media role independently. A missing wallpaper falls back to the ordinary Home layout. User media are retained when deselected. A corrupt media stream may show the webview's decode failure until replaced.
++9. **Updates.** Build uses the default custom-protocol feature and omits the upstream updater. Personal assets and CSS files live outside the executable. Themes can be exported before clearing WebView storage.
++10. **Corrections during implementation.** The pinned pnpm wrapper on this machine failed inside package preparation. Used its actual Node entry point and built api-client explicitly. Generated the required localization coverage file. A Vue inline reset handler failed after formatting and was replaced with a named method. A concurrent Vite rebuild changed hashed assets while Rust was embedding them. The final build sequence completes Vite before Cargo starts.
++
++## Follow-up verification
++
++Quit the stock launcher before opening the fork, because the app has a single-instance guard. With an existing account, open Appearance, import actual media, save a CSS copy, edit it on disk, switch routes, relaunch and check persistence. Launch one existing instance and check downloads. The browser component smoke test used a simulated filesystem bridge and does not cover the Windows picker, authentication, or actual Minecraft launch.
++
++## Delivered Windows artifact
++
++Cargo finished the Windows x64 dev build. The executable is customization/bin/Modrinth Custom.exe, SHA-256 8BF69F8E579FFBBFAC1CF17D17474E54589BD3C044D8BC48EEED554B79FF2E7B. The Start menu shortcut named Modrinth Custom resolves to this file. The stock launcher was running during verification. Its process and profile were left intact.
++
++Home toolbar revision: Desktop and Start shortcuts now target customization/bin/Home/Modrinth Custom.exe, SHA-256 424CB9982C9CD1D37FDFC637994B3304F0EBDC63DE1A1B9F6BD2E21E78A48D21. Browser tests exercised all five Home palette choices, restored the saved palette, and dispatched the Appearance action. The native Windows executable was rebuilt after Vite completed.
++
++## Sidebar and wallpaper revision
++
++The My launcher toolbar was removed from Home. Appearance now owns the base palette and media controls. Home glass styling targets the actual card surfaces and avatar wrappers and leaves labels and Play buttons opaque. The Home backdrop is sized to the viewport independently of the library length. The right rail accepts a separate wallpaper.
++
++The imported MP4 copies had identical SHA-256 hashes. Chromium decoded the stored video at 2560 by 1600, and a repository WebM at 1390 by 1080. A mounted wallpaper test decoded PNG, JPG/JPEG, animated GIF, animated WebP, and AVIF samples at their source dimensions. These checks do not identify whether blur in an individual video frame was encoded in the original.
++
++Browser component tests covered adding a shortcut, context-menu rename, reorder, deletion, saved order, rejection of file URLs, and a simulated Chrome-unavailable fallback. The icon test downloaded and decoded a real GitHub favicon into the local thumbnail cache. Opening an external Chrome tab from the packaged running launcher was not exercised. The Windows build is in customization/bin/Sidebar alongside the earlier builds so the previous process can exit normally.
++
++## Appearance revision and verification
++
++1. The base palette previously specified green focus shadows and selection fills independently of the brand color. The launcher now derives both from the accent. Chromium rendered the compiled dark palette with a four-pixel lavender focus ring.
++2. A custom accent override changed the computed primary fill and the translucent selected fill in a compiled-CSS fixture. The title-bar emblem retains its identifying purple tint.
++3. Wallpaper rendering uses the original media URL and natural-size frames for paused animated images. Zero is the default blur. Pixel detail ultimately depends on the source and its displayed dimensions.
++4. Full-bleed uses a fixed viewport layer and one Home video player. Normal Home and sidebar modes retain their independent media. Inspect wallpaper edges on different monitor scales when testing future updates.
++5. Surface opacity mixes background colors with transparency. Labels and glyphs retain their own opacity. Home quick controls and Settings share persisted state.
++6. Sidebar visibility is stored locally. Hosting defaults to hidden. Ctrl+, provides a recovery path to Settings.
++7. Showcase, compact and single-column Library layouts share the virtual grid sizing logic. Showcase includes loader, version, usage metadata and hover actions. Discover uses accent borders and stat pills. Live game launch and install flows were not exercised for this appearance pass.
++8. Saved values are validated on load. Invalid JSON uses defaults. CSS parsing occurs before the editor replaces the active stylesheet.
++9. Windows reported display affinity zero for the running custom launcher. PrintWindow succeeded and returned 1,594 distinct sampled pixel colors. The notification names Chrome. OBS, Game Bar, Discord and the reporting recorder require separate live tests.
++10. Vite produced the Windows frontend bundle. A direct project-level Vue type check also reported errors in unrelated install dialogs, instance indicators and screenshot queries. A successful bundle does not clear those diagnostics.
+diff --git a/customization/README.md b/customization/README.md
+new file mode 100644
+index 0000000..3f74438
+--- /dev/null
++++ b/customization/README.md
+@@ -0,0 +1,51 @@
++# Personal Modrinth App build
++
++Based on upstream v0.23.4, commit 48ee950bf40515646a3b68e74e36003fee7ed354. The launcher source license and branding notice are in apps/app/COPYING.md.
++
++## Run on Windows
++
++Exit the official launcher, including its tray process, and open **bin/Rollback/Modrinth Custom.exe**. Both builds use the same launcher identifier and existing profiles. Switch back by exiting the custom build and using your usual Start menu shortcut. The custom build omits the upstream updater feature.
++
++## Customize
++
++Open **Settings > Appearance** to change the launcher palette, choose a wallpaper, or edit CSS. Choose a preset and select **Save CSS**. Edits in the textarea and color controls preview immediately. Closing the editor discards unsaved CSS. Wallpaper changes save immediately. The five presets are macOS Glass, Grim Solid, Midnight OLED, Soft Pastel, and Wallpaper Showcase.
++
++Use **Save copy** to create a named stylesheet or put a CSS file in the themes folder displayed in the editor. Select it under **Linked stylesheet**. File changes reload within about 1.5 seconds while the launcher is visible. The editor CSS takes precedence. Reset the editor CSS to see a linked theme on its own. Import and export transfer plain CSS. Use launcher selectors and tokens when adapting themes written for another app.
++
++Choose a wallpaper, logo, or banner from disk. Wallpapers support PNG, JPEG, GIF, WebP, AVIF, MP4 and WebM. Video codec support depends on WebView2. Fit, opacity, and blur apply to the Home wallpaper. Video wallpapers start muted. Use the small speaker and play/pause controls in the top-right corner. The selected soundtrack and manual pause state persist. Audio follows the video and pauses when the launcher loses focus. The Wallpaper library in Appearance shows files in assets/wallpapers, including earlier uploads. Select Home or Right sidebar, then click a preview to apply it. Open folder and Refresh support adding files directly. Logo and banner pickers accept images. Recent worlds and the Library retain their existing controls.
++
++Custom files live under the Tauri app configuration directory, normally **%APPDATA%/ModrinthApp** on Windows. Named CSS copies are in **themes/** and imported media are in **assets/wallpapers/**, **assets/logos/** and **assets/banners/**. Copies have unique filenames. Removing media in the UI clears the selection and keeps the file for reuse. Select the file again through the picker to restore it. Export your editor CSS and retain original media when moving devices. The active selection, editor draft saved with Save CSS, and wallpaper controls live in WebView local storage.
++
++## Glass cards and website shortcuts
++
++Enable **Glass Home cards** and adjust instance icon opacity to show more of the wallpaper. Choose a separate image or video under **Right sidebar wallpaper**. **Show full wallpaper at original clarity** sets fit to contain, opacity to 100%, and blur to zero. Cover crops and fill can stretch. Media imports copy the original file without recompression.
++
++Use **+** in **Website shortcuts** on the right sidebar to add an HTTPS address. Click a shortcut to open it in an external browser. Right-click to edit or delete, or drag to reorder. Settings also offers keyboard-accessible editing, visibility, size, labels, spacing, background, and JSON import/export. Chrome is the default on Windows, with system-browser fallback. For automatic icons the launcher requests the website hostname from DuckDuckGo's icon service and caches a thumbnail. Custom icons stay local.
++
++## Build and update
++
++Use Node 24.15 or later, the pnpm version pinned in the repository, Rust from rust-toolchain.toml, the Windows MSVC C++ build tools and Windows SDK, a JDK, and WebView2. Run **./customization/build.ps1** in PowerShell. Add **-Release** for an optimized build. Gradle resolves its Java 17 toolchain. The build copies the executable into customization/bin/Rollback and leaves the installed launcher alone. For an upstream update, apply the customization commit to a new source branch, resolve any conflicts against the new shell and settings components, then rebuild. Back up themes, media and exported CSS before clearing application data.
++
++## CSS hooks
++
++Use **[data-local-home]** for the Home content area, **[data-local-navigation]** for the left navigation, **.app-sidebar** for the right sidebar, and **[data-local-route]** for route-specific content. Inspect the route attribute for the current instance or content browser path. Shared color and surface variables are defined in packages/assets/styles/variables.scss. Most controls inherit the existing palette; individual components can define their own overrides.
++### Toolchain for this Windows workspace
++
++The build used a project-local Rust toolchain on D:. In a new PowerShell session on this machine, run the following from the source root before invoking the build script.
++
++~~~powershell
++$env:CARGO_HOME = 'D:/ModrinthCustomBuild/cargo'
++$env:CARGO_TARGET_DIR = 'D:/ModrinthCustomBuild/target'
++$env:Path = 'D:/ModrinthCustomBuild/rustup/toolchains/1.95.0-x86_64-pc-windows-msvc/bin;' + $env:Path
++./customization/build.ps1
++~~~
++
++## Appearance revision
++
++Settings → Appearance controls the launcher accent, surface opacity, Library layout, wallpaper fit and left navigation. The default dark accent is lavender. Presets and custom CSS can set `--color-brand` to another color. The search ring, selected controls and sidebar tint derive from that accent. Ctrl+, opens Settings when its sidebar icon is hidden.
++
++Choose Full-bleed to share the Home wallpaper across the window. Cover fills the region and may crop the image. Contain preserves the whole frame. Uploaded files keep their source dimensions. Existing blur settings still apply. Home → Quick appearance changes surface opacity and Library layout while viewing the result.
++
++The cumulative patch is in `customization/bin/Rollback/launcher-customizations.patch`. From a clean checkout of upstream revision `48ee950bf40515646a3b68e74e36003fee7ed354`, run `git apply --check <path-to-patch>`, then `git apply <path-to-patch>` and run the build script above.
++
++On Windows, the right sidebar includes Desktop apps. Use **+ Add** to pin or unpin shortcuts and executables from the personal or shared Desktop. Pins are local to this computer and stored in desktop-apps.json in the app configuration folder.
 diff --git a/customization/build.ps1 b/customization/build.ps1
 new file mode 100644
 index 0000000..ecb069c
@@ -82336,6 +82550,190 @@ index 0000000..ecb069c
 +        Write-Host "Built $out/GX Launcher.exe"
 +    } finally { Pop-Location }
 +} finally { Pop-Location }
+diff --git a/customization/release-patch/Apply-GX.cmd b/customization/release-patch/Apply-GX.cmd
+new file mode 100644
+index 0000000..e346009
+--- /dev/null
++++ b/customization/release-patch/Apply-GX.cmd
+@@ -0,0 +1,6 @@
++@echo off
++setlocal
++powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0Apply-GX.ps1" %*
++if errorlevel 1 exit /b %errorlevel%
++if "%~1"=="" powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0Install-GXShortcuts.ps1"
++exit /b %errorlevel%
+diff --git a/customization/release-patch/Apply-GX.ps1 b/customization/release-patch/Apply-GX.ps1
+new file mode 100644
+index 0000000..3c89448
+--- /dev/null
++++ b/customization/release-patch/Apply-GX.ps1
+@@ -0,0 +1,63 @@
++param([switch]$Launch, [switch]$CheckOnly, [switch]$ApplyOnly)
++$ErrorActionPreference = 'Stop'
++$root = Join-Path $env:LOCALAPPDATA 'GXLauncher'
++New-Item -ItemType Directory -Force $root | Out-Null
++$stateFile = Join-Path $root 'current-build.json'
++$patch = Join-Path $PSScriptRoot 'GX-Launcher.patch'
++$patchHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $patch).Hash
++$active = if (Test-Path $stateFile) { Get-Content -Raw $stateFile | ConvertFrom-Json }
++if ($Launch) {
++    if (!$active -or !(Test-Path -LiteralPath $active.exe -PathType Leaf)) { throw 'Run Apply-GX.cmd once to build the launcher.' }
++    Start-Process -FilePath $active.exe -WorkingDirectory (Split-Path $active.exe)
++}
++$mutex = New-Object Threading.Mutex($false,'Local\GXLauncherPatchUpdate')
++try { $locked = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $locked = $true }
++if (!$locked) { $mutex.Dispose(); return }
++function GitRun([string[]]$Arguments) {
++    & git -c core.longpaths=true @Arguments
++    if ($LASTEXITCODE) { throw "Git failed during $($Arguments[0]). See update.log." }
++}
++$log = Join-Path $root 'update.log'
++try {
++    $stamp = Join-Path $root 'last-release-check'
++    if ($Launch -and (Test-Path $stamp) -and (Get-Item $stamp).LastWriteTime -gt (Get-Date).AddDays(-1)) { return }
++    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
++    $release = Invoke-RestMethod 'https://api.github.com/repos/modrinth/code/releases/latest' -Headers @{'User-Agent'='GXLauncher-patch-updater'} -TimeoutSec 30
++    $tag = [string]$release.tag_name
++    if ($release.draft -or $release.prerelease -or $tag -notmatch '^v\d+\.\d+\.\d+$') { throw 'Expected a stable Modrinth app release.' }
++    if ($CheckOnly) { Write-Output "Latest official release: $tag"; return }
++    Set-Content -LiteralPath $stamp -Value $tag
++    if ($active -and (Test-Path -LiteralPath $active.exe -PathType Leaf) -and $active.tag -eq $tag -and $active.patchHash -eq $patchHash -and !$ApplyOnly) { return }
++    if ([version]$tag.Substring(1) -lt [version]'0.24.0') { throw 'This patch requires Modrinth v0.24.0 or newer.' }
++    if ($active -and [version]$tag.Substring(1) -lt [version]$active.tag.Substring(1)) { throw 'Skipping a release older than the installed launcher.' }
++    $src = Join-Path $root ("source-" + $tag + '-' + $patchHash.Substring(0,12))
++    if (!(Test-Path (Join-Path $src '.git'))) {
++        GitRun @('init',$src)
++    }
++    $revision = & git -C $src rev-parse --verify --quiet HEAD
++    if (!$revision) {
++        GitRun @('-C',$src,'fetch','--depth=1','https://github.com/modrinth/code.git',"refs/tags/$tag")
++        GitRun @('-C',$src,'checkout','--detach','FETCH_HEAD')
++    }
++    $changes = & git -C $src status --porcelain
++    if ($LASTEXITCODE) { throw 'Could not inspect checkout.' }
++    if (!$changes) {
++        GitRun @('-C',$src,'apply','--check','--binary',$patch)
++        GitRun @('-C',$src,'apply','--binary',$patch)
++    } else {
++        GitRun @('-C',$src,'apply','--reverse','--check','--binary',$patch)
++    }
++    if ($ApplyOnly) { Write-Output "Verified patched source at $src"; return }
++    if (!$env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR = Join-Path $root 'cargo-target' }
++    $env:CARGO_PROFILE_DEV_DEBUG = '0'
++    & (Join-Path $src 'customization/build.ps1') *> $log
++    $exe = Join-Path $src 'customization/bin/GX/GX Launcher.exe'
++    if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'The build produced no executable.' }
++    $pending = "$stateFile.new"
++    @{tag=$tag; exe=$exe; patchHash=$patchHash} | ConvertTo-Json | Set-Content -LiteralPath $pending
++    if (Test-Path $stateFile) { [IO.File]::Replace($pending,$stateFile,"$stateFile.previous") } else { [IO.File]::Move($pending,$stateFile) }
++    Write-Output "Updated to $tag. The next launch will use $exe."
++} catch {
++    Add-Content -LiteralPath $log -Value ("{0:u} {1}" -f (Get-Date), $_.Exception.Message)
++    throw
++} finally { $mutex.ReleaseMutex(); $mutex.Dispose() }
+diff --git a/customization/release-patch/Install-GXShortcuts.ps1 b/customization/release-patch/Install-GXShortcuts.ps1
+new file mode 100644
+index 0000000..4365bf4
+--- /dev/null
++++ b/customization/release-patch/Install-GXShortcuts.ps1
+@@ -0,0 +1,22 @@
++$ErrorActionPreference = 'Stop'
++$root = Join-Path $env:LOCALAPPDATA 'GXLauncher'
++$active = Get-Content -Raw -LiteralPath (Join-Path $root 'current-build.json') | ConvertFrom-Json
++if (!(Test-Path -LiteralPath $active.exe -PathType Leaf)) { throw 'Build the launcher with Apply-GX.cmd first.' }
++$kit = Join-Path $root 'updater'
++New-Item -ItemType Directory -Force $kit | Out-Null
++foreach ($file in 'Apply-GX.ps1','GX-Launcher.patch') {
++    Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination (Join-Path $kit $file) -Force
++}
++$shell = New-Object -ComObject WScript.Shell
++foreach ($folder in [Environment]::GetFolderPath('Desktop'),[Environment]::GetFolderPath('Programs')) {
++    foreach ($name in 'GX Launcher','GX Modrinth','Modrinth Custom') {
++        $path = Join-Path $folder "$name.lnk"
++        if ($name -ne 'GX Launcher' -and !(Test-Path -LiteralPath $path)) { continue }
++        $shortcut = $shell.CreateShortcut($path)
++        $shortcut.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
++        $shortcut.Arguments = '-NoProfile -WindowStyle Hidden -File "' + (Join-Path $kit 'Apply-GX.ps1') + '" -Launch'
++        $shortcut.WorkingDirectory = $kit
++        $shortcut.IconLocation = "$($active.exe),0"
++        $shortcut.Save()
++    }
++}
+diff --git a/customization/release-patch/README.txt b/customization/release-patch/README.txt
+new file mode 100644
+index 0000000..debcad2
+--- /dev/null
++++ b/customization/release-patch/README.txt
+@@ -0,0 +1,15 @@
++GX launcher source patch for Windows x64
++
++Run Apply-GX.cmd from the extracted folder. The first install requires Git,
++Node 24.15 or newer, pnpm, the pinned Rust toolchain, MSVC build tools, the
++Windows SDK, a JDK for Gradle and WebView2. Open GX Modrinth from Start.
++
++Opening the shortcut starts the installed custom launcher immediately and checks
++for stable modrinth/code releases at most once a day. A new release builds in a
++separate folder on your PC. A successful build takes effect on your next launch.
++Patch conflicts and build failures keep the previous executable selected.
++Update logs and the active build location are under %LOCALAPPDATA%\GXLauncher.
++
++Apply-GX.cmd -CheckOnly prints the latest official version. Apply-GX.cmd
++-ApplyOnly fetches and checks the patch without building or changing shortcuts.
++The patch has been verified against Modrinth v0.24.0.
+diff --git a/customization/tests/desktop-actions.cjs b/customization/tests/desktop-actions.cjs
+new file mode 100644
+index 0000000..4170760
+--- /dev/null
++++ b/customization/tests/desktop-actions.cjs
+@@ -0,0 +1,48 @@
++const assert = require('node:assert/strict')
++const { createRequire } = require('node:module')
++const fs = require('node:fs')
++const os = require('node:os')
++const path = require('node:path')
++const { spawnSync } = require('node:child_process')
++const { pathToFileURL } = require('node:url')
++const root = path.resolve(__dirname, '../..')
++const frontend = path.join(root, 'apps/app-frontend')
++const appRequire = createRequire(path.join(frontend, 'package.json'))
++const ts = appRequire('typescript')
++const sfc = appRequire('vue/compiler-sfc')
++const src = path.join(frontend, 'src/features/settings/display')
++const read = name => fs.readFileSync(path.join(src, name), 'utf8')
++const transpile = source => ts.transpile(source, {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2021})
++const component = transpile(sfc.compileScript(sfc.parse(read('desktop-apps.vue')).descriptor, {id:'qa',inlineTemplate:true}).content)
++const state = transpile(read('desktop-app-state.ts'))
++const vue = fs.readFileSync(appRequire.resolve('vue/dist/vue.global.prod.js'), 'utf8')
++const browser = [process.env.GX_TEST_BROWSER,
++  path.join(process.env.ProgramFiles || '', 'Google/Chrome/Application/chrome.exe'),
++  path.join(process.env['ProgramFiles(x86)'] || '', 'Microsoft/Edge/Application/msedge.exe')].find(p=>p && fs.existsSync(p))
++assert.ok(browser,'Set GX_TEST_BROWSER to a Chromium browser executable')
++const dir = fs.mkdtempSync(path.join(os.tmpdir(),'gx-actions-'))
++const script = `
++const pins=['desktop/One.lnk','desktop/Two.lnk']; let disk=JSON.stringify(pins), actions=[], launches=0;
++const menu={setup(_,ctx){ctx.expose({open:(event,options)=>{actions=options}});return ()=>null}};
++const io={exists:async f=>f==='desktop-apps.json',readTextFile:async()=>disk,writeTextFile:async(_,s)=>{disk=s},BaseDirectory:{AppConfig:1}};
++const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jmS8AAAAASUVORK5CYII=';
++let model;
++function deps(s){if(s==='vue')return Vue;if(s.includes('plugin-fs'))return io;if(s.includes('/core'))return {invoke:async()=>{launches++}};
++if(s==='@modrinth/ui')return {ContextMenu:menu};if(s.includes('desktop-app-state'))return model;
++return {thumbnail:async()=>png,state:Vue.ref({prefs:{labels:true,background:'Subtle'}})}}
++function mount(){model={};let view={};((require,exports)=>{${state}})(deps,model);((require,exports)=>{${component}})(deps,view);const app=Vue.createApp(view.default);app.mount('#app');return app}
++const wait=()=>new Promise(r=>setTimeout(r,20));const items=()=>[...document.querySelectorAll('.pinned button')];const check=(v,m)=>{if(!v)throw Error(m)};
++async function open(idx){items()[idx].dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));await wait()}
++async function use(id){const opt=actions.find(a=>a.id===id);check(opt&&!opt.disabled,id);await opt.action();await wait()}
++(async()=>{let app=mount();await wait();await open(0);check(actions.find(a=>a.id==='up').disabled,'first bound');await use('rename');
++const input=document.querySelector('.rename input');input.value='Renamed';input.dispatchEvent(new Event('input'));document.querySelector('.rename').dispatchEvent(new Event('submit',{cancelable:true}));await wait();
++await open(0);await use('icon');const picker=document.querySelector('input[type=file]');const dt=new DataTransfer();dt.items.add(new File(['icon'],'icon.png',{type:'image/png'}));picker.files=dt.files;picker.dispatchEvent(new Event('change'));await wait();
++await open(0);await use('down');check(items()[1].title==='Renamed','down');app.unmount();app=mount();await wait();check(items()[1].querySelector('img')&&items()[1].title==='Renamed','persist');await open(1);check(actions.find(a=>a.id==='down').disabled,'last bound');await use('up');await open(0);await use('unpin');check(items().length===1&&items()[0].title==='Two'&&launches===0,'unpin');document.querySelector('pre').textContent='PASS'})().catch(e=>document.querySelector('pre').textContent=String(e))
++`
++const file=path.join(dir,'test.html')
++try {
++  fs.writeFileSync(file,'<div id="app"></div><pre>pending</pre><script>'+vue.replace(/<\/script>/gi,'<\\/script>')+'</script><script>'+script+'</script>')
++  const r=spawnSync(browser,['--headless','--disable-gpu','--virtual-time-budget=4000','--user-data-dir='+path.join(dir,'profile'),'--dump-dom',pathToFileURL(file).href],{encoding:'utf8',maxBuffer:4e6,timeout:45000})
++  assert.equal(r.stdout?.match(/<pre>(.*?)<\/pre>/)?.[1],'PASS')
++  console.log('PASS: sidebar right-click, rename, icon, move both ways, restart persistence and unpin.')
++} finally {fs.rmSync(dir,{recursive:true,force:true,maxRetries:6,retryDelay:100})}
 diff --git a/packages/app-lib/src/api/instance.rs b/packages/app-lib/src/api/instance.rs
 index 3c373f1..8d7ee70 100644
 --- a/packages/app-lib/src/api/instance.rs
@@ -82375,16 +82773,22 @@ index f01ca02..20b71d2 100644
  pub async fn update_project(
      instance_id: &str,
 diff --git a/packages/app-lib/src/api/minecraft_auth.rs b/packages/app-lib/src/api/minecraft_auth.rs
-index d7d4696..325fe4a 100644
+index d7d4696..26ae680 100644
 --- a/packages/app-lib/src/api/minecraft_auth.rs
 +++ b/packages/app-lib/src/api/minecraft_auth.rs
-@@ -72,6 +72,11 @@ pub async fn set_default_user(user: uuid::Uuid) -> crate::Result<()> {
+@@ -72,6 +72,17 @@ pub async fn set_default_user(user: uuid::Uuid) -> crate::Result<()> {
      Ok(())
  }
  
 +pub async fn add_offline_user(name: &str) -> crate::Result<Credentials> {
 +    let state = State::get().await?;
 +    Credentials::create_offline(name, &state.pool).await
++}
++
++#[tracing::instrument(skip(token))]
++pub async fn add_session_user(token: &str) -> crate::Result<Credentials> {
++    let state = State::get().await?;
++    Credentials::create_session(token, &state.pool).await
 +}
 +
  /// Remove a user account from the database
@@ -82703,7 +83107,7 @@ index 0000000..1a83d79
 +    DELETE FROM store_retained_refs WHERE owner_kind='gx_mod_rollback' AND owner_id=OLD.file_id;
 +END;
 diff --git a/packages/app-lib/src/state/minecraft_auth.rs b/packages/app-lib/src/state/minecraft_auth.rs
-index b3d0efc..e78e0c5 100644
+index b3d0efc..dce3cd2 100644
 --- a/packages/app-lib/src/state/minecraft_auth.rs
 +++ b/packages/app-lib/src/state/minecraft_auth.rs
 @@ -15,7 +15,7 @@ use p256::ecdsa::{Signature, SigningKey, VerifyingKey};
@@ -82742,21 +83146,26 @@ index b3d0efc..e78e0c5 100644
              Self::DeserializeResponse {
                  step: MinecraftAuthStep::RefreshOAuthToken,
                  ..
-@@ -376,6 +382,8 @@ pub struct Credentials {
+@@ -376,6 +382,9 @@ pub struct Credentials {
      pub active: bool,
  }
  
 +const OFFLINE_REFRESH_TOKEN: &str = "GX:offline";
++const SESSION_REFRESH_TOKEN: &str = "GX:session";
 +
  /// An entry in the player profile cache, keyed by player UUID.
  pub(super) enum ProfileCacheEntry {
      /// A cached profile that is valid, even though it may be stale.
-@@ -457,13 +465,43 @@ fn needs_refresh(expires: DateTime<Utc>) -> bool {
+@@ -457,13 +466,82 @@ fn needs_refresh(expires: DateTime<Utc>) -> bool {
  }
  
  impl Credentials {
 +    pub fn is_offline(&self) -> bool {
 +        self.refresh_token == OFFLINE_REFRESH_TOKEN
++    }
++
++    pub fn is_session(&self) -> bool {
++        self.refresh_token == SESSION_REFRESH_TOKEN
 +    }
 +
 +    pub async fn create_offline(
@@ -82785,6 +83194,41 @@ index b3d0efc..e78e0c5 100644
 +        Ok(credentials)
 +    }
 +
++    pub async fn create_session(
++        token: &str,
++        exec: impl sqlx::Executor<'_, Database = sqlx::Sqlite> + Copy,
++    ) -> crate::Result<Self> {
++        let token = token.trim();
++        anyhow::ensure!(
++            (8..=4096).contains(&token.len())
++                && token.chars().all(|character| !character.is_control()),
++            "Minecraft access token must be between 8 and 4096 characters"
++        );
++
++        let profile = minecraft_profile(token).await?;
++        anyhow::ensure!(
++            !profile.id.is_nil() && !profile.name.is_empty(),
++            "Minecraft access token did not return a valid profile"
++        );
++
++        let users = Self::get_all(exec).await?;
++        if let Some((_, mut existing)) = users.remove(&profile.id) {
++            existing.active = true;
++            existing.upsert(exec).await?;
++            return Ok(existing);
++        }
++
++        let credentials = Self {
++            offline_profile: profile,
++            access_token: token.to_owned(),
++            refresh_token: SESSION_REFRESH_TOKEN.to_owned(),
++            expires: Utc::now(),
++            active: true,
++        };
++        credentials.upsert(exec).await?;
++        Ok(credentials)
++    }
++
      /// Refreshes the authentication tokens for this user if they are expired, or
      /// very close to expiration.
      async fn refresh(
@@ -82792,11 +83236,11 @@ index b3d0efc..e78e0c5 100644
          exec: impl sqlx::Executor<'_, Database = sqlx::Sqlite> + Copy,
      ) -> crate::Result<()> {
 -        if !needs_refresh(self.expires) {
-+        if self.is_offline() || !needs_refresh(self.expires) {
++        if self.is_offline() || self.is_session() || !needs_refresh(self.expires) {
              return Ok(());
          }
  
-@@ -590,6 +628,9 @@ impl Credentials {
+@@ -590,6 +668,9 @@ impl Credentials {
          &self,
          cache_intent: OnlineProfileCacheIntent,
      ) -> Option<Arc<MinecraftProfile>> {
@@ -82806,22 +83250,20 @@ index b3d0efc..e78e0c5 100644
          let max_age = cache_intent.max_age();
          let stale_profile = {
              let mut profile_cache = PROFILE_CACHE.lock().await;
-@@ -916,12 +957,13 @@ impl Serialize for Credentials {
-                 ),
-         };
+@@ -918,10 +999,10 @@ impl Serialize for Credentials {
  
--        let mut ser = serializer.serialize_struct("Credentials", 5)?;
-+        let mut ser = serializer.serialize_struct("Credentials", 6)?;
+         let mut ser = serializer.serialize_struct("Credentials", 5)?;
          ser.serialize_field("profile", &*profile)?;
-         ser.serialize_field("access_token", &self.access_token)?;
-         ser.serialize_field("refresh_token", &self.refresh_token)?;
+-        ser.serialize_field("access_token", &self.access_token)?;
+-        ser.serialize_field("refresh_token", &self.refresh_token)?;
          ser.serialize_field("expires", &self.expires)?;
          ser.serialize_field("active", &self.active)?;
 +        ser.serialize_field("offline", &self.is_offline())?;
++        ser.serialize_field("session", &self.is_session())?;
          ser.end()
      }
  }
-@@ -1057,7 +1099,7 @@ const MICROSOFT_CLIENT_ID: &str = "00000000402b5328";
+@@ -1057,7 +1138,7 @@ const MICROSOFT_CLIENT_ID: &str = "00000000402b5328";
  const AUTH_REPLY_URL: &str = "https://login.live.com/oauth20_desktop.srf";
  const REQUESTED_SCOPE: &str = "service::user.auth.xboxlive.com::MBI_SSL";
  pub const MINECRAFT_SERVICES_USER_AGENT: &str =
@@ -82830,7 +83272,7 @@ index b3d0efc..e78e0c5 100644
  
  pub struct RequestWithDate<T> {
      pub date: DateTime<Utc>,
-@@ -1378,6 +1420,15 @@ struct MinecraftToken {
+@@ -1378,6 +1459,15 @@ struct MinecraftToken {
  async fn minecraft_token(
      token: DeviceToken,
  ) -> Result<MinecraftToken, MinecraftAuthenticationError> {
@@ -82846,7 +83288,7 @@ index b3d0efc..e78e0c5 100644
      let uhs = token
          .display_claims
          .get("xui")
-@@ -1406,6 +1457,18 @@ async fn minecraft_token(
+@@ -1406,6 +1496,18 @@ async fn minecraft_token(
      })?;
  
      let status = res.status();
@@ -82865,7 +83307,7 @@ index b3d0efc..e78e0c5 100644
      let text = res.text().await.map_err(|source| {
          MinecraftAuthenticationError::Request {
              source,
-@@ -1870,3 +1933,31 @@ fn generate_oauth_challenge() -> String {
+@@ -1870,3 +1972,31 @@ fn generate_oauth_challenge() -> String {
      let bytes: Vec<u8> = (0..64).map(|_| rng.random::<u8>()).collect();
      bytes.iter().map(|byte| format!("{byte:02x}")).collect()
  }
