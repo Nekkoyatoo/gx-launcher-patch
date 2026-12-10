@@ -17877,10 +17877,10 @@ index 0000000..9a864e9
 +}
 diff --git a/apps/app-frontend/src/features/settings/display/local-appearance.vue b/apps/app-frontend/src/features/settings/display/local-appearance.vue
 new file mode 100644
-index 0000000..a821f0e
+index 0000000..6254bc0
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/local-appearance.vue
-@@ -0,0 +1,421 @@
+@@ -0,0 +1,429 @@
 +<script setup lang="ts">
 +import { DropdownSelect, Toggle } from '@modrinth/ui'
 +import VideoPlaybackInfo from './video-playback-info.vue'
@@ -17988,7 +17988,7 @@ index 0000000..a821f0e
 +		<h3>Local appearance</h3>
 +		<ShellControls />
 +		<div class="field">
-+			<span id="base-theme-label">Launcher theme</span
++			<span id="base-theme-label">Launcher theme</span>
 +			<DropdownSelect
 +				v-model="palette"
 +				name="base-palette"
@@ -18065,6 +18065,12 @@ index 0000000..a821f0e
 +			<label for="gx-musicParticles">Show floating music notes</label>
 +			<Toggle id="gx-musicParticles" v-model="wallpaperSettings.musicParticles" small />
 +		</div>
++		<div v-if="wallpaperSettings.musicParticles" class="field">
++			<span id="gx-note-style-label">Floating note style</span>
++			<DropdownSelect v-model="wallpaperSettings.noteStyle" name="note-style" aria-labelledby="gx-note-style-label"
++				:options="['Classic', 'Mixed', 'Music symbols', 'Sparkles']" />
++			<small>Click a note to pop it into sparks.</small>
++		</div>
 +		<div v-if="wallpaperSettings.musicParticles || wallpaperSettings.soundWave" class="field">
 +			<span id="effects-color-label">Effects color</span>
 +			<DropdownSelect v-model="wallpaperSettings.effectMode" name="effects-color" aria-labelledby="effects-color-label"
@@ -18091,6 +18097,8 @@ index 0000000..a821f0e
 +			</div>
 +		</details>
 +		<AppearanceRange v-if="wallpaperSettings.musicParticles" v-model="wallpaperSettings.particleCount" label="Particle count" :min="1" :max="60" unit="" />
++		<AppearanceRange v-if="wallpaperSettings.musicParticles" v-model="wallpaperSettings.particleSize" label="Note size" :min="8" :max="32" unit=" px" />
++		<AppearanceRange v-if="wallpaperSettings.musicParticles" v-model="wallpaperSettings.sparksPerClick" label="Sparks per click" :min="3" :max="16" unit="" />
 +		<div class="ranges">
 +			<AppearanceRange
 +				v-model="wallpaperSettings.opacity"
@@ -18304,10 +18312,10 @@ index 0000000..a821f0e
 +</style>
 diff --git a/apps/app-frontend/src/features/settings/display/local-theme.ts b/apps/app-frontend/src/features/settings/display/local-theme.ts
 new file mode 100644
-index 0000000..7deb446
+index 0000000..2fe63f6
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/local-theme.ts
-@@ -0,0 +1,99 @@
+@@ -0,0 +1,108 @@
 +import parse from 'postcss/lib/parse'
 +import { reactive, watch } from 'vue'
 +
@@ -18348,10 +18356,13 @@ index 0000000..7deb446
 +	glass: false,
 +	soundWave: true,
 +	musicParticles: true,
++	noteStyle: 'Mixed' as 'Classic' | 'Mixed' | 'Music symbols' | 'Sparkles',
 +	effectMode: 'Wallpaper' as 'Wallpaper' | 'Launcher accent' | 'Solid' | 'Gradient',
 +	effectStart: '#b58aff',
 +	effectEnd: '#57caff',
 +	particleCount: 18,
++	particleSize: 16,
++	sparksPerClick: 8,
 +	glowColor: '#bb9cff',
 +	glowIntensity: 45,
 +	glowBlur: 7,
@@ -18386,11 +18397,17 @@ index 0000000..7deb446
 +		if (typeof saved[key] === 'string' && /^#[0-9a-f]{6}$/i.test(saved[key])) wallpaperSettings[key] = saved[key]
 +	}
 +	if (typeof saved.musicParticles === 'boolean') wallpaperSettings.musicParticles = saved.musicParticles
++	if (['Classic', 'Mixed', 'Music symbols', 'Sparkles'].includes(saved.noteStyle))
++		wallpaperSettings.noteStyle = saved.noteStyle
 +	for (const [key, max] of [['glowIntensity', 100], ['glowBlur', 24], ['effectOpacity', 100], ['effectOutline', 5]] as const) {
 +		if (Number.isFinite(saved[key])) wallpaperSettings[key] = Math.min(max, Math.max(0, saved[key]))
 +	}
 +	if (Number.isFinite(saved.particleCount))
 +		wallpaperSettings.particleCount = Math.min(60, Math.max(1, Math.round(saved.particleCount)))
++	if (Number.isFinite(saved.particleSize))
++		wallpaperSettings.particleSize = Math.min(32, Math.max(8, Math.round(saved.particleSize)))
++	if (Number.isFinite(saved.sparksPerClick))
++		wallpaperSettings.sparksPerClick = Math.min(16, Math.max(3, Math.round(saved.sparksPerClick)))
 +	wallpaperSettings.pausedHome = saved.pausedHome === true
 +	wallpaperSettings.pausedSidebar = saved.pausedSidebar === true
 +	if (['none', 'home', 'sidebar'].includes(saved.audioTarget))
@@ -18409,16 +18426,35 @@ index 0000000..7deb446
 +)
 diff --git a/apps/app-frontend/src/features/settings/display/music-effects.vue b/apps/app-frontend/src/features/settings/display/music-effects.vue
 new file mode 100644
-index 0000000..9434e48
+index 0000000..47f2f2a
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/music-effects.vue
-@@ -0,0 +1,182 @@
+@@ -0,0 +1,375 @@
 +<script setup lang="ts">
 +import { onMounted, onBeforeUnmount, ref } from 'vue'
 +
 +import { signal } from './wallpaper-audio'
 +import { sampled } from './wallpaper-accent'
 +import { wallpaperSettings } from './local-theme'
++
++type FloatingNote = {
++	x: number
++	phase: number
++	period: number
++	startedAt: number
++	sizeScale: number
++	hiddenUntil: number
++}
++
++type Spark = {
++	x: number
++	y: number
++	vx: number
++	vy: number
++	age: number
++	lifetime: number
++	size: number
++}
 +
 +const canvas = ref<HTMLCanvasElement>()
 +let cleanup: (() => void) | undefined
@@ -18428,13 +18464,21 @@ index 0000000..9434e48
 +	const ctx = element?.getContext('2d')
 +	if (!element || !ctx) return
 +
-+	const notes = Array.from({ length: 60 }, () => ({
++	const notes: FloatingNote[] = Array.from({ length: 60 }, () => ({
 +		x: Math.random(),
 +		phase: Math.random(),
 +		period: 4 + Math.random() * 5,
-+		size: 11 + Math.random() * 10,
-+		glyph: Math.random() > 0.5 ? '\u266A' : '\u266B',
++		startedAt: 0,
++		sizeScale: 0.72 + Math.random() * 0.56,
++		hiddenUntil: 0,
 +	}))
++	const sparks: Spark[] = []
++	const glyphSets: Record<typeof wallpaperSettings.noteStyle, string[]> = {
++		Classic: ['\u266A', '\u266B'],
++		Mixed: ['\u266A', '\u266B', '\u2669', '\u266C'],
++		'Music symbols': ['\u2669', '\u266A', '\u266B', '\u266C', '\u266D', '\u266E', '\u266F'],
++		Sparkles: ['\u2605', '\u2606', '\u2726', '\u2727'],
++	}
 +	const motion = matchMedia('(prefers-reduced-motion: reduce)')
 +	let width = 0
 +	let height = 0
@@ -18451,6 +18495,100 @@ index 0000000..9434e48
 +	let motionEnergy = 0
 +	let motionBass = 0
 +	let motionBeat = 0
++	let accentColor = ''
++	const clamp = (value: number, min: number, max: number) =>
++		Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min
++	const fraction = (value: number) => value - Math.floor(value)
++	const noteSize = (note: FloatingNote) =>
++		clamp(wallpaperSettings.particleSize, 8, 32) * note.sizeScale
++	const noteGlyph = (index: number) => {
++		const glyphs = glyphSets[wallpaperSettings.noteStyle] ?? glyphSets.Mixed
++		return glyphs[index % glyphs.length]
++	}
++	function notePosition(note: FloatingNote) {
++		const progress = fraction(note.phase + (time - note.startedAt) / note.period)
++		const size = noteSize(note)
++		return {
++			progress,
++			x: width * note.x + 13 * Math.sin(progress * 5 + note.phase * 8),
++			y: height + size - progress * (height + size),
++		}
++	}
++	function effectColor(progress: number) {
++		const { effectMode, effectStart } = wallpaperSettings
++		if (effectMode === 'Gradient')
++			return (
++				palette[clamp(Math.round(progress * (palette.length - 1)), 0, palette.length - 1)] ??
++				effectStart
++			)
++		if (effectMode === 'Solid') return effectStart
++		return accentColor
++	}
++	function popNote(index: number, x: number, y: number) {
++		const count = clamp(Math.round(wallpaperSettings.sparksPerClick), 3, 16)
++		for (let i = 0; i < count; i++) {
++			const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.55
++			const speed = 28 + Math.random() * 62
++			sparks.push({
++				x,
++				y,
++				vx: Math.cos(angle) * speed,
++				vy: Math.sin(angle) * speed - 14,
++				age: 0,
++				lifetime: 0.34 + Math.random() * 0.28,
++				size: 1 + Math.random() * 1.7,
++			})
++		}
++		if (sparks.length > 240) sparks.splice(0, sparks.length - 240)
++		notes[index].hiddenUntil = time + 0.12
++	}
++	function clickNote(event: PointerEvent) {
++		if (
++			!wallpaperSettings.musicParticles ||
++			document.hidden ||
++			motion.matches ||
++			!event.isPrimary ||
++			event.button !== 0
++		)
++			return
++		if (
++			event.target instanceof Element &&
++			event.target.closest(
++				'button, a, input, select, textarea, [role="button"], [contenteditable="true"]',
++			)
++		)
++			return
++		const rect = element!.getBoundingClientRect()
++		const x = event.clientX - rect.left
++		const y = event.clientY - rect.top
++		if (x < 0 || x > width || y < 0 || y > height) return
++
++		let hit = -1
++		let nearest = Number.POSITIVE_INFINITY
++		let hitX = x
++		let hitY = y
++		const visibleNotes = clamp(Math.round(wallpaperSettings.particleCount), 1, notes.length)
++		for (let i = 0; i < visibleNotes; i++) {
++			const note = notes[i]
++			if (time < note.hiddenUntil) continue
++			const position = notePosition(note)
++			const size = noteSize(note)
++			ctx!.font = `${size * (1 + 0.13 * motionBeat)}px system-ui`
++			const glyphSize = ctx!.measureText(noteGlyph(i))
++			const distance = Math.hypot(position.x - x, position.y - y)
++			const radius = Math.hypot(glyphSize.width / 2, size * 0.45) + 4
++			if (distance <= radius && distance < nearest) {
++				hit = i
++				nearest = distance
++				hitX = position.x
++				hitY = position.y
++			}
++		}
++		if (hit >= 0) {
++			popNote(hit, hitX, hitY)
++			event.preventDefault()
++		}
++	}
 +
 +	function render(now: number) {
 +		if (!ctx || !element) return
@@ -18461,6 +18599,7 @@ index 0000000..9434e48
 +		}
 +		lastDraw = now
 +		const dt = previous ? Math.min(0.05, (now - previous) / 1000) : 0
++		const opacity = clamp(wallpaperSettings.effectOpacity, 0, 100) / 100
 +		const blend = 1 - Math.exp(-dt * 12)
 +		motionEnergy += blend * (signal.energy - motionEnergy)
 +		motionBass += blend * (signal.bass - motionBass)
@@ -18469,12 +18608,20 @@ index 0000000..9434e48
 +		previous = now
 +		ctx.clearRect(0, 0, width, height)
 +		const { effectMode, effectStart, effectEnd } = wallpaperSettings
++		accentColor =
++			effectMode === 'Solid' || effectMode === 'Gradient' ? '' : getComputedStyle(element).color
++		if (!wallpaperSettings.musicParticles) sparks.length = 0
 +		const keyColors = effectStart + effectEnd
 +		if (effectMode === 'Gradient' && paletteKey !== keyColors) {
-+			const channels = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
-+			const start = channels(effectStart), end = channels(effectEnd)
-+			palette = Array.from({ length: 256 }, (_, i) => 'rgb(' +
-+				start.map((c, k) => Math.round(c + (end[k] - c) * i / 255)).join(',') + ')')
++			const channels = (hex: string) =>
++				[1, 3, 5].map((i) => clamp(Number.parseInt(hex.slice(i, i + 2), 16) || 0, 0, 255))
++			const start = channels(effectStart),
++				end = channels(effectEnd)
++			palette = Array.from(
++				{ length: 256 },
++				(_, i) =>
++					'rgb(' + start.map((c, k) => Math.round(c + ((end[k] - c) * i) / 255)).join(',') + ')',
++			)
 +			paletteKey = keyColors
 +		}
 +		if (effectMode === 'Gradient') {
@@ -18486,10 +18633,10 @@ index 0000000..9434e48
 +				gradientKey = key
 +			}
 +			ctx.fillStyle = gradient
-+		} else ctx.fillStyle = effectMode === 'Solid' ? effectStart : getComputedStyle(element).color
++		} else ctx.fillStyle = effectMode === 'Solid' ? effectStart : accentColor
 +		if (wallpaperSettings.soundWave) {
 +			ctx.save()
-+			ctx.globalAlpha = wallpaperSettings.effectOpacity / 100
++			ctx.globalAlpha = opacity
 +			ctx.lineJoin = 'round'
 +			ctx.beginPath()
 +			const spacing = Math.max(5, width / 170)
@@ -18505,36 +18652,79 @@ index 0000000..9434e48
 +				ctx.lineWidth = wallpaperSettings.effectOutline
 +				ctx.stroke()
 +			}
-+			ctx.shadowColor = wallpaperSettings.glowColor + Math.round(wallpaperSettings.glowIntensity * 2.55).toString(16).padStart(2, '0')
-+			ctx.shadowBlur = wallpaperSettings.glowBlur * window.devicePixelRatio
++			const glowAlpha = Math.round(clamp(wallpaperSettings.glowIntensity, 0, 100) * 2.55)
++			ctx.shadowColor = wallpaperSettings.glowColor + glowAlpha.toString(16).padStart(2, '0')
++			ctx.shadowBlur =
++				clamp(wallpaperSettings.glowBlur, 0, 24) * (element.width / Math.max(width, 1))
 +			ctx.fill()
 +			ctx.restore()
 +		}
 +		if (wallpaperSettings.musicParticles) {
-+			for (let i = 0; i < wallpaperSettings.particleCount; i++) {
++			const visibleNotes = clamp(Math.round(wallpaperSettings.particleCount), 1, notes.length)
++			for (let i = 0; i < visibleNotes; i++) {
 +				const note = notes[i]
-+				const progress = (note.phase + time / note.period) % 1
-+				const x = width * note.x + 13 * Math.sin(progress * 5 + note.phase * 8)
-+				const y = height + note.size - progress * (height + note.size)
++				if (time < note.hiddenUntil) continue
++				if (note.hiddenUntil > 0) {
++					note.phase = 0
++					note.startedAt = time
++					note.hiddenUntil = 0
++				}
++				const { progress, x, y } = notePosition(note)
++				const size = noteSize(note)
++				const glyph = noteGlyph(i)
 +				const glow = Math.max(0, 1 - Math.hypot(x - pointerX, y - pointerY) / 52)
 +				ctx.save()
-+				ctx.globalAlpha = Math.min(1, Math.sin(Math.PI * progress) * 3) * wallpaperSettings.effectOpacity / 100
-+				ctx.font = (note.size * (1 + 0.13 * motionBeat)) + 'px system-ui'
-+				if (effectMode === 'Gradient') ctx.fillStyle = palette[Math.round(progress * 255)]
++				ctx.globalAlpha = Math.min(1, Math.sin(Math.PI * progress) * 3) * opacity
++				ctx.font = size * (1 + 0.13 * motionBeat) + 'px system-ui'
++				ctx.fillStyle = effectColor(progress)
 +				if (wallpaperSettings.effectOutline > 0) {
 +					ctx.lineJoin = 'round'
-+					ctx.lineWidth = wallpaperSettings.effectOutline + 1
++					ctx.lineWidth = clamp(wallpaperSettings.effectOutline, 0, 5) + 1
 +					ctx.strokeStyle = '#15151c'
-+					ctx.strokeText(note.glyph, x, y)
-+					ctx.lineWidth = Math.min(1, wallpaperSettings.effectOutline)
++					ctx.strokeText(glyph, x, y)
++					ctx.lineWidth = Math.min(1, clamp(wallpaperSettings.effectOutline, 0, 5))
 +					ctx.strokeStyle = '#ebebf0'
-+					ctx.strokeText(note.glyph, x, y)
++					ctx.strokeText(glyph, x, y)
 +				}
-+				ctx.shadowColor = wallpaperSettings.glowColor + Math.round(wallpaperSettings.glowIntensity * 2.55).toString(16).padStart(2, '0')
-+				ctx.shadowBlur = wallpaperSettings.glowBlur * (1 + glow * 0.4 + motionEnergy * 0.35) * window.devicePixelRatio
-+				ctx.fillText(note.glyph, x, y)
++				ctx.shadowColor =
++					wallpaperSettings.glowColor +
++					Math.round(clamp(wallpaperSettings.glowIntensity, 0, 100) * 2.55)
++						.toString(16)
++						.padStart(2, '0')
++				ctx.shadowBlur =
++					clamp(wallpaperSettings.glowBlur, 0, 24) *
++					(1 + glow * 0.4 + motionEnergy * 0.35) *
++					(element.width / Math.max(width, 1))
++				ctx.fillText(glyph, x, y)
 +				ctx.restore()
 +			}
++		}
++		if (wallpaperSettings.musicParticles && sparks.length > 0) {
++			ctx.save()
++			ctx.lineCap = 'round'
++			for (let i = sparks.length - 1; i >= 0; i--) {
++				const spark = sparks[i]
++				spark.age += dt
++				if (spark.age >= spark.lifetime) {
++					sparks.splice(i, 1)
++					continue
++				}
++				const progress = clamp(spark.age / spark.lifetime, 0, 1)
++				const x = spark.x + spark.vx * spark.age
++				const y = spark.y + spark.vy * spark.age + 38 * spark.age * spark.age
++				const tail = Math.max(2, spark.size * 3 * (1 - progress))
++				ctx.globalAlpha = opacity * (1 - progress)
++				ctx.strokeStyle = effectColor(progress)
++				ctx.lineWidth = spark.size * (1 - progress * 0.65)
++				ctx.shadowColor = ctx.strokeStyle
++				ctx.shadowBlur =
++					clamp(wallpaperSettings.glowBlur, 0, 24) * (element.width / Math.max(width, 1))
++				ctx.beginPath()
++				ctx.moveTo(x - (spark.vx * tail) / 80, y - (spark.vy * tail) / 80)
++				ctx.lineTo(x, y)
++				ctx.stroke()
++			}
++			ctx.restore()
 +		}
 +		ctx.globalAlpha = 1
 +		frame = requestAnimationFrame(render)
@@ -18544,27 +18734,39 @@ index 0000000..9434e48
 +		cancelAnimationFrame(frame)
 +		previous = 0
 +		ctx?.clearRect(0, 0, width, height)
-+		if (!document.hidden && !motion.matches) frame = requestAnimationFrame(render)
++		if (!document.hidden && !motion.matches && width > 0 && height > 0)
++			frame = requestAnimationFrame(render)
 +	}
 +	const observer = new ResizeObserver(() => {
 +		const rect = element.getBoundingClientRect()
 +		width = rect.width
 +		height = rect.height
-+		const scale = Math.min(2, window.devicePixelRatio || 1)
-+		element.width = Math.round(width * scale)
-+		element.height = Math.round(height * scale)
-+		ctx.setTransform(scale, 0, 0, scale, 0, 0)
++		const ratio = window.devicePixelRatio
++		const scale = Number.isFinite(ratio) && ratio > 0 ? Math.min(2, Math.max(1, ratio)) : 1
++		element.width = width > 0 && height > 0 ? Math.max(1, Math.round(width * scale)) : 0
++		element.height = width > 0 && height > 0 ? Math.max(1, Math.round(height * scale)) : 0
++		ctx.setTransform(
++			width > 0 ? element.width / width : 1,
++			0,
++			0,
++			height > 0 ? element.height / height : 1,
++			0,
++			0,
++		)
 +		sync()
 +	})
 +	function move(event: PointerEvent) {
-+		pointerX = event.clientX - element!.getBoundingClientRect().left
-+		pointerY = event.clientY - (window.innerHeight - height)
++		const rect = element!.getBoundingClientRect()
++		pointerX = event.clientX - rect.left
++		pointerY = event.clientY - rect.top
++		if (pointerX < 0 || pointerX > width || pointerY < 0 || pointerY > height) leave()
 +	}
 +	function leave() {
 +		pointerX = pointerY = -1000
 +	}
 +	observer.observe(element)
 +	window.addEventListener('pointermove', move, { passive: true })
++	window.addEventListener('pointerdown', clickNote, true)
 +	document.documentElement.addEventListener('pointerleave', leave)
 +	document.addEventListener('visibilitychange', sync)
 +	motion.addEventListener('change', sync)
@@ -18572,6 +18774,7 @@ index 0000000..9434e48
 +		cancelAnimationFrame(frame)
 +		observer.disconnect()
 +		window.removeEventListener('pointermove', move)
++		window.removeEventListener('pointerdown', clickNote, true)
 +		document.documentElement.removeEventListener('pointerleave', leave)
 +		document.removeEventListener('visibilitychange', sync)
 +		motion.removeEventListener('change', sync)
@@ -18581,7 +18784,14 @@ index 0000000..9434e48
 +</script>
 +
 +<template>
-+	<canvas :style="{ color: wallpaperSettings.effectMode === 'Wallpaper' && sampled ? sampled : undefined }" ref="canvas" class="music-effects" aria-hidden="true" />
++	<canvas
++		:style="{
++			color: wallpaperSettings.effectMode === 'Wallpaper' && sampled ? sampled : undefined,
++		}"
++		ref="canvas"
++		class="music-effects"
++		aria-hidden="true"
++	/>
 +</template>
 +
 +<style scoped>
