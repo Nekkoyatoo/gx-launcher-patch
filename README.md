@@ -51,8 +51,11 @@ Offline profiles are intended for singleplayer and servers configured to accept 
 
 - Show an animated wave along the bottom edge of the launcher.
 - Let music notes rise, fade, and glisten when hovered.
+- Choose classic notes, mixed notes, music symbols, or sparkles.
+- Click a note to pop it into a short burst of sparks.
 - Enable the wave and particles independently.
 - Adjust the particle count from **1 to 60**.
+- Set the note size and the number of sparks per click.
 - Customize effect colors, glow, opacity, and outlines.
 - Run decorative effects at 30 FPS to reduce rendering overhead.
 
