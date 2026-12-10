@@ -4,9 +4,9 @@
 
 <img src="assets/cat-mascot.png" width="96" alt="GX Launcher cat mascot" />
 
-**Make the Modrinth App feel like your own.**
+**An unofficial source patch and local build tool for Modrinth App v0.24.1.**
 
-Live wallpapers | Custom themes | Music effects | Flexible layouts
+Offline profiles | Live wallpapers | Custom themes | Music effects
 
 ![Windows x64](https://img.shields.io/badge/platform-Windows_x64-0078D4)
 ![Tested base](https://img.shields.io/badge/tested_base-Modrinth_v0.24.1-8B5CF6)
@@ -14,9 +14,15 @@ Live wallpapers | Custom themes | Music effects | Flexible layouts
 
 [Download source](https://github.com/Nekkoyatoo/gx-launcher-patch/archive/refs/heads/main.zip) | [Report an issue](https://github.com/Nekkoyatoo/gx-launcher-patch/issues) | [Contribute](CONTRIBUTING.md)
 
-An unofficial source customization patch for the Modrinth App, maintained by **Nekkoyatoo**.
+Independently maintained by **Nekkoyatoo**. Not affiliated with or endorsed by Modrinth or Rinth, Inc.
 
 </div>
+
+## What this downloads
+
+This repository contains a source patch and build scripts. It does not include a prebuilt Modrinth launcher or Minecraft game files. Download this repository and run **Apply-GX.cmd** on a Windows PC with the requirements below. The script fetches the Modrinth App source, applies the patch, and builds GX Launcher locally. Installing the official Modrinth App first is not required, and this patch does not modify an existing app executable.
+
+Offline profiles are intended for singleplayer and servers configured to accept offline accounts. They do not provide Minecraft ownership or access to servers that require Microsoft authentication.
 
 ## Features
 
@@ -157,6 +163,6 @@ Based on the Modrinth App and its shared libraries. AI coding tools assisted wit
 GX Launcher uses a transparent cat mascot supplied by the maintainer, its own wordmark,
 loading screen, app title, and API identification. The cat cutout was refined with AI image editing.
 
-This project is independently maintained and has no official affiliation with Modrinth or Rinth, Inc. Modrinth branding carries separate restrictions. Review upstream copying guidelines before distributing a built application.
+Modrinth branding carries separate restrictions. Review upstream copying guidelines before distributing a built application. Describing this project as a patch or tool does not change those requirements.
 
 [License](LICENSE) | [Attribution and notices](NOTICE.md) | [Upstream source](https://github.com/modrinth/code/tree/v0.24.1) | [Upstream copying guidelines](https://github.com/modrinth/code/blob/v0.24.1/COPYING.md)
