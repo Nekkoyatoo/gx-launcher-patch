@@ -6,7 +6,7 @@
 
 **An unofficial source patch and local build tool for Modrinth App v0.24.1.**
 
-Offline profiles | Live wallpapers | Custom themes | Music effects
+Offline and session accounts | Live wallpapers | Custom themes | Music effects
 
 ![Windows x64](https://img.shields.io/badge/platform-Windows_x64-0078D4)
 ![Tested base](https://img.shields.io/badge/tested_base-Modrinth_v0.24.1-8B5CF6)
@@ -72,7 +72,8 @@ Offline profiles are intended for singleplayer and servers configured to accept 
 
 ### Minecraft accounts
 
-- Add and switch between Microsoft accounts and local offline profiles in the account picker.
+- Add and switch between Microsoft accounts, session-token accounts, and local offline profiles in the account picker.
+- Add a session-token account with a Minecraft access token you already have. Session tokens can expire and must be replaced manually; Microsoft sign-in refreshes automatically. The Session option does not import browser cookies.
 - Use offline profiles for singleplayer and servers that allow offline accounts.
 - See clear guidance when Minecraft temporarily rate limits sign-in attempts.
 
@@ -149,7 +150,7 @@ Playback depends on the video codec support available through WebView2. Try anot
 
 ## Verification
 
-The v0.24.1 port passed a Windows source build, an offline profile persistence test, and an authentication rate-limit classification test. The patch was checked against the v0.24.1 source tree. No database migrations changed between v0.24.0 and v0.24.1.
+The v0.24.1 port passed a Windows source build, an offline profile persistence test, and an authentication rate-limit classification test. Session account changes pass Rust checking and the frontend type check. The cumulative patch applies cleanly to the v0.24.1 source tree. No database migrations changed between v0.24.0 and v0.24.1.
 
 ## Contributing
 
