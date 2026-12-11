@@ -1,8 +1,8 @@
 <div align="center">
 
-# GX Launcher Patch
+# Nekkorinth Patch
 
-<img src="assets/cat-mascot.png" width="96" alt="GX Launcher cat mascot" />
+<img src="assets/cat-mascot.png" width="96" alt="Nekkorinth cat mascot" />
 
 **An unofficial source patch and local build tool for Modrinth App v0.24.1.**
 
@@ -20,7 +20,7 @@ Independently maintained by **Nekkoyatoo**. Not affiliated with or endorsed by M
 
 ## What this downloads
 
-This repository contains a source patch and build scripts. It does not include a prebuilt Modrinth launcher or Minecraft game files. Download this repository and run **Apply-GX.cmd** on a Windows PC with the requirements below. The script fetches the Modrinth App source, applies the patch, and builds GX Launcher locally. Installing the official Modrinth App first is not required, and this patch does not modify an existing app executable.
+This repository contains a source patch and build scripts. It does not include a prebuilt Modrinth launcher or Minecraft game files. Download this repository and run **Install-Nekkorinth.cmd** on a Windows PC with the requirements below. The script fetches the Modrinth App source, applies the patch, and builds Nekkorinth locally. Installing the official Modrinth App first is not required, and this patch does not modify an existing app executable.
 
 Offline profiles are intended for singleplayer and servers configured to accept offline accounts. They do not provide Minecraft ownership or access to servers that require Microsoft authentication.
 
@@ -28,6 +28,7 @@ Offline profiles are intended for singleplayer and servers configured to accept 
 
 ### Themes and appearance
 
+- Start with a custom Nekkorinth splash screen and animated loading bar. Directory moves show measured progress.
 - Choose a theme preset or customize your launcher with CSS.
 - Set your own accent color or match the accent to your wallpaper.
 - Use glass-style cards and adjust surface and instance icon opacity.
@@ -79,6 +80,7 @@ Offline profiles are intended for singleplayer and servers configured to accept 
 
 ### Local source updates
 
+- Launch directly from the desktop or Start menu shortcut without a console window. Upstream release checks run hidden in the background.
 - Check stable upstream releases when opening the launcher, at most once per day.
 - Apply the customization patch and build the new version locally.
 - Select a successful build for the next launch.
@@ -106,9 +108,9 @@ This package builds the custom launcher from source on your Windows PC. The firs
 
 1. Download the repository using **Code > Download ZIP** or the download link above.
 2. Extract the entire archive to a folder.
-3. Run **Apply-GX.cmd** and allow the build to finish.
+3. Run **Install-Nekkorinth.cmd** and allow the build to finish.
 4. Close any running Modrinth launcher before switching builds.
-5. Open **GX Launcher** from the desktop or Start menu.
+5. Open **Nekkorinth** from the desktop or Start menu.
 
 The custom launcher uses the same local Modrinth profiles. Keep a backup of your launcher data before switching between versions.
 
@@ -116,17 +118,17 @@ Open **Settings > Appearance** to explore the theme, wallpaper, and visual effec
 
 ## Updating
 
-Open GX Launcher through its shortcut to launch your current build and check for a stable upstream release. A successful new build becomes active the next time you open the launcher.
+Open Nekkorinth through its shortcut to launch the current build directly and check for a stable upstream release in the background. A successful new build becomes active the next time you open the launcher.
 
-The patch is verified against **Modrinth v0.24.1**. Future upstream changes may require maintenance before the patch can apply or build successfully. The installed patch itself is updated by downloading a newer copy of this repository and running Apply-GX.cmd again.
+The patch is verified against **Modrinth v0.24.1**. Future upstream changes may require maintenance before the patch can apply or build successfully. To update the custom patch itself, download a newer copy of this repository and run Install-Nekkorinth.cmd again.
 
 | Command | Purpose |
 | --- | --- |
-| `Apply-GX.cmd` | Fetch, patch, build, and install shortcuts |
+| `Install-Nekkorinth.cmd` | Fetch, patch, build, and install shortcuts |
 | `Apply-GX.cmd -CheckOnly` | Print the latest stable upstream version |
 | `Apply-GX.cmd -ApplyOnly` | Fetch and check patched source without building |
 
-Update files are stored in `%LOCALAPPDATA%\GXLauncher`.
+Update files stay in the existing `%LOCALAPPDATA%\GXLauncher` compatibility folder so previous builds remain available.
 
 | File | Purpose |
 | --- | --- |
@@ -164,7 +166,7 @@ Distributed under **GPL-3.0-only**. Original modifications and accompanying scri
 
 Based on the Modrinth App and its shared libraries. AI coding tools assisted with implementation, debugging, and documentation.
 
-GX Launcher uses a transparent cat mascot supplied by the maintainer, its own wordmark,
+Nekkorinth uses a transparent cat mascot supplied by the maintainer, its own wordmark,
 loading screen, app title, and API identification. The cat cutout was refined with AI image editing.
 
 Modrinth branding carries separate restrictions. Review upstream copying guidelines before distributing a built application. Describing this project as a patch or tool does not change those requirements.

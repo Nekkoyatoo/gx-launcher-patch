@@ -8,7 +8,7 @@ and shared UI source are licensed under GPL version 3 only according to their
 COPYING.md files. LICENSE contains the complete GPL v3 text.
 
 This repository distributes a patch and local build scripts, not a prebuilt
-Modrinth App or Minecraft game files. GX Launcher is independently maintained
+Modrinth App or Minecraft game files. Nekkorinth is independently maintained
 and is not affiliated with or endorsed by Modrinth or Rinth, Inc.
 
 The installer obtains upstream source, dependencies, and package-specific notices

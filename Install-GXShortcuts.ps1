@@ -4,19 +4,24 @@ $active = Get-Content -Raw -LiteralPath (Join-Path $root 'current-build.json') |
 if (!(Test-Path -LiteralPath $active.exe -PathType Leaf)) { throw 'Build the launcher with Apply-GX.cmd first.' }
 $kit = Join-Path $root 'updater'
 New-Item -ItemType Directory -Force $kit | Out-Null
-foreach ($file in 'Apply-GX.ps1','GX-Launcher.patch') {
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination (Join-Path $kit $file) -Force
+foreach ($file in 'Apply-GX.ps1','GX-Launcher.patch','Install-GXShortcuts.ps1') {
+    $source = Join-Path $PSScriptRoot $file
+    $destination = Join-Path $kit $file
+    if ([IO.Path]::GetFullPath($source) -ne [IO.Path]::GetFullPath($destination)) {
+        Copy-Item -LiteralPath $source -Destination $destination -Force
+    }
 }
 $shell = New-Object -ComObject WScript.Shell
 foreach ($folder in [Environment]::GetFolderPath('Desktop'),[Environment]::GetFolderPath('Programs')) {
-    foreach ($name in 'GX Launcher','GX Modrinth','Modrinth Custom') {
-        $path = Join-Path $folder "$name.lnk"
-        if ($name -ne 'GX Launcher' -and !(Test-Path -LiteralPath $path)) { continue }
-        $shortcut = $shell.CreateShortcut($path)
-        $shortcut.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-        $shortcut.Arguments = '-NoProfile -WindowStyle Hidden -File "' + (Join-Path $kit 'Apply-GX.ps1') + '" -Launch'
-        $shortcut.WorkingDirectory = $kit
-        $shortcut.IconLocation = "$($active.exe),0"
-        $shortcut.Save()
+    $path = Join-Path $folder 'Nekkorinth.lnk'
+    $shortcut = $shell.CreateShortcut($path)
+    $shortcut.TargetPath = $active.exe
+    $shortcut.Arguments = ''
+    $shortcut.WorkingDirectory = Split-Path $active.exe
+    $shortcut.IconLocation = "$($active.exe),0"
+    $shortcut.Save()
+    foreach ($oldName in 'GX Launcher','GX Modrinth','Modrinth Custom') {
+        $oldPath = Join-Path $folder "$oldName.lnk"
+        if (Test-Path -LiteralPath $oldPath) { Remove-Item -LiteralPath $oldPath }
     }
 }

@@ -1,10 +1,15 @@
-param([switch]$Launch, [switch]$CheckOnly, [switch]$ApplyOnly)
+param([switch]$Launch, [switch]$Background, [switch]$CheckOnly, [switch]$ApplyOnly)
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $env:LOCALAPPDATA 'GXLauncher'
 New-Item -ItemType Directory -Force $root | Out-Null
 $stateFile = Join-Path $root 'current-build.json'
 $patch = Join-Path $PSScriptRoot 'GX-Launcher.patch'
-$patchHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $patch).Hash
+$sha256 = [Security.Cryptography.SHA256]::Create()
+try {
+    $patchHash = [BitConverter]::ToString($sha256.ComputeHash([IO.File]::ReadAllBytes($patch))).Replace('-', '')
+} finally {
+    $sha256.Dispose()
+}
 $active = if (Test-Path $stateFile) { Get-Content -Raw $stateFile | ConvertFrom-Json }
 if ($Launch) {
     if (!$active -or !(Test-Path -LiteralPath $active.exe -PathType Leaf)) { throw 'Run Apply-GX.cmd once to build the launcher.' }
@@ -20,7 +25,7 @@ function GitRun([string[]]$Arguments) {
 $log = Join-Path $root 'update.log'
 try {
     $stamp = Join-Path $root 'last-release-check'
-    if ($Launch -and (Test-Path $stamp) -and (Get-Item $stamp).LastWriteTime -gt (Get-Date).AddDays(-1)) { return }
+    if (($Launch -or $Background) -and (Test-Path $stamp) -and (Get-Item $stamp).LastWriteTime -gt (Get-Date).AddDays(-1)) { return }
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     $release = Invoke-RestMethod 'https://api.github.com/repos/modrinth/code/releases/latest' -Headers @{'User-Agent'='GXLauncher-patch-updater'} -TimeoutSec 30
     $tag = [string]$release.tag_name
@@ -51,11 +56,15 @@ try {
     if (!$env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR = Join-Path $root 'cargo-target' }
     $env:CARGO_PROFILE_DEV_DEBUG = '0'
     & (Join-Path $src 'customization/build.ps1') *> $log
-    $exe = Join-Path $src 'customization/bin/GX/GX Launcher.exe'
+    $exe = Join-Path $src 'customization/bin/GX/Nekkorinth.exe'
     if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'The build produced no executable.' }
     $pending = "$stateFile.new"
     @{tag=$tag; exe=$exe; patchHash=$patchHash} | ConvertTo-Json | Set-Content -LiteralPath $pending
     if (Test-Path $stateFile) { [IO.File]::Replace($pending,$stateFile,"$stateFile.previous") } else { [IO.File]::Move($pending,$stateFile) }
+    $shortcutInstaller = Join-Path $PSScriptRoot 'Install-GXShortcuts.ps1'
+    if (Test-Path -LiteralPath $shortcutInstaller -PathType Leaf) {
+        & $shortcutInstaller
+    }
     Write-Output "Updated to $tag. The next launch will use $exe."
 } catch {
     Add-Content -LiteralPath $log -Value ("{0:u} {1}" -f (Get-Date), $_.Exception.Message)
