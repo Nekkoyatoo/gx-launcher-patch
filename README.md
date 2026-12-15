@@ -125,7 +125,7 @@ Open **Settings > Appearance** to explore the theme, wallpaper, and visual effec
 2. Extract the ZIP and install the `.deb` with Zorin's software installer. Alternatively, make the AppImage executable and run it.
 3. Open Nekkorinth from the application menu. Your existing official Modrinth installation is separate.
 
-To build locally, install Git, Node.js 24.15, pnpm 12.11.2, Rust 1.95, Java 17, and the [Tauri Linux prerequisites](https://v2.tauri.app/start/prerequisites/). Run `bash Build-Nekkorinth-Zorin.sh` from this repository. The packages are written to `dist/zorin`.
+To build locally, install Git, Node.js 24.15, pnpm 12.11.2, Rust 1.95, Java 17, `libseccomp-dev`, and the [Tauri Linux prerequisites](https://v2.tauri.app/start/prerequisites/). Run `bash Build-Nekkorinth-Zorin.sh` from this repository. The packages are written to `dist/zorin`.
 
 ## Updating
 
