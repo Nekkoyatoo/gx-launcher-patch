@@ -82354,7 +82354,7 @@ index 18eeba0..6d3e313 100644
  pub async fn instance_update_project(
      instance_id: &str,
 diff --git a/apps/app/src/api/shortcuts/linux.rs b/apps/app/src/api/shortcuts/linux.rs
-index 4c3ffc8..d83a75b 100644
+index 4c3ffc8..166e683 100644
 --- a/apps/app/src/api/shortcuts/linux.rs
 +++ b/apps/app/src/api/shortcuts/linux.rs
 @@ -17,7 +17,7 @@ pub(super) async fn create_shortcut(
@@ -82362,7 +82362,7 @@ index 4c3ffc8..d83a75b 100644
  			Name={}\n\
  			Exec={} {}\n\
 -			Icon=ModrinthApp\n\
-+			Icon=io.github.nekkoyatoo.nekkorinth\n\
++			Icon=Nekkorinth\n\
  			Terminal=false\n\
  			Categories=Game;\n",
              escape_desktop_entry_value(&format!("Launch {profile_name}")),
@@ -82616,6 +82616,15 @@ index 4ab54b5..00129ac 100644
  			}
  		}
  	}
+diff --git a/apps/app/tauri.linux.conf.json b/apps/app/tauri.linux.conf.json
+index 5b2e9ec..1b39f90 100644
+--- a/apps/app/tauri.linux.conf.json
++++ b/apps/app/tauri.linux.conf.json
+@@ -1,3 +1,3 @@
+ {
+-	"mainBinaryName": "ModrinthApp"
++	"mainBinaryName": "Nekkorinth"
+ }
 diff --git a/customization/.gitignore b/customization/.gitignore
 new file mode 100644
 index 0000000..e660fd9
