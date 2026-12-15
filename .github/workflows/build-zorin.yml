@@ -1,0 +1,45 @@
+name: Build Nekkorinth for Zorin OS
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - codex/zorin-v0.24.2
+    paths:
+      - GX-Launcher.patch
+      - Build-Nekkorinth-Zorin.sh
+      - .github/workflows/build-zorin.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev patchelf
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.15.0
+      - name: Enable pnpm
+        run: corepack enable
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.95.0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build .deb and AppImage
+        run: bash Build-Nekkorinth-Zorin.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nekkorinth-Zorin-x86_64
+          path: dist/zorin/*
+          if-no-files-found: error

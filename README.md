@@ -4,12 +4,13 @@
 
 <img src="assets/cat-mascot.png" width="96" alt="Nekkorinth cat mascot" />
 
-**An unofficial source patch and local build tool for Modrinth App v0.24.1.**
+**An unofficial source patch and build tool for Modrinth App v0.24.2.**
 
 Offline and session accounts | Live wallpapers | Custom themes | Music effects
 
 ![Windows x64](https://img.shields.io/badge/platform-Windows_x64-0078D4)
-![Tested base](https://img.shields.io/badge/tested_base-Modrinth_v0.24.1-8B5CF6)
+![Zorin OS](https://img.shields.io/badge/platform-Zorin_OS_18.2_x86__64-7F4DD2)
+![Tested base](https://img.shields.io/badge/tested_base-Modrinth_v0.24.2-8B5CF6)
 ![License](https://img.shields.io/badge/license-GPL--3.0--only-blue)
 
 [Download source](https://github.com/Nekkoyatoo/gx-launcher-patch/archive/refs/heads/main.zip) | [Report an issue](https://github.com/Nekkoyatoo/gx-launcher-patch/issues) | [Contribute](CONTRIBUTING.md)
@@ -20,7 +21,7 @@ Independently maintained by **Nekkoyatoo**. Not affiliated with or endorsed by M
 
 ## What this downloads
 
-This repository contains a source patch and build scripts. It does not include a prebuilt Modrinth launcher or Minecraft game files. Download this repository and run **Install-Nekkorinth.cmd** on a Windows PC with the requirements below. The script fetches the Modrinth App source, applies the patch, and builds Nekkorinth locally. Installing the official Modrinth App first is not required, and this patch does not modify an existing app executable.
+This repository contains a source patch and build scripts. It does not include Minecraft game files. On Windows, run **Install-Nekkorinth.cmd**. On Zorin OS, use the Linux build artifact from [Actions](https://github.com/Nekkoyatoo/gx-launcher-patch/actions/workflows/build-zorin.yml) or build it from source with **Build-Nekkorinth-Zorin.sh**. Both scripts fetch the Modrinth App source, apply the patch, and build Nekkorinth. Installing the official Modrinth App first is not required, and this patch does not modify an existing app executable.
 
 Offline profiles are intended for singleplayer and servers configured to accept offline accounts. They do not provide Minecraft ownership or access to servers that require Microsoft authentication.
 
@@ -86,15 +87,17 @@ Offline profiles are intended for singleplayer and servers configured to accept 
 - Select a successful build for the next launch.
 - Keep the current executable selected when patching or building fails.
 
+The background source updater and desktop shortcut installer currently apply to Windows. Zorin packages are updated by installing a newer Linux build.
+
 ## Getting started
 
-This package builds the custom launcher from source on your Windows PC. The first build downloads dependencies and can take several minutes or longer, depending on your system and connection.
+The Windows installer builds the launcher locally. The Zorin build runs on Ubuntu 24.04, the base of Zorin OS 18.2, and produces an x86_64 `.deb` and AppImage.
 
 ### Requirements
 
 | Component | Requirement |
 | --- | --- |
-| Operating system | Windows x64 |
+| Operating system | Windows x64 for the installer; Zorin OS 18.2 x86_64 for Linux packages |
 | Git | Git for Windows |
 | Node.js | 24.15 or newer |
 | Package manager | pnpm 12.11.2 |
@@ -112,15 +115,23 @@ This package builds the custom launcher from source on your Windows PC. The firs
 4. Close any running Modrinth launcher before switching builds.
 5. Open **Nekkorinth** from the desktop or Start menu.
 
-The custom launcher uses the same local Modrinth profiles. Keep a backup of your launcher data before switching between versions.
+The Windows custom launcher uses the same local Modrinth profiles. Keep a backup of your launcher data before switching between versions. The Linux build uses its own app ID, `io.github.nekkoyatoo.nekkorinth`, so its launcher data is stored separately from the official app.
 
 Open **Settings > Appearance** to explore the theme, wallpaper, and visual effect controls.
+
+### Zorin OS installation
+
+1. Open the latest successful [Zorin build run](https://github.com/Nekkoyatoo/gx-launcher-patch/actions/workflows/build-zorin.yml) and download the **Nekkorinth-Zorin-x86_64** artifact.
+2. Extract the ZIP and install the `.deb` with Zorin's software installer. Alternatively, make the AppImage executable and run it.
+3. Open Nekkorinth from the application menu. Your existing official Modrinth installation is separate.
+
+To build locally, install Git, Node.js 24.15, pnpm 12.11.2, Rust 1.95, Java 17, and the [Tauri Linux prerequisites](https://v2.tauri.app/start/prerequisites/). Run `bash Build-Nekkorinth-Zorin.sh` from this repository. The packages are written to `dist/zorin`.
 
 ## Updating
 
 Open Nekkorinth through its shortcut to launch the current build directly and check for a stable upstream release in the background. A successful new build becomes active the next time you open the launcher.
 
-The patch is verified against **Modrinth v0.24.1**. Future upstream changes may require maintenance before the patch can apply or build successfully. To update the custom patch itself, download a newer copy of this repository and run Install-Nekkorinth.cmd again.
+The patch is verified against **Modrinth v0.24.2**. Future upstream changes may require maintenance before the patch can apply or build successfully. To update the custom patch itself, download a newer copy of this repository and run Install-Nekkorinth.cmd again on Windows, or install the latest Linux package on Zorin.
 
 | Command | Purpose |
 | --- | --- |
@@ -148,15 +159,15 @@ Check the requirements above. Build errors are recorded in update.log. A Develop
 Check that the selected custom build supports the upstream version that last opened your profiles. Include the migration number in your issue report.
 
 **A wallpaper video does not play**  
-Playback depends on the video codec support available through WebView2. Try another supported video file and include its format when reporting the issue.
+Playback depends on WebView2 on Windows and WebKitGTK/GStreamer on Linux. Try another supported video file and include its format when reporting the issue.
 
 ## Verification
 
-The v0.24.1 port passed a Windows source build, an offline profile persistence test, and an authentication rate-limit classification test. Session account changes pass Rust checking and the frontend type check. The cumulative patch applies cleanly to the v0.24.1 source tree. No database migrations changed between v0.24.0 and v0.24.1.
+The v0.24.2 patch applies cleanly to a fresh upstream source tree, and the frontend type check passes. The Linux package build runs on Ubuntu 24.04 in GitHub Actions. The earlier v0.24.1 port passed a Windows source build, an offline profile persistence test, and an authentication rate-limit classification test.
 
 ## Contributing
 
-Bug reports and focused pull requests are welcome. Include your Windows version, upstream version, reproduction steps, and a relevant log excerpt. Remove credentials and account information from logs before posting.
+Bug reports and focused pull requests are welcome. Include your OS version, upstream version, reproduction steps, and a relevant log excerpt. Remove credentials and account information from logs before posting.
 
 [Read the contribution guide](CONTRIBUTING.md) | [Open an issue](https://github.com/Nekkoyatoo/gx-launcher-patch/issues)
 
@@ -171,4 +182,4 @@ loading screen, app title, and API identification. The cat cutout was refined wi
 
 Modrinth branding carries separate restrictions. Review upstream copying guidelines before distributing a built application. Describing this project as a patch or tool does not change those requirements.
 
-[License](LICENSE) | [Attribution and notices](NOTICE.md) | [Upstream source](https://github.com/modrinth/code/tree/v0.24.1) | [Upstream copying guidelines](https://github.com/modrinth/code/blob/v0.24.1/COPYING.md)
+[License](LICENSE) | [Attribution and notices](NOTICE.md) | [Upstream source](https://github.com/modrinth/code/tree/v0.24.2) | [Upstream copying guidelines](https://github.com/modrinth/code/blob/v0.24.2/COPYING.md)

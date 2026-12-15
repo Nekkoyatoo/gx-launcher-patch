@@ -27,7 +27,7 @@ index 50867a4..3befab2 100644
  		<link rel="stylesheet" href="/src/assets/stylesheets/global.scss" />
  	</head>
 diff --git a/apps/app-frontend/src/App.vue b/apps/app-frontend/src/App.vue
-index d8da362..f9deda7 100644
+index 4b4a045..077e429 100644
 --- a/apps/app-frontend/src/App.vue
 +++ b/apps/app-frontend/src/App.vue
 @@ -1,7 +1,6 @@
@@ -38,7 +38,7 @@ index d8da362..f9deda7 100644
  	ArrowLeftRightIcon,
  	CompassIcon,
  	ImageIcon,
-@@ -91,6 +90,15 @@ import SharedInstanceInviteHandler from '@/components/ui/shared-instances/shared
+@@ -92,6 +91,15 @@ import SharedInstanceInviteHandler from '@/components/ui/shared-instances/shared
  import SplashScreen from '@/components/ui/SplashScreen.vue'
  import SurveyPopup from '@/components/ui/SurveyPopup.vue'
  import { useCheckDisableMouseover } from '@/composables/macCssFix.js'
@@ -54,7 +54,7 @@ index d8da362..f9deda7 100644
  import { useAppEvent } from '@/composables/use-app-event'
  import { useAppSettings } from '@/composables/use-app-settings.ts'
  import { useError } from '@/composables/use-error.js'
-@@ -113,14 +121,7 @@ import AppSettingsModal from '@/features/settings/app-settings-modal/index.vue'
+@@ -114,14 +122,7 @@ import AppSettingsModal from '@/features/settings/app-settings-modal/index.vue'
  import { provideSettingsActions } from '@/features/settings/settings-actions'
  import NewUpdateModal from '@/features/updates/new-update-modal/index.vue'
  import { getAccountAppearance, rememberAccountAppearance } from '@/helpers/account-appearance.ts'
@@ -70,7 +70,7 @@ index d8da362..f9deda7 100644
  import { check_reachable } from '@/helpers/auth.js'
  import { get_user, get_user_many, get_version } from '@/helpers/cache.js'
  import { gameSettingsQueryOptions } from '@/helpers/game-options'
-@@ -156,7 +157,6 @@ import {
+@@ -157,7 +158,6 @@ import {
  	syncedServersQueryOptions,
  } from '@/helpers/synced-options'
  import { syncedPackQueryOptions } from '@/helpers/synced-packs'
@@ -78,7 +78,7 @@ index d8da362..f9deda7 100644
  import { get_user_preferences } from '@/helpers/user-preferences.ts'
  import { parse_modrinth_user_link } from '@/helpers/users'
  import {
-@@ -295,11 +295,20 @@ useAppEvent(
+@@ -297,11 +297,20 @@ useAppEvent(
  	appEvents,
  )
  
@@ -101,7 +101,7 @@ index d8da362..f9deda7 100644
  
  const tauriApiClient = createAppClient()
  provideModrinthClient(tauriApiClient)
-@@ -317,12 +326,6 @@ const serverPlay = {
+@@ -319,12 +328,6 @@ const serverPlay = {
  	},
  }
  provideServerPlay(serverPlay)
@@ -114,7 +114,7 @@ index d8da362..f9deda7 100644
  useQuery({
  	queryKey: computed(() => instanceKeys.sharedEligibility(credentials.value?.user?.id)),
  	queryFn: can_current_user_use_shared_instances,
-@@ -333,20 +336,10 @@ useQuery({
+@@ -335,20 +338,10 @@ useQuery({
  	refetchOnWindowFocus: false,
  	refetchOnReconnect: false,
  })
@@ -137,7 +137,7 @@ index d8da362..f9deda7 100644
  	floatingActionBarOffsets: {
  		left: ref(APP_LEFT_NAV_WIDTH),
  		right: computed(() => (sidebarVisible.value ? `${APP_SIDEBAR_WIDTH}px` : '0px')),
-@@ -516,11 +509,6 @@ onMounted(async () => {
+@@ -518,11 +511,6 @@ onMounted(async () => {
  	}
  
  	await useCheckDisableMouseover()
@@ -149,7 +149,7 @@ index d8da362..f9deda7 100644
  
  	document.querySelector('body').addEventListener('click', handleClick)
  	document.querySelector('body').addEventListener('auxclick', handleAuxClick)
-@@ -571,27 +559,6 @@ const messages = defineMessages({
+@@ -573,27 +561,6 @@ const messages = defineMessages({
  		defaultMessage:
  			'Minecraft authentication servers may be down right now. Check your internet connection and try again later.',
  	},
@@ -177,7 +177,7 @@ index d8da362..f9deda7 100644
  	home: {
  		id: 'app.nav.home',
  		defaultMessage: 'Home',
-@@ -644,61 +611,8 @@ const messages = defineMessages({
+@@ -646,61 +613,8 @@ const messages = defineMessages({
  		id: 'app.restarting',
  		defaultMessage: 'Restarting...',
  	},
@@ -239,7 +239,7 @@ index d8da362..f9deda7 100644
  async function setupApp() {
  	tags.initialize()
  	await traceStartupStep('Initialize onboarding checklist', () => onboardingChecklist.initialize())
-@@ -975,6 +889,7 @@ const newUpdateModal = ref()
+@@ -979,6 +893,7 @@ const newUpdateModal = ref()
  
  const settingsActions = provideSettingsActions({
  	openSettings: () => appSettingsModal.value?.show(),
@@ -247,7 +247,7 @@ index d8da362..f9deda7 100644
  	openProfile: () => appSettingsModal.value?.showProfile(),
  	openFeatureFlags: () => appSettingsModal.value?.showFeatureFlags(),
  	openSyncedOptions: () => appSettingsModal.value?.showSyncedOptions(),
-@@ -1310,16 +1225,6 @@ const modrinthAccountMenuOptions = computed(() => [
+@@ -1314,16 +1229,6 @@ const modrinthAccountMenuOptions = computed(() => [
  		icon: UserIcon,
  		action: () => router.push(`/user/${encodeURIComponent(credentials.value.user.username)}`),
  	},
@@ -264,7 +264,7 @@ index d8da362..f9deda7 100644
  	{
  		id: 'add-friend',
  		label: formatMessage(messages.addFriend),
-@@ -1378,24 +1283,6 @@ async function fetchIntercomToken() {
+@@ -1382,24 +1287,6 @@ async function fetchIntercomToken() {
  	return await response.json()
  }
  
@@ -289,7 +289,7 @@ index d8da362..f9deda7 100644
  onMounted(() => {
  	invoke('show_window')
  
-@@ -1597,16 +1484,16 @@ const updatePopupMessages = defineMessages({
+@@ -1601,16 +1488,16 @@ const updatePopupMessages = defineMessages({
  	},
  	meteredBody: {
  		id: 'app.update-popup.body.metered',
@@ -309,7 +309,7 @@ index d8da362..f9deda7 100644
  	},
  	reload: {
  		id: 'app.update-popup.reload',
-@@ -1974,6 +1861,8 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+@@ -1978,6 +1865,8 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
  	<TooltipDirective />
  	<SplashScreen v-if="!stateFailed" ref="splashScreen" data-tauri-drag-region />
  	<div id="teleports"></div>
@@ -318,7 +318,7 @@ index d8da362..f9deda7 100644
  	<AccountSwitchOverlay :show="isSwitchingAccount" />
  	<div
  		v-if="stateInitialized"
-@@ -2029,9 +1918,11 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+@@ -2033,9 +1922,11 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
  		<InstanceActionModals ref="instanceActionModals" />
  		<SharedInstanceModals ref="sharedInstanceModals" />
  		<div
@@ -330,7 +330,7 @@ index d8da362..f9deda7 100644
  				v-tooltip.right="formatMessage(messages.home)"
  				to="/"
  				:is-primary="(route) => route.path === '/'"
-@@ -2043,6 +1934,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+@@ -2047,6 +1938,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
  				<PlayIcon class="ml-0.5" />
  			</NavButton>
  			<NavButton
@@ -338,7 +338,7 @@ index d8da362..f9deda7 100644
  				v-tooltip.right="formatMessage(commonMessages.discoverContentLabel)"
  				to="/browse/modpack"
  				:is-primary="() => route.path.startsWith('/browse') && !route.query.i && !route.query.sid"
-@@ -2053,20 +1945,21 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+@@ -2057,20 +1949,21 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
  				<CompassIcon />
  			</NavButton>
  			<NavButton
@@ -362,7 +362,7 @@ index d8da362..f9deda7 100644
  				v-tooltip.right="formatMessage(messages.modrinthHosting)"
  				to="/hosting/manage"
  				:is-primary="(r) => r.path === '/hosting/manage' || r.path === '/hosting/manage/'"
-@@ -2081,7 +1974,8 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+@@ -2085,7 +1978,8 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
  			<suspense>
  				<QuickInstanceSwitcher>
  					<NavButton
@@ -372,7 +372,7 @@ index d8da362..f9deda7 100644
  						:to="() => installationModal?.show()"
  						:disabled="offline"
  					>
-@@ -2090,12 +1984,13 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+@@ -2094,12 +1988,13 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
  				</QuickInstanceSwitcher>
  			</suspense>
  			<NavButton
@@ -387,7 +387,7 @@ index d8da362..f9deda7 100644
  				v-if="credentials === undefined"
  				v-tooltip.right="profileButtonTooltip"
  				type="quiet"
-@@ -2158,7 +2053,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+@@ -2162,7 +2057,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
  			</TeleportOverflowMenu>
  			<NavButton v-else v-tooltip.right="profileButtonTooltip" :to="() => requestSignIn()">
  				<LogInIcon class="text-brand" />
@@ -396,7 +396,7 @@ index d8da362..f9deda7 100644
  		</div>
  		<AppTitleBar
  			:can-navigate-back="canNavigateBack"
-@@ -2176,7 +2071,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+@@ -2180,7 +2075,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
  			'disable-advanced-rendering': !appTheme.advancedRendering,
  		}"
  	>
@@ -405,7 +405,7 @@ index d8da362..f9deda7 100644
  			<SurveyPopup />
  			<div
  				class="loading-indicator-container h-8 fixed z-50 pointer-events-none"
-@@ -2232,8 +2127,6 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+@@ -2236,8 +2131,6 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
  		<AppSidebar
  			ref="sidebar"
  			:credentials="credentials"
@@ -15543,7 +15543,7 @@ zHdFnt;zp0gwAcbtFIet{H%S0AjY(7L@TvuZ7zl0X;ed2aGe~{*%)<WU;*YykJ5C(;
 L`k~@z(7*l%b171K
 
 diff --git a/apps/app-frontend/src/components/ui/ErrorModal.vue b/apps/app-frontend/src/components/ui/ErrorModal.vue
-index b63c3f0..04d98fc 100644
+index c0d65d2..a2c88d8 100644
 --- a/apps/app-frontend/src/components/ui/ErrorModal.vue
 +++ b/apps/app-frontend/src/components/ui/ErrorModal.vue
 @@ -56,7 +56,7 @@ const errorCollapsed = ref(false)
@@ -15640,7 +15640,7 @@ index b63c3f0..04d98fc 100644
  					<div class="cta-button">
  						<button class="btn btn-primary" :disabled="loadingRepair" @click="repairInstance">
 diff --git a/apps/app-frontend/src/components/ui/HostingUpdateRequired.vue b/apps/app-frontend/src/components/ui/HostingUpdateRequired.vue
-index 5f94713..c8c267c 100644
+index 2bc4867..6fb93cd 100644
 --- a/apps/app-frontend/src/components/ui/HostingUpdateRequired.vue
 +++ b/apps/app-frontend/src/components/ui/HostingUpdateRequired.vue
 @@ -15,11 +15,11 @@ const { formatMessage } = useVIntl()
@@ -15658,16 +15658,18 @@ index 5f94713..c8c267c 100644
  	downloadToUpdate: {
  		id: 'app.hosting.update-required.download',
 diff --git a/apps/app-frontend/src/components/ui/QuickInstanceSwitcher.vue b/apps/app-frontend/src/components/ui/QuickInstanceSwitcher.vue
-index f90f048..878d3eb 100644
+index 5d6739e..cec0aeb 100644
 --- a/apps/app-frontend/src/components/ui/QuickInstanceSwitcher.vue
 +++ b/apps/app-frontend/src/components/ui/QuickInstanceSwitcher.vue
-@@ -1,4 +1,5 @@
+@@ -1,5 +1,6 @@
  <script setup>
+-import { SpinnerIcon } from '@modrinth/assets'
 +import { shell } from '@/features/settings/display/shell-appearance'
- import { EyeIcon, FolderOpenIcon, PlayIcon, SpinnerIcon, StopCircleIcon } from '@modrinth/assets'
++import { EyeIcon, FolderOpenIcon, PlayIcon, SpinnerIcon, StopCircleIcon } from '@modrinth/assets'
  import {
  	Avatar,
-@@ -336,7 +337,7 @@ function openContextMenu(event, instance) {
+ 	ContextMenu,
+@@ -319,7 +320,7 @@ function handleInstanceKeydown(event, instance) {
  
  <template>
  	<div ref="container" class="flex min-h-0 flex-1 flex-col gap-1">
@@ -15676,7 +15678,7 @@ index f90f048..878d3eb 100644
  			<div
  				v-if="recentInstances.length > 0"
  				class="top-divider shrink-0 flex items-center justify-center overflow-hidden"
-@@ -399,7 +400,7 @@ function openContextMenu(event, instance) {
+@@ -383,7 +384,7 @@ function handleInstanceKeydown(event, instance) {
  				"
  			></div>
  		</div>
@@ -15935,18 +15937,18 @@ index 7c2f406..7b4d71a 100644
  	surveyFooter: {
  		id: 'app.survey.footer',
 diff --git a/apps/app-frontend/src/components/ui/library/instance-group/index.vue b/apps/app-frontend/src/components/ui/library/instance-group/index.vue
-index f2b9083..5b3ada2 100644
+index 52a7101..104e70a 100644
 --- a/apps/app-frontend/src/components/ui/library/instance-group/index.vue
 +++ b/apps/app-frontend/src/components/ui/library/instance-group/index.vue
-@@ -42,6 +42,7 @@ import type {
+@@ -43,6 +43,7 @@ import type {
  	InstanceGroup as InstanceGroupType,
  } from '@/components/ui/library/use-library'
  import { useLibrary } from '@/components/ui/library/use-library'
 +import { shell } from '@/features/settings/display/shell-appearance'
  import { useAppSettings } from '@/composables/use-app-settings.ts'
  import { isUninstalledSharedInstance } from '@/features/library/library-instance'
- import { FAVORITES_GROUP_ID, MAX_INSTANCE_GROUP_NAME_LENGTH } from '@/helpers/instance-groups'
-@@ -66,7 +67,11 @@ const props = withDefaults(
+ import { libraryActionMessages } from '@/features/library/messages'
+@@ -68,7 +69,11 @@ const props = withDefaults(
  
  const { formatMessage } = useVIntl()
  const appSettings = useAppSettings()
@@ -15959,7 +15961,7 @@ index f2b9083..5b3ada2 100644
  const { addNotification } = injectNotificationManager()
  const {
  	isSectionCollapsed,
-@@ -147,6 +152,7 @@ watch(
+@@ -151,6 +156,7 @@ watch(
  const remSize = ref(16)
  const gap = computed(() => remSize.value * 0.75)
  const columnCount = computed(() => {
@@ -15967,7 +15969,7 @@ index f2b9083..5b3ada2 100644
  	const minWidth = remSize.value * (compactMode.value ? 15 : windowWidth.value < 1280 ? 8 : 10)
  	return Math.max(1, Math.floor((gridWidth.value + gap.value) / (minWidth + gap.value)))
  })
-@@ -156,7 +162,7 @@ const cardWidth = computed(
+@@ -160,7 +166,7 @@ const cardWidth = computed(
  const cardHeight = computed(() =>
  	compactMode.value
  		? remSize.value * 3.875 + 2
@@ -15977,7 +15979,7 @@ index f2b9083..5b3ada2 100644
  const gridHeight = computed(() =>
  	Math.max(
 diff --git a/apps/app-frontend/src/components/ui/library/instance-group/instance-card-view.vue b/apps/app-frontend/src/components/ui/library/instance-group/instance-card-view.vue
-index 28eebc9..96b5c98 100644
+index 49a8d60..5b23e91 100644
 --- a/apps/app-frontend/src/components/ui/library/instance-group/instance-card-view.vue
 +++ b/apps/app-frontend/src/components/ui/library/instance-group/instance-card-view.vue
 @@ -1,7 +1,10 @@
@@ -16045,10 +16047,10 @@ index 28eebc9..96b5c98 100644
  <template>
  	<div
 +		:data-showcase="showcase"
- 		class="relative flex w-full min-w-0 select-none overflow-clip border border-solid bg-surface-3 text-left transition-[background-color,border-color,filter]"
+ 		class="card-surface relative flex w-full min-w-0 select-none overflow-clip text-left transition-[background-color,border-color,filter]"
  		:class="{
  			'flex-row items-center justify-start gap-2.5 rounded-xl p-2.5': compactMode,
-@@ -93,9 +131,26 @@ const versionRef = ref<HTMLElement | null>(null)
+@@ -92,9 +130,26 @@ const versionRef = ref<HTMLElement | null>(null)
  				v-tooltip="truncatedTooltip(versionRef, `${instance.loader} ${instance.game_version}`)"
  				class="m-0 w-full truncate text-sm font-medium capitalize leading-[18px] text-primary"
  			>
@@ -16077,7 +16079,7 @@ index 28eebc9..96b5c98 100644
 +}
 +</style>
 diff --git a/apps/app-frontend/src/components/ui/library/instance-group/instance-card.vue b/apps/app-frontend/src/components/ui/library/instance-group/instance-card.vue
-index c687df1..29a444b 100644
+index 7647654..2ec5e80 100644
 --- a/apps/app-frontend/src/components/ui/library/instance-group/instance-card.vue
 +++ b/apps/app-frontend/src/components/ui/library/instance-group/instance-card.vue
 @@ -1,7 +1,18 @@
@@ -16100,15 +16102,28 @@ index c687df1..29a444b 100644
  import { defineMessages, IconButton, injectNotificationManager, useVIntl } from '@modrinth/ui'
  import { useEventListener } from '@vueuse/core'
  import { computed, ref, watch } from 'vue'
-@@ -64,6 +75,7 @@ const {
- 	openFolder,
- 	addContent,
- } = useInstanceActions(() => props.instance)
+@@ -53,8 +64,18 @@ const emit = defineEmits<{
+ 
+ const instanceCardElement = ref<InstanceType<typeof InstanceCardView> | null>(null)
+ const isPrimaryPointerDown = ref(false)
+-const { playing, modLoading, installing, checkProcess, play, stop, seeInstance, openFolder } =
+-	useInstanceActions(() => props.instance)
++const {
++	playing,
++	modLoading,
++	installing,
++	checkProcess,
++	play,
++	stop,
++	seeInstance,
++	openFolder,
++	addContent,
++} = useInstanceActions(() => props.instance)
 +const router = useRouter()
  const installed = computed(() => props.instance.install_stage === 'installed')
  const loadingIndicatorRequested = computed(
  	() => !playing.value && (modLoading.value || installing.value),
-@@ -297,6 +309,41 @@ defineExpose({
+@@ -289,6 +310,41 @@ defineExpose({
  			</div>
  		</template>
  		<template #overlay="{ compact }">
@@ -16150,7 +16165,7 @@ index c687df1..29a444b 100644
  			<InstanceSelectionButton
  				v-if="selectable"
  				:selected="selected"
-@@ -307,3 +354,30 @@ defineExpose({
+@@ -299,3 +355,30 @@ defineExpose({
  		</template>
  	</InstanceCardView>
  </template>
@@ -16275,10 +16290,10 @@ index 68fa982..922a6a3 100644
  	addedLabel: {
  		id: 'app.modal.update-to-play.shared-instance-added-label',
 diff --git a/apps/app-frontend/src/components/ui/world/InstanceItem.vue b/apps/app-frontend/src/components/ui/world/InstanceItem.vue
-index 7d934e8..ef6050a 100644
+index 4fdefcd..11899b3 100644
 --- a/apps/app-frontend/src/components/ui/world/InstanceItem.vue
 +++ b/apps/app-frontend/src/components/ui/world/InstanceItem.vue
-@@ -285,7 +285,7 @@ function openContextMenu(event: MouseEvent) {
+@@ -268,7 +268,7 @@ function handleKeydown(event: KeyboardEvent) {
  						"
  						:disabled="playDisabled"
  						type="colored"
@@ -16288,7 +16303,7 @@ index 7d934e8..ef6050a 100644
  					>
  						<SpinnerIcon v-if="loading || installing" class="animate-spin" />
 diff --git a/apps/app-frontend/src/components/ui/world/RecentWorldsList.vue b/apps/app-frontend/src/components/ui/world/RecentWorldsList.vue
-index 111a3bd..46b9315 100644
+index 7bb954c..9a37fbc 100644
 --- a/apps/app-frontend/src/components/ui/world/RecentWorldsList.vue
 +++ b/apps/app-frontend/src/components/ui/world/RecentWorldsList.vue
 @@ -15,6 +15,8 @@ import type { Dayjs } from 'dayjs'
@@ -16434,10 +16449,10 @@ index 412e68e..71bebef 100644
  })
  </script>
 diff --git a/apps/app-frontend/src/features/library/shared-instances/remove-shared-instances-modal.vue b/apps/app-frontend/src/features/library/shared-instances/remove-shared-instances-modal.vue
-index 6e6c82d..e632ccb 100644
+index 0bd5cbb..462f62b 100644
 --- a/apps/app-frontend/src/features/library/shared-instances/remove-shared-instances-modal.vue
 +++ b/apps/app-frontend/src/features/library/shared-instances/remove-shared-instances-modal.vue
-@@ -87,7 +87,7 @@ const messages = defineMessages({
+@@ -90,7 +90,7 @@ const messages = defineMessages({
  	unpublishBody: {
  		id: 'app.library.unpublish-shared-instance.modal.admonition-body',
  		defaultMessage:
@@ -16447,7 +16462,7 @@ index 6e6c82d..e632ccb 100644
  	leaveHeader: {
  		id: 'app.library.leave-shared-instance.modal.header',
 diff --git a/apps/app-frontend/src/features/minecraft-accounts/accounts-card.vue b/apps/app-frontend/src/features/minecraft-accounts/accounts-card.vue
-index d73d789..d96b065 100644
+index 5a1031a..5125e91 100644
 --- a/apps/app-frontend/src/features/minecraft-accounts/accounts-card.vue
 +++ b/apps/app-frontend/src/features/minecraft-accounts/accounts-card.vue
 @@ -9,6 +9,8 @@
@@ -16986,10 +17001,10 @@ index 0000000..138b018
 +}
 +</style>
 diff --git a/apps/app-frontend/src/features/settings/display/appearance-settings.vue b/apps/app-frontend/src/features/settings/display/appearance-settings.vue
-index 4f352d0..ec589e0 100644
+index 70ab67f..40167fe 100644
 --- a/apps/app-frontend/src/features/settings/display/appearance-settings.vue
 +++ b/apps/app-frontend/src/features/settings/display/appearance-settings.vue
-@@ -14,6 +14,8 @@ import { useAppSettings } from '@/composables/use-app-settings.ts'
+@@ -15,6 +15,8 @@ import { useAppSettings } from '@/composables/use-app-settings.ts'
  import { type ColorTheme, type DarkTheme, isDarkTheme, useTheme } from '@/composables/use-theme.ts'
  import { type AppSettings, appSettingsKeys, get, set } from '@/helpers/settings.ts'
  
@@ -16998,20 +17013,7 @@ index 4f352d0..ec589e0 100644
  const theme = useTheme()
  const appSettings = useAppSettings()
  const auth = injectAuth()
-@@ -87,11 +89,7 @@ const settingsMutation = useMutation({
- 	},
- })
- 
--const themeOptions = computed(() =>
--	theme.options.filter(
--		(option) => option !== 'retro' || appSettings.devMode || theme.preferred === 'retro',
--	),
--)
-+const themeOptions = computed(() => theme.options)
- 
- const preferredDarkTheme = computed(() => theme.preferredDark)
- 
-@@ -140,5 +138,6 @@ provideAppearanceSettings({
+@@ -154,5 +156,6 @@ provideAppearanceSettings({
  </script>
  
  <template>
@@ -17983,10 +17985,10 @@ index 0000000..3645c1b
 +</style>
 diff --git a/apps/app-frontend/src/features/settings/display/launcher-appearance.css b/apps/app-frontend/src/features/settings/display/launcher-appearance.css
 new file mode 100644
-index 0000000..9a864e9
+index 0000000..3ea1839
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/launcher-appearance.css
-@@ -0,0 +1,110 @@
+@@ -0,0 +1,120 @@
 +/* App-only defaults. User palettes and CSS are installed after this stylesheet. */
 +:root[class] {
 +	--color-brand: #b58aff;
@@ -18049,6 +18051,16 @@ index 0000000..9a864e9
 +	background-color: color-mix(
 +		in srgb,
 +		var(--surface-3) var(--local-surface-opacity),
++		transparent
++	) !important;
++}
++/* Keep Home actions legible over bright video even when cards are fully transparent. */
++html[data-translucent='true']
++	[data-local-route='/']
++	:is(.button-frame--base, .button-frame--outlined, .button-frame--quiet) {
++	background-color: color-mix(
++		in srgb,
++		var(--surface-4) max(82%, var(--local-surface-opacity)),
 +		transparent
 +	) !important;
 +}
@@ -20522,7 +20534,7 @@ index e7bfa51..65ba892 100644
  	openFeatureFlags: () => void
  	openSyncedOptions: () => void
 diff --git a/apps/app-frontend/src/features/settings/system/resource-management-settings/app-directory/change-directory-modal.vue b/apps/app-frontend/src/features/settings/system/resource-management-settings/app-directory/change-directory-modal.vue
-index 2dbae59..3d6bdf6 100644
+index 467cbb8..dcff30b 100644
 --- a/apps/app-frontend/src/features/settings/system/resource-management-settings/app-directory/change-directory-modal.vue
 +++ b/apps/app-frontend/src/features/settings/system/resource-management-settings/app-directory/change-directory-modal.vue
 @@ -49,7 +49,7 @@ const messages = defineMessages({
@@ -20535,7 +20547,7 @@ index 2dbae59..3d6bdf6 100644
  	currentLabel: {
  		id: 'app.settings.resource-management.app-directory.modal.current',
 diff --git a/apps/app-frontend/src/features/settings/system/resource-management-settings/app-directory/index.vue b/apps/app-frontend/src/features/settings/system/resource-management-settings/app-directory/index.vue
-index 90f8096..2d07527 100644
+index f60b3c1..de437ef 100644
 --- a/apps/app-frontend/src/features/settings/system/resource-management-settings/app-directory/index.vue
 +++ b/apps/app-frontend/src/features/settings/system/resource-management-settings/app-directory/index.vue
 @@ -38,11 +38,11 @@ const messages = defineMessages({
@@ -20595,10 +20607,10 @@ index f048fe5..d664c95 100644
  	fileNotAllowedTitle: {
  		id: 'instance.shared-instance.file-not-allowed.title',
 diff --git a/apps/app-frontend/src/locales/ar-SA/index.json b/apps/app-frontend/src/locales/ar-SA/index.json
-index 6354d6b..660395e 100644
+index fd00e59..a8e0d01 100644
 --- a/apps/app-frontend/src/locales/ar-SA/index.json
 +++ b/apps/app-frontend/src/locales/ar-SA/index.json
-@@ -3381,7 +3381,7 @@
+@@ -3354,7 +3354,7 @@
      "message": "انتهى تنزيل تطبيق Modrinth v{version}. أعد التحميل للتحديث الآن، أو تلقائيًا عند إغلاق تطبيق Modrinth."
    },
    "app.update-popup.body.linux": {
@@ -20608,7 +20620,7 @@ index 6354d6b..660395e 100644
    "app.update-popup.body.metered": {
      "message": "تطبيق Modrinth v{version} متاح الآن! وبما أنك متصل بشبكة مقيّدة، لم نقم بتنزيله تلقائيًا."
 diff --git a/apps/app-frontend/src/locales/cs-CZ/index.json b/apps/app-frontend/src/locales/cs-CZ/index.json
-index 0076bf9..f2451a3 100644
+index 6533f22..a0f8c2a 100644
 --- a/apps/app-frontend/src/locales/cs-CZ/index.json
 +++ b/apps/app-frontend/src/locales/cs-CZ/index.json
 @@ -222,7 +222,7 @@
@@ -20620,8 +20632,8 @@ index 0076bf9..f2451a3 100644
    },
    "app.behavior-settings.refocus-on-game-close.title": {
      "message": "Přenést aplikaci na popředí po opuštění Minecraftu"
-@@ -537,7 +537,7 @@
-     "message": "Zobrazit instanci"
+@@ -534,7 +534,7 @@
+     "message": "Nedávno hrané"
    },
    "app.hosting.update-required.description": {
 -    "message": "Musíte aktualizovat Modrinth Hosting přes Modrinth App"
@@ -20629,7 +20641,7 @@ index 0076bf9..f2451a3 100644
    },
    "app.hosting.update-required.download": {
      "message": "Stáhnout novou aktualizaci"
-@@ -546,7 +546,7 @@
+@@ -543,7 +543,7 @@
      "message": "Nadšený Modrinth Bot"
    },
    "app.hosting.update-required.title": {
@@ -20638,7 +20650,7 @@ index 0076bf9..f2451a3 100644
    },
    "app.install.phase.downloading_content": {
      "message": "Stahování obsahu"
-@@ -1527,7 +1527,7 @@
+@@ -1506,7 +1506,7 @@
      "message": "Odesláno z jiné instalace"
    },
    "app.modal.update-to-play.owner-description": {
@@ -20647,7 +20659,7 @@ index 0076bf9..f2451a3 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "Aktualizace jsou k dispozici"
-@@ -1842,7 +1842,7 @@
+@@ -1815,7 +1815,7 @@
      "message": "Sdílet servery s přáteli"
    },
    "app.settings.app-version": {
@@ -20656,7 +20668,7 @@ index 0076bf9..f2451a3 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "Nastavení proměnného prostředí při spuštění instance."
-@@ -3015,10 +3015,10 @@
+@@ -2988,10 +2988,10 @@
      "message": "Změnit na výchozí"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -20669,7 +20681,7 @@ index 0076bf9..f2451a3 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-header": {
      "message": ""
-@@ -3369,7 +3369,7 @@
+@@ -3342,7 +3342,7 @@
      "message": "Výběr skinu"
    },
    "app.survey.body": {
@@ -20678,7 +20690,7 @@ index 0076bf9..f2451a3 100644
    },
    "app.survey.footer": {
      "message": "Tato zpětná vazba půjde přímo k týmu Modrinthu a pomůže při budoucích aktualizacích!"
-@@ -3384,13 +3384,13 @@
+@@ -3357,13 +3357,13 @@
      "message": "Ahoj Modrinth uživateli!"
    },
    "app.update-popup.body.download-complete": {
@@ -20696,7 +20708,7 @@ index 0076bf9..f2451a3 100644
    "app.update-popup.changelog": {
      "message": "Seznam změn"
 diff --git a/apps/app-frontend/src/locales/da-DK/index.json b/apps/app-frontend/src/locales/da-DK/index.json
-index 8cf1f00..dd59608 100644
+index f7e2605..5f37709 100644
 --- a/apps/app-frontend/src/locales/da-DK/index.json
 +++ b/apps/app-frontend/src/locales/da-DK/index.json
 @@ -162,7 +162,7 @@
@@ -20726,7 +20738,7 @@ index 8cf1f00..dd59608 100644
    "app.update-popup.changelog": {
      "message": "Ændringslog"
 diff --git a/apps/app-frontend/src/locales/de-CH/index.json b/apps/app-frontend/src/locales/de-CH/index.json
-index b07098c..62782f7 100644
+index bf8dc15..d15563d 100644
 --- a/apps/app-frontend/src/locales/de-CH/index.json
 +++ b/apps/app-frontend/src/locales/de-CH/index.json
 @@ -222,7 +222,7 @@
@@ -20738,8 +20750,8 @@ index b07098c..62782f7 100644
    },
    "app.behavior-settings.refocus-on-game-close.title": {
      "message": "App neu fokussieren, wenn Minecraft geschlossen wird"
-@@ -537,7 +537,7 @@
-     "message": "Instanz anzeigen"
+@@ -534,7 +534,7 @@
+     "message": "Loslegen"
    },
    "app.hosting.update-required.description": {
 -    "message": "Du musst aktualisieren, um Modrinth Hosting durch die Modrinth App zu verwenden"
@@ -20747,7 +20759,7 @@ index b07098c..62782f7 100644
    },
    "app.hosting.update-required.download": {
      "message": "Zum Aktualisieren herunterladen"
-@@ -546,7 +546,7 @@
+@@ -543,7 +543,7 @@
      "message": "Begeisterter Modrinth-Bot"
    },
    "app.hosting.update-required.title": {
@@ -20756,7 +20768,7 @@ index b07098c..62782f7 100644
    },
    "app.install.phase.downloading_content": {
      "message": "Inhalte werden heruntergeladen"
-@@ -654,7 +654,7 @@
+@@ -642,7 +642,7 @@
      "message": "Deine Änderungen wurden noch nicht geteilt"
    },
    "app.instance.admonitions.shared-instance.owner-update-body": {
@@ -20765,7 +20777,7 @@ index b07098c..62782f7 100644
    },
    "app.instance.admonitions.shared-instance.owner-update-button": {
      "message": "Update herunterladen"
-@@ -1416,7 +1416,7 @@
+@@ -1395,7 +1395,7 @@
      "message": "Veröffentlichung von {count} geteilten Instanzen aufheben und verlassen"
    },
    "app.library.unpublish-shared-instance.modal.admonition-body": {
@@ -20774,7 +20786,7 @@ index b07098c..62782f7 100644
    },
    "app.library.unpublish-shared-instance.modal.admonition-header": {
      "message": "{count, plural, one {Du hebst die Veröffentlichung einer geteilten Instanz auf} other {Du hebst die Veröffentlichung von # geteilten Instanzen auf}}"
-@@ -1533,7 +1533,7 @@
+@@ -1512,7 +1512,7 @@
      "message": "Von einer anderen Installation gesendet"
    },
    "app.modal.update-to-play.owner-description": {
@@ -20783,7 +20795,7 @@ index b07098c..62782f7 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "Update verfügbar"
-@@ -1851,7 +1851,7 @@
+@@ -1824,7 +1824,7 @@
      "message": "Server mit Freunden teilen"
    },
    "app.settings.app-version": {
@@ -20792,7 +20804,7 @@ index b07098c..62782f7 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "Umgebungsvariablen, die beim Starten einer Instanz gesetzt werden."
-@@ -2964,7 +2964,7 @@
+@@ -2937,7 +2937,7 @@
      "message": "Werbung ermöglicht Modrinth und finanziert die Auszahlungen an die Ersteller. Unsere Partner speichern möglicherweise Cookies in der App oder greifen auf diese zu, um Werbung zu personalisieren und die Leistung zu messen. Du kannst dies unten deaktivieren oder deine Einstellungen verwalten."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -20801,7 +20813,7 @@ index b07098c..62782f7 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Discord Rich Presence"
-@@ -2976,7 +2976,7 @@
+@@ -2949,7 +2949,7 @@
      "message": "Telemetrie aktivieren"
    },
    "app.settings.privacy.telemetry.installation-id.description": {
@@ -20810,7 +20822,7 @@ index b07098c..62782f7 100644
    },
    "app.settings.privacy.telemetry.installation-id.title": {
      "message": "Installations-ID"
-@@ -3024,7 +3024,7 @@
+@@ -2997,7 +2997,7 @@
      "message": "Auf Standard ändern"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -20819,7 +20831,7 @@ index b07098c..62782f7 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-body": {
      "message": "Du kannst die Modrinth-App nicht nutzen, während wir deine Daten verschieben. Das kann eine Weile dauern."
-@@ -3090,7 +3090,7 @@
+@@ -3063,7 +3063,7 @@
      "message": "Pfad konnte nicht kopiert werden"
    },
    "app.settings.resource-management.app-directory.pending": {
@@ -20828,7 +20840,7 @@ index b07098c..62782f7 100644
    },
    "app.settings.resource-management.app-directory.title": {
      "message": "App-Verzeichnis"
-@@ -3732,7 +3732,7 @@
+@@ -3705,7 +3705,7 @@
      "message": "Dein App-Verzeichnis wird verschoben..."
    },
    "app.survey.body": {
@@ -20837,7 +20849,7 @@ index b07098c..62782f7 100644
    },
    "app.survey.footer": {
      "message": "Das Feedback geht direkt an das Modrinth-Team und wird helfen, zukünftige Updates zu gestalten!"
-@@ -3831,13 +3831,13 @@
+@@ -3804,13 +3804,13 @@
      "message": "Synchronisierte Ressourcenpakete"
    },
    "app.update-popup.body.download-complete": {
@@ -20854,7 +20866,7 @@ index b07098c..62782f7 100644
    },
    "app.update-popup.changelog": {
      "message": "Änderungen"
-@@ -4104,7 +4104,7 @@
+@@ -4077,7 +4077,7 @@
      "message": "Geteilte Instanz trennen"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -20863,7 +20875,7 @@ index b07098c..62782f7 100644
    },
    "instance.action.create-shortcut": {
      "message": "Verknüpfung erstellen"
-@@ -4560,7 +4560,7 @@
+@@ -4530,7 +4530,7 @@
      "message": "Netzwerkfehler"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -20873,7 +20885,7 @@ index b07098c..62782f7 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Update konnte nicht gesendet werden"
 diff --git a/apps/app-frontend/src/locales/de-DE/index.json b/apps/app-frontend/src/locales/de-DE/index.json
-index a9928aa..ef1cd34 100644
+index bcc38be..1e8392c 100644
 --- a/apps/app-frontend/src/locales/de-DE/index.json
 +++ b/apps/app-frontend/src/locales/de-DE/index.json
 @@ -165,7 +165,7 @@
@@ -20894,8 +20906,8 @@ index a9928aa..ef1cd34 100644
    },
    "app.behavior-settings.refocus-on-game-close.title": {
      "message": "App neu fokussieren, wenn Minecraft geschlossen wird"
-@@ -537,7 +537,7 @@
-     "message": "Instanz anzeigen"
+@@ -534,7 +534,7 @@
+     "message": "Loslegen"
    },
    "app.hosting.update-required.description": {
 -    "message": "Du musst aktualisieren, um Modrinth Hosting durch die Modrinth App zu verwenden"
@@ -20903,7 +20915,7 @@ index a9928aa..ef1cd34 100644
    },
    "app.hosting.update-required.download": {
      "message": "Zum Aktualisieren herunterladen"
-@@ -546,7 +546,7 @@
+@@ -543,7 +543,7 @@
      "message": "Begeisterter Modrinth-Bot"
    },
    "app.hosting.update-required.title": {
@@ -20912,7 +20924,7 @@ index a9928aa..ef1cd34 100644
    },
    "app.install.phase.downloading_content": {
      "message": "Inhalte werden heruntergeladen"
-@@ -654,7 +654,7 @@
+@@ -642,7 +642,7 @@
      "message": "Deine Änderungen wurden noch nicht geteilt"
    },
    "app.instance.admonitions.shared-instance.owner-update-body": {
@@ -20921,7 +20933,7 @@ index a9928aa..ef1cd34 100644
    },
    "app.instance.admonitions.shared-instance.owner-update-button": {
      "message": "Update herunterladen"
-@@ -1416,7 +1416,7 @@
+@@ -1395,7 +1395,7 @@
      "message": "Veröffentlichung von {count} geteilten Instanzen aufheben und verlassen"
    },
    "app.library.unpublish-shared-instance.modal.admonition-body": {
@@ -20930,7 +20942,7 @@ index a9928aa..ef1cd34 100644
    },
    "app.library.unpublish-shared-instance.modal.admonition-header": {
      "message": "{count, plural, one {Du hebst die Veröffentlichung einer geteilten Instanz auf} other {Du hebst die Veröffentlichung von # geteilten Instanzen auf}}"
-@@ -1533,7 +1533,7 @@
+@@ -1512,7 +1512,7 @@
      "message": "Von einer anderen Installation gesendet"
    },
    "app.modal.update-to-play.owner-description": {
@@ -20939,7 +20951,7 @@ index a9928aa..ef1cd34 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "Update verfügbar"
-@@ -1851,7 +1851,7 @@
+@@ -1824,7 +1824,7 @@
      "message": "Server mit Freunden teilen"
    },
    "app.settings.app-version": {
@@ -20948,7 +20960,7 @@ index a9928aa..ef1cd34 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "Umgebungsvariablen, die beim Starten einer Instanz gesetzt werden."
-@@ -2964,7 +2964,7 @@
+@@ -2937,7 +2937,7 @@
      "message": "Werbung ermöglicht Modrinth und finanziert die Auszahlungen an die Ersteller. Unsere Partner speichern möglicherweise Cookies in der App oder greifen auf diese zu, um Werbung zu personalisieren und die Leistung zu messen. Du kannst dies unten deaktivieren oder deine Einstellungen verwalten."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -20957,7 +20969,7 @@ index a9928aa..ef1cd34 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Discord Rich Presence"
-@@ -2976,7 +2976,7 @@
+@@ -2949,7 +2949,7 @@
      "message": "Telemetrie aktivieren"
    },
    "app.settings.privacy.telemetry.installation-id.description": {
@@ -20966,7 +20978,7 @@ index a9928aa..ef1cd34 100644
    },
    "app.settings.privacy.telemetry.installation-id.title": {
      "message": "Installations-ID"
-@@ -3024,7 +3024,7 @@
+@@ -2997,7 +2997,7 @@
      "message": "Auf Standard ändern"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -20975,7 +20987,7 @@ index a9928aa..ef1cd34 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-body": {
      "message": "Du kannst die Modrinth-App nicht nutzen, während wir deine Daten verschieben. Das kann eine Weile dauern."
-@@ -3090,7 +3090,7 @@
+@@ -3063,7 +3063,7 @@
      "message": "Pfad konnte nicht kopiert werden"
    },
    "app.settings.resource-management.app-directory.pending": {
@@ -20984,7 +20996,7 @@ index a9928aa..ef1cd34 100644
    },
    "app.settings.resource-management.app-directory.title": {
      "message": "App-Verzeichnis"
-@@ -3732,7 +3732,7 @@
+@@ -3705,7 +3705,7 @@
      "message": "Dein App-Verzeichnis wird verschoben..."
    },
    "app.survey.body": {
@@ -20993,7 +21005,7 @@ index a9928aa..ef1cd34 100644
    },
    "app.survey.footer": {
      "message": "Das Feedback geht direkt an das Modrinth-Team und wird helfen, zukünftige Updates zu gestalten!"
-@@ -3831,13 +3831,13 @@
+@@ -3804,13 +3804,13 @@
      "message": "Synchronisierte Ressourcenpakete"
    },
    "app.update-popup.body.download-complete": {
@@ -21010,7 +21022,7 @@ index a9928aa..ef1cd34 100644
    },
    "app.update-popup.changelog": {
      "message": "Änderungen"
-@@ -4104,7 +4104,7 @@
+@@ -4077,7 +4077,7 @@
      "message": "Geteilte Instanz trennen"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -21019,7 +21031,7 @@ index a9928aa..ef1cd34 100644
    },
    "instance.action.create-shortcut": {
      "message": "Verknüpfung erstellen"
-@@ -4560,7 +4560,7 @@
+@@ -4530,7 +4530,7 @@
      "message": "Netzwerkfehler"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -21029,7 +21041,7 @@ index a9928aa..ef1cd34 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Update konnte nicht gesendet werden"
 diff --git a/apps/app-frontend/src/locales/en-US/index.json b/apps/app-frontend/src/locales/en-US/index.json
-index 27cc914..e3c1bd0 100644
+index b186dd2..84a6348 100644
 --- a/apps/app-frontend/src/locales/en-US/index.json
 +++ b/apps/app-frontend/src/locales/en-US/index.json
 @@ -165,7 +165,7 @@
@@ -21050,8 +21062,8 @@ index 27cc914..e3c1bd0 100644
    },
    "app.behavior-settings.refocus-on-game-close.title": {
      "message": "Refocus app when Minecraft closes"
-@@ -537,7 +537,7 @@
-     "message": "View instance"
+@@ -534,7 +534,7 @@
+     "message": "Jump in"
    },
    "app.hosting.update-required.description": {
 -    "message": "You need to update to use Modrinth Hosting through the Modrinth App"
@@ -21059,7 +21071,7 @@ index 27cc914..e3c1bd0 100644
    },
    "app.hosting.update-required.download": {
      "message": "Download to update"
-@@ -546,7 +546,7 @@
+@@ -543,7 +543,7 @@
      "message": "Excited Modrinth Bot"
    },
    "app.hosting.update-required.title": {
@@ -21068,7 +21080,7 @@ index 27cc914..e3c1bd0 100644
    },
    "app.install.phase.downloading_content": {
      "message": "Downloading content"
-@@ -654,7 +654,7 @@
+@@ -642,7 +642,7 @@
      "message": "Your changes haven't been shared yet"
    },
    "app.instance.admonitions.shared-instance.owner-update-body": {
@@ -21095,7 +21107,7 @@ index 27cc914..e3c1bd0 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "Update available"
-@@ -1851,7 +1851,7 @@
+@@ -1845,7 +1845,7 @@
      "message": "Share servers with friends"
    },
    "app.settings.app-version": {
@@ -21104,7 +21116,7 @@ index 27cc914..e3c1bd0 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "Environment variables set when launching an instance."
-@@ -2964,7 +2964,7 @@
+@@ -2958,7 +2958,7 @@
      "message": "Ads make Modrinth possible and fund creator payouts. Our partners may store or access cookies in the app to personalize ads and measure performance. You can opt out or manage your preferences below."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -21113,7 +21125,7 @@ index 27cc914..e3c1bd0 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Discord Rich Presence"
-@@ -3024,10 +3024,10 @@
+@@ -3018,10 +3018,10 @@
      "message": "Change to default"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -21126,7 +21138,7 @@ index 27cc914..e3c1bd0 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-header": {
      "message": "All your files will be moved"
-@@ -3090,7 +3090,7 @@
+@@ -3084,7 +3084,7 @@
      "message": "Failed to copy path"
    },
    "app.settings.resource-management.app-directory.pending": {
@@ -21135,7 +21147,7 @@ index 27cc914..e3c1bd0 100644
    },
    "app.settings.resource-management.app-directory.title": {
      "message": "App directory"
-@@ -3732,7 +3732,7 @@
+@@ -3726,7 +3726,7 @@
      "message": "Moving your app directory..."
    },
    "app.survey.body": {
@@ -21144,7 +21156,7 @@ index 27cc914..e3c1bd0 100644
    },
    "app.survey.footer": {
      "message": "This feedback will go directly to the Modrinth team and help guide future updates!"
-@@ -3831,13 +3831,13 @@
+@@ -3825,13 +3825,13 @@
      "message": "Synced resource packs"
    },
    "app.update-popup.body.download-complete": {
@@ -21161,7 +21173,7 @@ index 27cc914..e3c1bd0 100644
    },
    "app.update-popup.changelog": {
      "message": "Changelog"
-@@ -4104,7 +4104,7 @@
+@@ -4098,7 +4098,7 @@
      "message": "Unlink shared instance"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -21170,7 +21182,7 @@ index 27cc914..e3c1bd0 100644
    },
    "instance.action.create-shortcut": {
      "message": "Create shortcut"
-@@ -4560,7 +4560,7 @@
+@@ -4551,7 +4551,7 @@
      "message": "Network error"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -21179,7 +21191,7 @@ index 27cc914..e3c1bd0 100644
    },
    "instance.shared-instance.owner-behind.title": {
      "message": "Couldn't push update"
-@@ -4685,12 +4685,42 @@
+@@ -4676,12 +4676,42 @@
    "minecraft-account.add-account": {
      "message": "Add account"
    },
@@ -21223,10 +21235,10 @@ index 27cc914..e3c1bd0 100644
      "message": "Remove account"
    },
 diff --git a/apps/app-frontend/src/locales/es-419/index.json b/apps/app-frontend/src/locales/es-419/index.json
-index b74b418..5ddba18 100644
+index a421b9b..f523126 100644
 --- a/apps/app-frontend/src/locales/es-419/index.json
 +++ b/apps/app-frontend/src/locales/es-419/index.json
-@@ -3831,13 +3831,13 @@
+@@ -3804,13 +3804,13 @@
      "message": "Paquetes de recursos sincronizados"
    },
    "app.update-popup.body.download-complete": {
@@ -21244,10 +21256,10 @@ index b74b418..5ddba18 100644
    "app.update-popup.changelog": {
      "message": "Registro de cambios"
 diff --git a/apps/app-frontend/src/locales/es-ES/index.json b/apps/app-frontend/src/locales/es-ES/index.json
-index c90f9d6..e3ad295 100644
+index ee7fa4d..80706c9 100644
 --- a/apps/app-frontend/src/locales/es-ES/index.json
 +++ b/apps/app-frontend/src/locales/es-ES/index.json
-@@ -546,7 +546,7 @@
+@@ -543,7 +543,7 @@
      "message": "Modrinth Bot emocionado"
    },
    "app.hosting.update-required.title": {
@@ -21256,7 +21268,7 @@ index c90f9d6..e3ad295 100644
    },
    "app.install.phase.downloading_content": {
      "message": "Descargando contenido"
-@@ -1533,7 +1533,7 @@
+@@ -1512,7 +1512,7 @@
      "message": "Cargado desde otra instalación"
    },
    "app.modal.update-to-play.owner-description": {
@@ -21265,7 +21277,7 @@ index c90f9d6..e3ad295 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "Actualización disponible"
-@@ -1851,7 +1851,7 @@
+@@ -1824,7 +1824,7 @@
      "message": "Compartir servidores con tus amigos"
    },
    "app.settings.app-version": {
@@ -21274,7 +21286,7 @@ index c90f9d6..e3ad295 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "Variables de entorno definidas al ejecutar una instancia."
-@@ -2964,7 +2964,7 @@
+@@ -2937,7 +2937,7 @@
      "message": "Los anuncios hacen Modrinth posible y financian los pagos a los creadores. Nuestros socios pueden almacenar o acceder a cookies en la aplicación para personalizar los anuncios y medir el rendimiento. Puedes desactivar esta opción o modificar tus preferencias a continuación."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -21283,7 +21295,7 @@ index c90f9d6..e3ad295 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Estado de la actividad en Discord"
-@@ -3024,10 +3024,10 @@
+@@ -2997,10 +2997,10 @@
      "message": "Cambiar a predeterminado"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -21296,7 +21308,7 @@ index c90f9d6..e3ad295 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-header": {
      "message": "Todos tus archivos serán movidos"
-@@ -3090,7 +3090,7 @@
+@@ -3063,7 +3063,7 @@
      "message": "No se pudo copiar el link"
    },
    "app.settings.resource-management.app-directory.pending": {
@@ -21305,7 +21317,7 @@ index c90f9d6..e3ad295 100644
    },
    "app.settings.resource-management.app-directory.title": {
      "message": "Directorio de aplicaciones"
-@@ -3732,7 +3732,7 @@
+@@ -3705,7 +3705,7 @@
      "message": "Moviendo el directorio de la aplicación..."
    },
    "app.survey.body": {
@@ -21314,7 +21326,7 @@ index c90f9d6..e3ad295 100644
    },
    "app.survey.footer": {
      "message": "¡Estos comentarios irán directamente al equipo de Modrinth y ayudarán a guiar futuras actualizaciones!"
-@@ -3831,13 +3831,13 @@
+@@ -3804,13 +3804,13 @@
      "message": "Paquetes de recursos sincronizados"
    },
    "app.update-popup.body.download-complete": {
@@ -21332,10 +21344,10 @@ index c90f9d6..e3ad295 100644
    "app.update-popup.changelog": {
      "message": "Registro de cambios"
 diff --git a/apps/app-frontend/src/locales/fi-FI/index.json b/apps/app-frontend/src/locales/fi-FI/index.json
-index 0319fd7..405beef 100644
+index 5ba0eed..bed3716 100644
 --- a/apps/app-frontend/src/locales/fi-FI/index.json
 +++ b/apps/app-frontend/src/locales/fi-FI/index.json
-@@ -1155,13 +1155,13 @@
+@@ -1143,13 +1143,13 @@
      "message": "Ota käyttöön"
    },
    "app.update-popup.body.download-complete": {
@@ -21392,7 +21404,7 @@ index f6774d5..7e4edcb 100644
    "app.update-popup.changelog": {
      "message": "Changelog"
 diff --git a/apps/app-frontend/src/locales/fr-FR/index.json b/apps/app-frontend/src/locales/fr-FR/index.json
-index 814324f..8782b6b 100644
+index 317f12f..12df9bd 100644
 --- a/apps/app-frontend/src/locales/fr-FR/index.json
 +++ b/apps/app-frontend/src/locales/fr-FR/index.json
 @@ -165,7 +165,7 @@
@@ -21413,8 +21425,8 @@ index 814324f..8782b6b 100644
    },
    "app.behavior-settings.refocus-on-game-close.title": {
      "message": "Recentrer l'application à la fermeture de Minecraft"
-@@ -537,7 +537,7 @@
-     "message": "Voir l'instance"
+@@ -534,7 +534,7 @@
+     "message": "Lancement rapide"
    },
    "app.hosting.update-required.description": {
 -    "message": "Vous avez besoin de mettre à jour pour utiliser Modrinth Hosting via Modrinth App"
@@ -21422,7 +21434,7 @@ index 814324f..8782b6b 100644
    },
    "app.hosting.update-required.download": {
      "message": "Télécharger pour mettre à jour"
-@@ -546,7 +546,7 @@
+@@ -543,7 +543,7 @@
      "message": "Modrinth Bot excité"
    },
    "app.hosting.update-required.title": {
@@ -21431,7 +21443,7 @@ index 814324f..8782b6b 100644
    },
    "app.install.phase.downloading_content": {
      "message": "Téléchargement du contenu"
-@@ -654,7 +654,7 @@
+@@ -642,7 +642,7 @@
      "message": "Vos modifications n’ont pas encore été partagées"
    },
    "app.instance.admonitions.shared-instance.owner-update-body": {
@@ -21440,7 +21452,7 @@ index 814324f..8782b6b 100644
    },
    "app.instance.admonitions.shared-instance.owner-update-button": {
      "message": "Télécharger la mise à jour"
-@@ -1848,7 +1848,7 @@
+@@ -1821,7 +1821,7 @@
      "message": "Partager les serveurs avec vos amis"
    },
    "app.settings.app-version": {
@@ -21449,7 +21461,7 @@ index 814324f..8782b6b 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "Variables d'environnement définies lors du lancement d'une instance."
-@@ -2961,7 +2961,7 @@
+@@ -2934,7 +2934,7 @@
      "message": "Les publicités rendent Modrinth possible et financent les rémunérations des créateurs. Nos partenaires peuvent stocker des cookies ou y accéder au sein de l'application afin de personnaliser les publicités et de mesurer les performances. Vous pouvez refuser ou gérer vos préférences ci-dessous."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -21458,7 +21470,7 @@ index 814324f..8782b6b 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Discord Rich Presence"
-@@ -3828,13 +3828,13 @@
+@@ -3801,13 +3801,13 @@
      "message": "Packs de ressources synchronisés"
    },
    "app.update-popup.body.download-complete": {
@@ -21475,7 +21487,7 @@ index 814324f..8782b6b 100644
    },
    "app.update-popup.changelog": {
      "message": "Journal des modifications"
-@@ -4101,7 +4101,7 @@
+@@ -4074,7 +4074,7 @@
      "message": "Dissocier l'instance partagée"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -21484,7 +21496,7 @@ index 814324f..8782b6b 100644
    },
    "instance.action.create-shortcut": {
      "message": "Créer un raccourci"
-@@ -4557,7 +4557,7 @@
+@@ -4527,7 +4527,7 @@
      "message": "Erreur de réseau"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -21494,10 +21506,10 @@ index 814324f..8782b6b 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Impossible de déployer la mise à jour"
 diff --git a/apps/app-frontend/src/locales/he-IL/index.json b/apps/app-frontend/src/locales/he-IL/index.json
-index cbb4470..4a6b69d 100644
+index 327d4dd..cfc6fb1 100644
 --- a/apps/app-frontend/src/locales/he-IL/index.json
 +++ b/apps/app-frontend/src/locales/he-IL/index.json
-@@ -2250,13 +2250,13 @@
+@@ -2223,13 +2223,13 @@
      "message": "מחק"
    },
    "app.update-popup.body.download-complete": {
@@ -21515,7 +21527,7 @@ index cbb4470..4a6b69d 100644
    "app.update-popup.changelog": {
      "message": "יומן שינויים"
 diff --git a/apps/app-frontend/src/locales/hu-HU/index.json b/apps/app-frontend/src/locales/hu-HU/index.json
-index 7a382f9..48485f2 100644
+index 1f5b278..d416ebc 100644
 --- a/apps/app-frontend/src/locales/hu-HU/index.json
 +++ b/apps/app-frontend/src/locales/hu-HU/index.json
 @@ -165,7 +165,7 @@
@@ -21527,8 +21539,8 @@ index 7a382f9..48485f2 100644
    },
    "app.appearance-settings.minimize-launcher.title": {
      "message": "Alkalmazás bezárása"
-@@ -537,7 +537,7 @@
-     "message": "Példány megtekintése"
+@@ -534,7 +534,7 @@
+     "message": "Folytasd itt"
    },
    "app.hosting.update-required.description": {
 -    "message": "Frissítened kell, hogy használhasd a Modrinth Hostingot a Modrinth Appon keresztül"
@@ -21536,7 +21548,7 @@ index 7a382f9..48485f2 100644
    },
    "app.hosting.update-required.download": {
      "message": "Letöltés a frissítéshez"
-@@ -546,7 +546,7 @@
+@@ -543,7 +543,7 @@
      "message": "Izgatott Modrinth bot"
    },
    "app.hosting.update-required.title": {
@@ -21545,7 +21557,7 @@ index 7a382f9..48485f2 100644
    },
    "app.install.phase.downloading_content": {
      "message": "A tartalom letöltése..."
-@@ -1794,7 +1794,7 @@
+@@ -1767,7 +1767,7 @@
      "message": "Frissítés megtekintése"
    },
    "app.settings.app-version": {
@@ -21554,7 +21566,7 @@ index 7a382f9..48485f2 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "A példány indításakor beállított környezeti változók."
-@@ -2898,7 +2898,7 @@
+@@ -2871,7 +2871,7 @@
      "message": "A hirdetések teszik lehetővé a Modrinth működését, és biztosítják a tartalomkészítők juttatásait. Partnereink sütiket tárolhatnak vagy érhetnek el az alkalmazásban a hirdetések személyre szabása és a teljesítmény mérése céljából. Alább leiratkozhatsz erről, illetve beállíthatod a preferenciáidat."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -21563,7 +21575,7 @@ index 7a382f9..48485f2 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Discord Rich Presence"
-@@ -3522,7 +3522,7 @@
+@@ -3495,7 +3495,7 @@
      "message": "Bekapcsolás"
    },
    "app.survey.body": {
@@ -21572,7 +21584,7 @@ index 7a382f9..48485f2 100644
    },
    "app.survey.footer": {
      "message": "A visszajelzésed közvetlenül a Modrinth csapatához kerül, és segít a jövőbeli frissítések alakításában!"
-@@ -3621,13 +3621,13 @@
+@@ -3594,13 +3594,13 @@
      "message": "Szinkronizált erőforráscsomagok"
    },
    "app.update-popup.body.download-complete": {
@@ -21589,7 +21601,7 @@ index 7a382f9..48485f2 100644
    },
    "app.update-popup.changelog": {
      "message": "Változásnapló"
-@@ -3816,7 +3816,7 @@
+@@ -3789,7 +3789,7 @@
      "message": "Megosztott példány leválasztása"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -21599,11 +21611,11 @@ index 7a382f9..48485f2 100644
    "instance.action.create-shortcut": {
      "message": "Parancsikon létrehozása"
 diff --git a/apps/app-frontend/src/locales/id-ID/index.json b/apps/app-frontend/src/locales/id-ID/index.json
-index 7a5e336..f24c6cc 100644
+index daea4e3..aaf7a5b 100644
 --- a/apps/app-frontend/src/locales/id-ID/index.json
 +++ b/apps/app-frontend/src/locales/id-ID/index.json
-@@ -342,7 +342,7 @@
-     "message": "Lihat instans"
+@@ -339,7 +339,7 @@
+     "message": "Instans baru"
    },
    "app.hosting.update-required.title": {
 -    "message": "Modrinth App membutuhkan pembaruan"
@@ -21611,7 +21623,7 @@ index 7a5e336..f24c6cc 100644
    },
    "app.install.phase.downloading_content": {
      "message": "Mengunduh konten"
-@@ -684,13 +684,13 @@
+@@ -672,13 +672,13 @@
      "message": "Pemilih rupa"
    },
    "app.update-popup.body.download-complete": {
@@ -21629,7 +21641,7 @@ index 7a5e336..f24c6cc 100644
    "app.update-popup.changelog": {
      "message": "Catatan perubahan"
 diff --git a/apps/app-frontend/src/locales/it-IT/index.json b/apps/app-frontend/src/locales/it-IT/index.json
-index 2ccc887..4680ae2 100644
+index d6ed2ff..206b157 100644
 --- a/apps/app-frontend/src/locales/it-IT/index.json
 +++ b/apps/app-frontend/src/locales/it-IT/index.json
 @@ -222,7 +222,7 @@
@@ -21641,7 +21653,7 @@ index 2ccc887..4680ae2 100644
    },
    "app.behavior-settings.refocus-on-game-close.title": {
      "message": "Riapri l'app alla chiusura del gioco"
-@@ -654,7 +654,7 @@
+@@ -642,7 +642,7 @@
      "message": "Modifiche non ancora condivise"
    },
    "app.instance.admonitions.shared-instance.owner-update-body": {
@@ -21650,7 +21662,7 @@ index 2ccc887..4680ae2 100644
    },
    "app.instance.admonitions.shared-instance.owner-update-button": {
      "message": "Scarica"
-@@ -1533,7 +1533,7 @@
+@@ -1512,7 +1512,7 @@
      "message": "Inviato da un'altra installazione"
    },
    "app.modal.update-to-play.owner-description": {
@@ -21659,7 +21671,7 @@ index 2ccc887..4680ae2 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "Aggiornamento disponibile"
-@@ -1851,7 +1851,7 @@
+@@ -1824,7 +1824,7 @@
      "message": "Condividi i server con chi vuoi"
    },
    "app.settings.app-version": {
@@ -21668,7 +21680,7 @@ index 2ccc887..4680ae2 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "Le variabili d'ambiente impostate all'avvio di un'istanza."
-@@ -2964,7 +2964,7 @@
+@@ -2937,7 +2937,7 @@
      "message": "Le pubblicità sostengono Modrinth e finanziano i creatori. I nostri partner potrebbero memorizzare o accedere ai cookie per personalizzare gli annunci e misurarne le prestazioni. Puoi negare il consenso o gestire le tue preferenze qui sotto."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -21677,7 +21689,7 @@ index 2ccc887..4680ae2 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Rich Presence su Discord"
-@@ -2976,7 +2976,7 @@
+@@ -2949,7 +2949,7 @@
      "message": "Abilita telemetria"
    },
    "app.settings.privacy.telemetry.installation-id.description": {
@@ -21686,7 +21698,7 @@ index 2ccc887..4680ae2 100644
    },
    "app.settings.privacy.telemetry.installation-id.title": {
      "message": "ID installazione"
-@@ -3024,7 +3024,7 @@
+@@ -2997,7 +2997,7 @@
      "message": "Ripristina al predefinito"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -21695,7 +21707,7 @@ index 2ccc887..4680ae2 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-body": {
      "message": "Non potrai usare l'app durante il processo. Potrebbe richiedere alcuni minuti."
-@@ -3729,7 +3729,7 @@
+@@ -3702,7 +3702,7 @@
      "message": "Spostamento cartella app..."
    },
    "app.survey.body": {
@@ -21704,7 +21716,7 @@ index 2ccc887..4680ae2 100644
    },
    "app.survey.footer": {
      "message": "Le tue risposte andranno direttamente al team di Modrinth e aiuteranno a guidare gli aggiornamenti futuri!"
-@@ -3828,13 +3828,13 @@
+@@ -3801,13 +3801,13 @@
      "message": "Pacchetti di risorse sincronizzati"
    },
    "app.update-popup.body.download-complete": {
@@ -21721,7 +21733,7 @@ index 2ccc887..4680ae2 100644
    },
    "app.update-popup.changelog": {
      "message": "Novità"
-@@ -4557,7 +4557,7 @@
+@@ -4527,7 +4527,7 @@
      "message": "Errore di connessione"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -21731,7 +21743,7 @@ index 2ccc887..4680ae2 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Impossibile inviare l'aggiornamento"
 diff --git a/apps/app-frontend/src/locales/ja-JP/index.json b/apps/app-frontend/src/locales/ja-JP/index.json
-index d8d930a..ed2f4a5 100644
+index 23dc594..92f3dd9 100644
 --- a/apps/app-frontend/src/locales/ja-JP/index.json
 +++ b/apps/app-frontend/src/locales/ja-JP/index.json
 @@ -165,7 +165,7 @@
@@ -21752,8 +21764,8 @@ index d8d930a..ed2f4a5 100644
    },
    "app.behavior-settings.refocus-on-game-close.title": {
      "message": "Minecraftが閉じられたときにアプリをフォーカスする"
-@@ -537,7 +537,7 @@
-     "message": "インスタンスを表示"
+@@ -534,7 +534,7 @@
+     "message": "さっそく遊ぶ"
    },
    "app.hosting.update-required.description": {
 -    "message": "Modrinth Hostingを利用するには、Modrinth Appを更新してください"
@@ -21761,7 +21773,7 @@ index d8d930a..ed2f4a5 100644
    },
    "app.hosting.update-required.download": {
      "message": "ダウンロードして更新"
-@@ -546,7 +546,7 @@
+@@ -543,7 +543,7 @@
      "message": "ワクワクしているModrinth Bot"
    },
    "app.hosting.update-required.title": {
@@ -21770,7 +21782,7 @@ index d8d930a..ed2f4a5 100644
    },
    "app.install.phase.downloading_content": {
      "message": "コンテンツをダウンロード中"
-@@ -654,7 +654,7 @@
+@@ -642,7 +642,7 @@
      "message": "変更はまだ共有されていません"
    },
    "app.instance.admonitions.shared-instance.owner-update-body": {
@@ -21779,7 +21791,7 @@ index d8d930a..ed2f4a5 100644
    },
    "app.instance.admonitions.shared-instance.owner-update-button": {
      "message": "アップデートをダウンロード"
-@@ -1851,7 +1851,7 @@
+@@ -1824,7 +1824,7 @@
      "message": "フレンドとサーバーを共有する"
    },
    "app.settings.app-version": {
@@ -21788,7 +21800,7 @@ index d8d930a..ed2f4a5 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "インスタンス起動時に設定される環境変数"
-@@ -2964,7 +2964,7 @@
+@@ -2937,7 +2937,7 @@
      "message": "Modrinthは広告収益によって運営され、クリエイターへの報酬もその収益から支払われています。当社のパートナーは、広告のパーソナライズや効果測定のために、アプリ内でCookieを保存・利用する場合があります。この機能は下のボタンから個別に拒否や許可または変更することができます。"
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -21797,7 +21809,7 @@ index d8d930a..ed2f4a5 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Discord Rich Presence"
-@@ -3024,7 +3024,7 @@
+@@ -2997,7 +2997,7 @@
      "message": "デフォルトに戻す"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -21806,7 +21818,7 @@ index d8d930a..ed2f4a5 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-body": {
      "message": "データの移動中はModrinthアプリを使用できません。しばらく時間がかかる場合があります。"
-@@ -3090,7 +3090,7 @@
+@@ -3063,7 +3063,7 @@
      "message": "パスのコピーに失敗しました"
    },
    "app.settings.resource-management.app-directory.pending": {
@@ -21815,7 +21827,7 @@ index d8d930a..ed2f4a5 100644
    },
    "app.settings.resource-management.app-directory.title": {
      "message": "アプリのディレクトリ"
-@@ -3732,7 +3732,7 @@
+@@ -3705,7 +3705,7 @@
      "message": "アプリディレクトリを移動しています…"
    },
    "app.survey.body": {
@@ -21824,7 +21836,7 @@ index d8d930a..ed2f4a5 100644
    },
    "app.survey.footer": {
      "message": "このフィードバックはModrinthチームに直接届けられ、今後のアップデートの改善に役立てられます！"
-@@ -3831,13 +3831,13 @@
+@@ -3804,13 +3804,13 @@
      "message": "同期されたリソースパック"
    },
    "app.update-popup.body.download-complete": {
@@ -21842,7 +21854,7 @@ index d8d930a..ed2f4a5 100644
    "app.update-popup.changelog": {
      "message": "更新履歴"
 diff --git a/apps/app-frontend/src/locales/ko-KR/index.json b/apps/app-frontend/src/locales/ko-KR/index.json
-index 2569c68..8f16179 100644
+index fbbff94..2f55192 100644
 --- a/apps/app-frontend/src/locales/ko-KR/index.json
 +++ b/apps/app-frontend/src/locales/ko-KR/index.json
 @@ -162,7 +162,7 @@
@@ -21863,8 +21875,8 @@ index 2569c68..8f16179 100644
    },
    "app.behavior-settings.refocus-on-game-close.title": {
      "message": "Minecraft를 닫을 때 앱 다시 띄우기"
-@@ -528,7 +528,7 @@
-     "message": "인스턴스 보기"
+@@ -525,7 +525,7 @@
+     "message": "빠른 플레이"
    },
    "app.hosting.update-required.description": {
 -    "message": "업데이트해야 Modrinth App을 통해 Modrinth Hosting을 사용할 수 있습니다"
@@ -21872,7 +21884,7 @@ index 2569c68..8f16179 100644
    },
    "app.hosting.update-required.download": {
      "message": "다운로드하여 업데이트"
-@@ -537,7 +537,7 @@
+@@ -534,7 +534,7 @@
      "message": "들뜬 Modrinth Bot"
    },
    "app.hosting.update-required.title": {
@@ -21881,7 +21893,7 @@ index 2569c68..8f16179 100644
    },
    "app.install.phase.downloading_content": {
      "message": "콘텐츠 다운로드 중"
-@@ -645,7 +645,7 @@
+@@ -633,7 +633,7 @@
      "message": "변경 사항이 아직 공유되지 않았습니다"
    },
    "app.instance.admonitions.shared-instance.owner-update-body": {
@@ -21890,7 +21902,7 @@ index 2569c68..8f16179 100644
    },
    "app.instance.admonitions.shared-instance.owner-update-button": {
      "message": "업데이트 다운로드"
-@@ -1407,7 +1407,7 @@
+@@ -1386,7 +1386,7 @@
      "message": "게시 취소 및 {count}개의 공유 인스턴스 떠나기"
    },
    "app.library.unpublish-shared-instance.modal.admonition-body": {
@@ -21899,7 +21911,7 @@ index 2569c68..8f16179 100644
    },
    "app.library.unpublish-shared-instance.modal.admonition-header": {
      "message": "{count, plural, one {공유 인스턴스 게시 취소} other {#개의 공유 인스턴스 게시 취소}}"
-@@ -1521,7 +1521,7 @@
+@@ -1500,7 +1500,7 @@
      "message": "다른 설치 환경에서 업로드됨"
    },
    "app.modal.update-to-play.owner-description": {
@@ -21908,7 +21920,7 @@ index 2569c68..8f16179 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "업데이트 가능"
-@@ -1836,7 +1836,7 @@
+@@ -1809,7 +1809,7 @@
      "message": "친구에게 서버 공유"
    },
    "app.settings.app-version": {
@@ -21917,7 +21929,7 @@ index 2569c68..8f16179 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "인스턴스를 실행할 때 설정되는 환경 변수입니다."
-@@ -2940,7 +2940,7 @@
+@@ -2913,7 +2913,7 @@
      "message": "광고는 Modrinth가 운영될 수 있도록 하며, 크리에이터에게 지급되는 보상을 지원합니다. 우리의 파트너는 앱에서 광고를 개인 맞춤으로 제공하고 성과를 측정하기 위해 쿠키를 저장하거나 접근할 수 있습니다. 아래에서 거부하거나 환경 설정을 관리할 수 있습니다."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -21926,7 +21938,7 @@ index 2569c68..8f16179 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Discord 활동 상태"
-@@ -2976,10 +2976,10 @@
+@@ -2949,10 +2949,10 @@
      "message": "기본값으로 변경"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -21939,7 +21951,7 @@ index 2569c68..8f16179 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-header": {
      "message": "모든 파일이 옮겨집니다"
-@@ -3042,7 +3042,7 @@
+@@ -3015,7 +3015,7 @@
      "message": "경로 복사 실패"
    },
    "app.settings.resource-management.app-directory.pending": {
@@ -21948,7 +21960,7 @@ index 2569c68..8f16179 100644
    },
    "app.settings.resource-management.app-directory.title": {
      "message": "앱 경로"
-@@ -3591,7 +3591,7 @@
+@@ -3564,7 +3564,7 @@
      "message": "앱 디렉터리 이동 중..."
    },
    "app.survey.body": {
@@ -21957,7 +21969,7 @@ index 2569c68..8f16179 100644
    },
    "app.survey.footer": {
      "message": "이 피드백은 Modrinth 팀에 직접 전달되어 향후 업데이트에 반영됩니다!"
-@@ -3690,13 +3690,13 @@
+@@ -3663,13 +3663,13 @@
      "message": "동기화된 리소스 팩"
    },
    "app.update-popup.body.download-complete": {
@@ -21974,7 +21986,7 @@ index 2569c68..8f16179 100644
    },
    "app.update-popup.changelog": {
      "message": "변경 내역"
-@@ -3963,7 +3963,7 @@
+@@ -3936,7 +3936,7 @@
      "message": "공유 인스턴스 연동 해제"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -21983,7 +21995,7 @@ index 2569c68..8f16179 100644
    },
    "instance.action.create-shortcut": {
      "message": "바로가기 만들기"
-@@ -4380,7 +4380,7 @@
+@@ -4350,7 +4350,7 @@
      "message": "네트워크 오류"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -22014,7 +22026,7 @@ index be979b4..8e360b6 100644
    "app.update-popup.changelog": {
      "message": "Log perubahan"
 diff --git a/apps/app-frontend/src/locales/nl-NL/index.json b/apps/app-frontend/src/locales/nl-NL/index.json
-index 385bb49..b4275d6 100644
+index d252aa3..7690646 100644
 --- a/apps/app-frontend/src/locales/nl-NL/index.json
 +++ b/apps/app-frontend/src/locales/nl-NL/index.json
 @@ -222,7 +222,7 @@
@@ -22026,8 +22038,8 @@ index 385bb49..b4275d6 100644
    },
    "app.behavior-settings.refocus-on-game-close.title": {
      "message": "App opnieuw focussen bij sluiten van Minecraft"
-@@ -537,7 +537,7 @@
-     "message": "Bekijk instantie"
+@@ -534,7 +534,7 @@
+     "message": "Spring erin"
    },
    "app.hosting.update-required.description": {
 -    "message": "Je moet updaten om Modrinth Hosting te gebruiken via de Modrinth App"
@@ -22035,7 +22047,7 @@ index 385bb49..b4275d6 100644
    },
    "app.hosting.update-required.download": {
      "message": "Update aan het downloaden"
-@@ -654,7 +654,7 @@
+@@ -642,7 +642,7 @@
      "message": "Je wijzigingen zijn nog niet gedeeld"
    },
    "app.instance.admonitions.shared-instance.owner-update-body": {
@@ -22044,7 +22056,7 @@ index 385bb49..b4275d6 100644
    },
    "app.instance.admonitions.shared-instance.owner-update-button": {
      "message": "Download update"
-@@ -1416,7 +1416,7 @@
+@@ -1395,7 +1395,7 @@
      "message": "Stoppen met delen en verlaten van {count} gedeelde instanties"
    },
    "app.library.unpublish-shared-instance.modal.admonition-body": {
@@ -22053,7 +22065,7 @@ index 385bb49..b4275d6 100644
    },
    "app.library.unpublish-shared-instance.modal.admonition-header": {
      "message": "{count, plural, one {Delen van instantie wordt gestopt...} other {Delen van # instanties wordt gestopt...}}"
-@@ -1530,7 +1530,7 @@
+@@ -1509,7 +1509,7 @@
      "message": "Gepusht vanaf een andere installatie"
    },
    "app.modal.update-to-play.owner-description": {
@@ -22062,7 +22074,7 @@ index 385bb49..b4275d6 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "Update beschikbaar"
-@@ -3003,7 +3003,7 @@
+@@ -2976,7 +2976,7 @@
      "message": "Wijzigen naar standaard"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -22071,7 +22083,7 @@ index 385bb49..b4275d6 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-body": {
      "message": "Je kunt de Modrinth-app niet gebruiken terwijl we je gegevens verplaatsen. Dit kan even duren."
-@@ -3063,7 +3063,7 @@
+@@ -3036,7 +3036,7 @@
      "message": "Fout bij het kopiëren van het pad"
    },
    "app.settings.resource-management.app-directory.pending": {
@@ -22080,7 +22092,7 @@ index 385bb49..b4275d6 100644
    },
    "app.settings.resource-management.app-directory.title": {
      "message": "App-folder"
-@@ -3702,13 +3702,13 @@
+@@ -3675,13 +3675,13 @@
      "message": "Gesyncte bronpakketten"
    },
    "app.update-popup.body.download-complete": {
@@ -22096,7 +22108,7 @@ index 385bb49..b4275d6 100644
    },
    "app.update-popup.changelog": {
      "message": "Wijzigingen"
-@@ -4323,7 +4323,7 @@
+@@ -4293,7 +4293,7 @@
      "message": "Netwerkfout"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -22106,7 +22118,7 @@ index 385bb49..b4275d6 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Update pushen mislukt"
 diff --git a/apps/app-frontend/src/locales/no-NO/index.json b/apps/app-frontend/src/locales/no-NO/index.json
-index 73c681b..3f5cc86 100644
+index c5fe0a0..4a57024 100644
 --- a/apps/app-frontend/src/locales/no-NO/index.json
 +++ b/apps/app-frontend/src/locales/no-NO/index.json
 @@ -162,7 +162,7 @@
@@ -22128,11 +22140,11 @@ index 73c681b..3f5cc86 100644
    "app.behavior-settings.refocus-on-game-close.title": {
      "message": "Refokuser appen når Minecraft lukkes"
 diff --git a/apps/app-frontend/src/locales/pl-PL/index.json b/apps/app-frontend/src/locales/pl-PL/index.json
-index a777001..6b68988 100644
+index a3add0f..f43924f 100644
 --- a/apps/app-frontend/src/locales/pl-PL/index.json
 +++ b/apps/app-frontend/src/locales/pl-PL/index.json
-@@ -537,7 +537,7 @@
-     "message": "Pokaż instancję"
+@@ -534,7 +534,7 @@
+     "message": "Wskocz do gry"
    },
    "app.hosting.update-required.description": {
 -    "message": "Musisz pobrać aktualizacje, by móc korzystać z Modrinth Hosting poprzez Modrinth App"
@@ -22140,7 +22152,7 @@ index a777001..6b68988 100644
    },
    "app.hosting.update-required.download": {
      "message": "Pobierz aktualizację"
-@@ -546,7 +546,7 @@
+@@ -543,7 +543,7 @@
      "message": "Podekscytowany Modrinth Bot"
    },
    "app.hosting.update-required.title": {
@@ -22149,7 +22161,7 @@ index a777001..6b68988 100644
    },
    "app.install.phase.downloading_content": {
      "message": "Pobieranie zawartości"
-@@ -1839,7 +1839,7 @@
+@@ -1812,7 +1812,7 @@
      "message": "Udostępniaj serwery znajomym"
    },
    "app.settings.app-version": {
@@ -22158,7 +22170,7 @@ index a777001..6b68988 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "Zmienne środowiskowe ustawione podczas uruchamiania instancji."
-@@ -2952,7 +2952,7 @@
+@@ -2925,7 +2925,7 @@
      "message": "Reklamy pozwalają na dalsze działanie Modrinth i finansują dochody dla twórców. Nasi partnerzy mogą gromadzić albo uzyskiwać dostęp do plików cookies w celu personalizacji reklam i mierzenia skuteczności."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -22167,7 +22179,7 @@ index a777001..6b68988 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Discord Rich Presence"
-@@ -3015,7 +3015,7 @@
+@@ -2988,7 +2988,7 @@
      "message": "Gdzie aplikacja Modrinth przechowuje instancje i inne pliki."
    },
    "app.settings.resource-management.app-directory.modal.admonition-body": {
@@ -22176,7 +22188,7 @@ index a777001..6b68988 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-header": {
      "message": "Wszystkie twoje pliki zostaną przeniesione"
-@@ -3819,13 +3819,13 @@
+@@ -3792,13 +3792,13 @@
      "message": "Synchronizowane paczki zasobów"
    },
    "app.update-popup.body.download-complete": {
@@ -22193,7 +22205,7 @@ index a777001..6b68988 100644
    },
    "app.update-popup.changelog": {
      "message": "Dziennik zmian"
-@@ -4092,7 +4092,7 @@
+@@ -4065,7 +4065,7 @@
      "message": "Odłącz wspólną instancję"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -22202,7 +22214,7 @@ index a777001..6b68988 100644
    },
    "instance.action.create-shortcut": {
      "message": "Utwórz skrót"
-@@ -4548,7 +4548,7 @@
+@@ -4518,7 +4518,7 @@
      "message": "Błąd sieci"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -22212,7 +22224,7 @@ index a777001..6b68988 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Nie udało się przesłać aktualizacji"
 diff --git a/apps/app-frontend/src/locales/pt-BR/index.json b/apps/app-frontend/src/locales/pt-BR/index.json
-index dd8d365..5b719f2 100644
+index ad47c80..4011250 100644
 --- a/apps/app-frontend/src/locales/pt-BR/index.json
 +++ b/apps/app-frontend/src/locales/pt-BR/index.json
 @@ -165,7 +165,7 @@
@@ -22233,8 +22245,8 @@ index dd8d365..5b719f2 100644
    },
    "app.behavior-settings.refocus-on-game-close.title": {
      "message": "Retornar ao aplicativo quando o Minecraft fechar"
-@@ -537,7 +537,7 @@
-     "message": "Ver instância"
+@@ -534,7 +534,7 @@
+     "message": "Entrar"
    },
    "app.hosting.update-required.description": {
 -    "message": "Você precisa atualizar para usar o Modrinth Hosting através do Modrinth App"
@@ -22242,7 +22254,7 @@ index dd8d365..5b719f2 100644
    },
    "app.hosting.update-required.download": {
      "message": "Baixar para atualizar"
-@@ -546,7 +546,7 @@
+@@ -543,7 +543,7 @@
      "message": "Modrinth Bot animado"
    },
    "app.hosting.update-required.title": {
@@ -22251,7 +22263,7 @@ index dd8d365..5b719f2 100644
    },
    "app.install.phase.downloading_content": {
      "message": "Instalando conteúdo"
-@@ -654,7 +654,7 @@
+@@ -642,7 +642,7 @@
      "message": "Suas alterações ainda não foram compartilhadas"
    },
    "app.instance.admonitions.shared-instance.owner-update-body": {
@@ -22260,7 +22272,7 @@ index dd8d365..5b719f2 100644
    },
    "app.instance.admonitions.shared-instance.owner-update-button": {
      "message": "Baixar atualização"
-@@ -1416,7 +1416,7 @@
+@@ -1395,7 +1395,7 @@
      "message": "Despublique e deixe {count} instâncias compartilhadas"
    },
    "app.library.unpublish-shared-instance.modal.admonition-body": {
@@ -22269,7 +22281,7 @@ index dd8d365..5b719f2 100644
    },
    "app.library.unpublish-shared-instance.modal.admonition-header": {
      "message": "{count, plural, one {Despublicando uma instância compartilhada} other {Despublicando # instâncias compartilhadas}}"
-@@ -1533,7 +1533,7 @@
+@@ -1512,7 +1512,7 @@
      "message": "Enviado de outra instalação"
    },
    "app.modal.update-to-play.owner-description": {
@@ -22278,7 +22290,7 @@ index dd8d365..5b719f2 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "Atualização disponível"
-@@ -1851,7 +1851,7 @@
+@@ -1824,7 +1824,7 @@
      "message": "Compartilhar servidores com amigos"
    },
    "app.settings.app-version": {
@@ -22287,7 +22299,7 @@ index dd8d365..5b719f2 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "As variáveis do ambiente definidas ao iniciar uma instância."
-@@ -2964,7 +2964,7 @@
+@@ -2937,7 +2937,7 @@
      "message": "Anúncios tornam o Modrinth possível e financiam os pagamentos dos criadores. Nossos parceiros talvez armazenem ou acessem os cookies no aplicativo para personalizar anúncios e medir o desempenho. Você pode recusar ou gerenciar suas preferências abaixo."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -22296,7 +22308,7 @@ index dd8d365..5b719f2 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Presença Rica do Discord"
-@@ -3024,7 +3024,7 @@
+@@ -2997,7 +2997,7 @@
      "message": "Alterar para o padrão"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -22305,7 +22317,7 @@ index dd8d365..5b719f2 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-body": {
      "message": "Você não poderá usar o aplicativo Modrinth enquanto transferimos seus dados. Isso pode levar algum tempo."
-@@ -3090,7 +3090,7 @@
+@@ -3063,7 +3063,7 @@
      "message": "Falha ao copiar o caminho"
    },
    "app.settings.resource-management.app-directory.pending": {
@@ -22314,7 +22326,7 @@ index dd8d365..5b719f2 100644
    },
    "app.settings.resource-management.app-directory.title": {
      "message": "Diretório de aplicativo"
-@@ -3732,7 +3732,7 @@
+@@ -3705,7 +3705,7 @@
      "message": "Movendo seu diretório do aplicativo..."
    },
    "app.survey.body": {
@@ -22323,7 +22335,7 @@ index dd8d365..5b719f2 100644
    },
    "app.survey.footer": {
      "message": "Este comentário vai diretamente para a equipe Modrinth e ajudará a guiar futuras atualizações!"
-@@ -3831,13 +3831,13 @@
+@@ -3804,13 +3804,13 @@
      "message": "Pacotes de recursos sincronizados"
    },
    "app.update-popup.body.download-complete": {
@@ -22340,7 +22352,7 @@ index dd8d365..5b719f2 100644
    },
    "app.update-popup.changelog": {
      "message": "Mudanças"
-@@ -4104,7 +4104,7 @@
+@@ -4077,7 +4077,7 @@
      "message": "Desvincular instância compartilhada"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -22349,7 +22361,7 @@ index dd8d365..5b719f2 100644
    },
    "instance.action.create-shortcut": {
      "message": "Criar atalho"
-@@ -4560,7 +4560,7 @@
+@@ -4530,7 +4530,7 @@
      "message": "Erro de conexão"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -22359,7 +22371,7 @@ index dd8d365..5b719f2 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Falha ao enviar atualização"
 diff --git a/apps/app-frontend/src/locales/pt-PT/index.json b/apps/app-frontend/src/locales/pt-PT/index.json
-index 37052b1..7e1299d 100644
+index 60396d5..14af91e 100644
 --- a/apps/app-frontend/src/locales/pt-PT/index.json
 +++ b/apps/app-frontend/src/locales/pt-PT/index.json
 @@ -162,7 +162,7 @@
@@ -22371,7 +22383,7 @@ index 37052b1..7e1299d 100644
    },
    "app.appearance-settings.minimize-launcher.title": {
      "message": "Minimizar app"
-@@ -1368,13 +1368,13 @@
+@@ -1353,13 +1353,13 @@
      "message": "Pode removê-lo apenas desta instância ou de todas as instâncias sincronizadas. Se o remover apenas desta instância, as substituições serão ativadas e esta instância deixará de receber as alterações sincronizadas para estes tipos de conteúdo."
    },
    "app.update-popup.body.download-complete": {
@@ -22389,11 +22401,11 @@ index 37052b1..7e1299d 100644
    "app.update-popup.changelog": {
      "message": "Lista de alterações"
 diff --git a/apps/app-frontend/src/locales/ru-RU/index.json b/apps/app-frontend/src/locales/ru-RU/index.json
-index 9f97d05..2f23d72 100644
+index d027390..8c7bbdc 100644
 --- a/apps/app-frontend/src/locales/ru-RU/index.json
 +++ b/apps/app-frontend/src/locales/ru-RU/index.json
-@@ -537,7 +537,7 @@
-     "message": "Посмотреть сборку"
+@@ -534,7 +534,7 @@
+     "message": "Недавнее"
    },
    "app.hosting.update-required.description": {
 -    "message": "Обновитесь, чтобы использовать Modrinth Hosting через Modrinth App"
@@ -22401,7 +22413,7 @@ index 9f97d05..2f23d72 100644
    },
    "app.hosting.update-required.download": {
      "message": "Скачать и обновить"
-@@ -546,7 +546,7 @@
+@@ -543,7 +543,7 @@
      "message": "Восторженный Modrinth Bot"
    },
    "app.hosting.update-required.title": {
@@ -22410,7 +22422,7 @@ index 9f97d05..2f23d72 100644
    },
    "app.install.phase.downloading_content": {
      "message": "Скачивание контента"
-@@ -654,7 +654,7 @@
+@@ -642,7 +642,7 @@
      "message": "Изменения не отправлены"
    },
    "app.instance.admonitions.shared-instance.owner-update-body": {
@@ -22419,7 +22431,7 @@ index 9f97d05..2f23d72 100644
    },
    "app.instance.admonitions.shared-instance.owner-update-button": {
      "message": "Скачать обновление"
-@@ -1521,7 +1521,7 @@
+@@ -1500,7 +1500,7 @@
      "message": "Отправлено из другой установки"
    },
    "app.modal.update-to-play.owner-description": {
@@ -22428,7 +22440,7 @@ index 9f97d05..2f23d72 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "Доступно обновление"
-@@ -1836,7 +1836,7 @@
+@@ -1809,7 +1809,7 @@
      "message": "Поделиться серверами с друзьями"
    },
    "app.settings.app-version": {
@@ -22437,7 +22449,7 @@ index 9f97d05..2f23d72 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "Переменные среды при запуске игры."
-@@ -2961,7 +2961,7 @@
+@@ -2934,7 +2934,7 @@
      "message": "Включить телеметрию"
    },
    "app.settings.privacy.telemetry.installation-id.description": {
@@ -22446,7 +22458,7 @@ index 9f97d05..2f23d72 100644
    },
    "app.settings.privacy.telemetry.installation-id.title": {
      "message": "ID установки"
-@@ -3009,10 +3009,10 @@
+@@ -2982,10 +2982,10 @@
      "message": "Сбросить"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -22459,7 +22471,7 @@ index 9f97d05..2f23d72 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-header": {
      "message": "Все ваши файлы будут перемещены"
-@@ -3075,7 +3075,7 @@
+@@ -3048,7 +3048,7 @@
      "message": "Не удалось скопировать путь"
    },
    "app.settings.resource-management.app-directory.pending": {
@@ -22468,7 +22480,7 @@ index 9f97d05..2f23d72 100644
    },
    "app.settings.resource-management.app-directory.title": {
      "message": "Каталог приложения"
-@@ -3717,7 +3717,7 @@
+@@ -3690,7 +3690,7 @@
      "message": "Перемещаем каталог приложения..."
    },
    "app.survey.body": {
@@ -22477,7 +22489,7 @@ index 9f97d05..2f23d72 100644
    },
    "app.survey.footer": {
      "message": "Этот отзыв будет доставлен напрямую команде Modrinth и поможет разрабатывать будущие обновления!"
-@@ -4542,7 +4542,7 @@
+@@ -4512,7 +4512,7 @@
      "message": "Ошибка сети"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -22487,7 +22499,7 @@ index 9f97d05..2f23d72 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Не удалось отправить изменения"
 diff --git a/apps/app-frontend/src/locales/sr-CS/index.json b/apps/app-frontend/src/locales/sr-CS/index.json
-index d724c48..757fd81 100644
+index d8f54d0..2bbd13a 100644
 --- a/apps/app-frontend/src/locales/sr-CS/index.json
 +++ b/apps/app-frontend/src/locales/sr-CS/index.json
 @@ -165,7 +165,7 @@
@@ -22500,7 +22512,7 @@ index d724c48..757fd81 100644
    "app.appearance-settings.minimize-launcher.title": {
      "message": "Smanji aplikaciju"
 diff --git a/apps/app-frontend/src/locales/sv-SE/index.json b/apps/app-frontend/src/locales/sv-SE/index.json
-index d049918..30b1948 100644
+index b2bdcd0..3568f9c 100644
 --- a/apps/app-frontend/src/locales/sv-SE/index.json
 +++ b/apps/app-frontend/src/locales/sv-SE/index.json
 @@ -165,7 +165,7 @@
@@ -22512,8 +22524,8 @@ index d049918..30b1948 100644
    },
    "app.appearance-settings.minimize-launcher.title": {
      "message": "Minimera app"
-@@ -531,7 +531,7 @@
-     "message": "Visa instans"
+@@ -528,7 +528,7 @@
+     "message": "Hoppa in"
    },
    "app.hosting.update-required.description": {
 -    "message": "Du behöver uppdatera för att använda Modrinth Hosting genom Modrinth App"
@@ -22521,7 +22533,7 @@ index d049918..30b1948 100644
    },
    "app.hosting.update-required.download": {
      "message": "Ladda ner för att uppdatera"
-@@ -540,7 +540,7 @@
+@@ -537,7 +537,7 @@
      "message": "Exalterad Modrinth-bot"
    },
    "app.hosting.update-required.title": {
@@ -22530,7 +22542,7 @@ index d049918..30b1948 100644
    },
    "app.install.phase.downloading_content": {
      "message": "Laddar ner innehåll"
-@@ -1788,7 +1788,7 @@
+@@ -1761,7 +1761,7 @@
      "message": "Dela servrar med vänner"
    },
    "app.settings.app-version": {
@@ -22539,7 +22551,7 @@ index d049918..30b1948 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "Miljövariabler som anges när en instans startas."
-@@ -2796,7 +2796,7 @@
+@@ -2769,7 +2769,7 @@
      "message": "Annonser gör Modrinth möjligt och finansierar utbetalningar till skapare. Våra partner kan lagra eller komma åt kakor i appen för att rikta annonser och mäta statistik. Du kan välja bort eller hantera dina inställningar nedan."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -22548,7 +22560,7 @@ index d049918..30b1948 100644
    },
    "app.settings.privacy.telemetry.title": {
      "message": "Telemetri"
-@@ -2819,6 +2819,9 @@
+@@ -2792,6 +2792,9 @@
    "app.settings.resource-management.app-database-backups.title": {
      "message": "Säkerhetskopior av appdatabas"
    },
@@ -22558,7 +22570,7 @@ index d049918..30b1948 100644
    "app.settings.resource-management.app-directory.modal.new": {
      "message": "Ny"
    },
-@@ -3282,7 +3285,7 @@
+@@ -3255,7 +3258,7 @@
      "message": "Växla på"
    },
    "app.survey.body": {
@@ -22567,7 +22579,7 @@ index d049918..30b1948 100644
    },
    "app.survey.footer": {
      "message": "Den här återkopplingen kommer gå direkt till Modrinth-teamet och hjälper till att vägleda framtida uppdateringar!"
-@@ -3357,13 +3360,13 @@
+@@ -3330,13 +3333,13 @@
      "message": "Synkroniserade resurspaket"
    },
    "app.update-popup.body.download-complete": {
@@ -22584,7 +22596,7 @@ index d049918..30b1948 100644
    },
    "app.update-popup.changelog": {
      "message": "Ändringslogg"
-@@ -3546,7 +3549,7 @@
+@@ -3519,7 +3522,7 @@
      "message": "Avlänka delad instans"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -22594,7 +22606,7 @@ index d049918..30b1948 100644
    "instance.action.create-shortcut": {
      "message": "Skapa genväg"
 diff --git a/apps/app-frontend/src/locales/th-TH/index.json b/apps/app-frontend/src/locales/th-TH/index.json
-index ed3ad6b..27a1e44 100644
+index f1c2f04..a3bf0fd 100644
 --- a/apps/app-frontend/src/locales/th-TH/index.json
 +++ b/apps/app-frontend/src/locales/th-TH/index.json
 @@ -165,7 +165,7 @@
@@ -22607,7 +22619,7 @@ index ed3ad6b..27a1e44 100644
    "app.appearance-settings.minimize-launcher.title": {
      "message": "ย่อแอปให้เล็กสุด"
 diff --git a/apps/app-frontend/src/locales/tr-TR/index.json b/apps/app-frontend/src/locales/tr-TR/index.json
-index d778cca..ee9adba 100644
+index b2b1c35..5056dd6 100644
 --- a/apps/app-frontend/src/locales/tr-TR/index.json
 +++ b/apps/app-frontend/src/locales/tr-TR/index.json
 @@ -222,7 +222,7 @@
@@ -22619,8 +22631,8 @@ index d778cca..ee9adba 100644
    },
    "app.behavior-settings.refocus-on-game-close.title": {
      "message": "Minecraft kapandığında uygulamaya yeniden odaklan"
-@@ -537,7 +537,7 @@
-     "message": "Kurulumu göster"
+@@ -534,7 +534,7 @@
+     "message": "Hemen Katıl"
    },
    "app.hosting.update-required.description": {
 -    "message": "Modrinth Hosting'i Modrinth App'ten kullanmak için güncellemeniz gerekiyor"
@@ -22628,7 +22640,7 @@ index d778cca..ee9adba 100644
    },
    "app.hosting.update-required.download": {
      "message": "Güncellemeyi indir"
-@@ -546,7 +546,7 @@
+@@ -543,7 +543,7 @@
      "message": "Heyecanlı Modrinth Botu"
    },
    "app.hosting.update-required.title": {
@@ -22637,7 +22649,7 @@ index d778cca..ee9adba 100644
    },
    "app.install.phase.downloading_content": {
      "message": "İçerik indiriliyor"
-@@ -654,7 +654,7 @@
+@@ -642,7 +642,7 @@
      "message": "Değişiklikler henüz paylaşılmadı"
    },
    "app.instance.admonitions.shared-instance.owner-update-body": {
@@ -22646,7 +22658,7 @@ index d778cca..ee9adba 100644
    },
    "app.instance.admonitions.shared-instance.owner-update-button": {
      "message": "Güncellemeyi indir"
-@@ -1416,7 +1416,7 @@
+@@ -1395,7 +1395,7 @@
      "message": "Paylaşılan kurulumun paylaşımını kaldır {count} ve bunlardan ayrıl"
    },
    "app.library.unpublish-shared-instance.modal.admonition-body": {
@@ -22655,7 +22667,7 @@ index d778cca..ee9adba 100644
    },
    "app.library.unpublish-shared-instance.modal.admonition-header": {
      "message": "{count, plural, one {Paylaşılan oturum paylaşımdan kaldırılıyor} other {Paylaşılan # oturum paylaşımdan kaldırılıyor}}"
-@@ -1533,7 +1533,7 @@
+@@ -1512,7 +1512,7 @@
      "message": "Diğer oturumdan yüklendi"
    },
    "app.modal.update-to-play.owner-description": {
@@ -22664,7 +22676,7 @@ index d778cca..ee9adba 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "Güncelleme mevcut"
-@@ -2961,7 +2961,7 @@
+@@ -2934,7 +2934,7 @@
      "message": "Reklamlar, Modrinth'i mümkün kılıyor ve içerik üreticilerine yapılan ödemeleri finanse ediyor. Partnerlerimiz, reklamları kişiselleştirmek ve performansı ölçmek amacıyla uygulama içinde çerez depolayabilir veya bunlara erişebilir. Aşağıdan tercihinizi yönetebilir veya vazgeçebilirsiniz."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -22673,7 +22685,7 @@ index d778cca..ee9adba 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Discord Rich Presence"
-@@ -3327,7 +3327,7 @@
+@@ -3300,7 +3300,7 @@
      "message": "Aç"
    },
    "app.survey.body": {
@@ -22682,7 +22694,7 @@ index d778cca..ee9adba 100644
    },
    "app.survey.footer": {
      "message": "Bu geri bildirim doğrudan Modrinth ekibine gidecek ve gelecek güncellemeleri şekillendirecek!"
-@@ -3342,13 +3342,13 @@
+@@ -3315,13 +3315,13 @@
      "message": "Merhaba Modrinth kullanıcısı!"
    },
    "app.update-popup.body.download-complete": {
@@ -22699,7 +22711,7 @@ index d778cca..ee9adba 100644
    },
    "app.update-popup.changelog": {
      "message": "Yama Notları"
-@@ -3537,7 +3537,7 @@
+@@ -3510,7 +3510,7 @@
      "message": "Paylaşımlı örneğin bağlantısını kaldır"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -22709,7 +22721,7 @@ index d778cca..ee9adba 100644
    "instance.action.create-shortcut": {
      "message": "Kısayol oluştur"
 diff --git a/apps/app-frontend/src/locales/uk-UA/index.json b/apps/app-frontend/src/locales/uk-UA/index.json
-index c7339e8..d578725 100644
+index 406f4cc..3fa7967 100644
 --- a/apps/app-frontend/src/locales/uk-UA/index.json
 +++ b/apps/app-frontend/src/locales/uk-UA/index.json
 @@ -165,7 +165,7 @@
@@ -22730,7 +22742,7 @@ index c7339e8..d578725 100644
    },
    "app.behavior-settings.refocus-on-game-close.title": {
      "message": "Повернути фокус при закритті Minecraft"
-@@ -546,7 +546,7 @@
+@@ -543,7 +543,7 @@
      "message": "Схвильований бот Modrinth"
    },
    "app.hosting.update-required.title": {
@@ -22739,7 +22751,7 @@ index c7339e8..d578725 100644
    },
    "app.install.phase.downloading_content": {
      "message": "Завантаження вмісту"
-@@ -654,7 +654,7 @@
+@@ -642,7 +642,7 @@
      "message": "Ви ще не поділилися своїми змінами"
    },
    "app.instance.admonitions.shared-instance.owner-update-body": {
@@ -22748,7 +22760,7 @@ index c7339e8..d578725 100644
    },
    "app.instance.admonitions.shared-instance.owner-update-button": {
      "message": "Завантажити оновлення"
-@@ -1524,7 +1524,7 @@
+@@ -1503,7 +1503,7 @@
      "message": "Опубліковано з іншої інсталяції"
    },
    "app.modal.update-to-play.owner-description": {
@@ -22757,7 +22769,7 @@ index c7339e8..d578725 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "Доступне оновлення"
-@@ -1842,7 +1842,7 @@
+@@ -1815,7 +1815,7 @@
      "message": "Поділитися серверами з друзями"
    },
    "app.settings.app-version": {
@@ -22766,7 +22778,7 @@ index c7339e8..d578725 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "Змінні середовища встановлюються, коли примірник запускається."
-@@ -2955,7 +2955,7 @@
+@@ -2928,7 +2928,7 @@
      "message": "Реклама підтримує існування Modrinth і фінансує виплати творцям. Наші партнери можуть зберігати й отримувати доступ до cookie в застосунку, щоб персоналізувати рекламу та збирати метрики. Ви можете відмовитися від них або керувати налаштуваннями нижче."
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -22775,7 +22787,7 @@ index c7339e8..d578725 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Discord Rich Presence"
-@@ -2967,7 +2967,7 @@
+@@ -2940,7 +2940,7 @@
      "message": "Увімкнути телеметрію"
    },
    "app.settings.privacy.telemetry.installation-id.description": {
@@ -22784,7 +22796,7 @@ index c7339e8..d578725 100644
    },
    "app.settings.privacy.telemetry.installation-id.title": {
      "message": "Ідентифікатор інсталяції"
-@@ -3015,10 +3015,10 @@
+@@ -2988,10 +2988,10 @@
      "message": "Змінити на усталену"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -22797,7 +22809,7 @@ index c7339e8..d578725 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-header": {
      "message": "Усі ваші файли буде перенесено"
-@@ -3081,7 +3081,7 @@
+@@ -3054,7 +3054,7 @@
      "message": "Не вдалося скопіювати шлях"
    },
    "app.settings.resource-management.app-directory.pending": {
@@ -22806,7 +22818,7 @@ index c7339e8..d578725 100644
    },
    "app.settings.resource-management.app-directory.title": {
      "message": "Каталог застосунку"
-@@ -3723,7 +3723,7 @@
+@@ -3696,7 +3696,7 @@
      "message": "Переносимо директорію застосунку…"
    },
    "app.survey.body": {
@@ -22815,7 +22827,7 @@ index c7339e8..d578725 100644
    },
    "app.survey.footer": {
      "message": "Цей відгук надійде безпосередньо команді Modrinth і допоможе у створенні майбутніх оновлень!"
-@@ -3822,13 +3822,13 @@
+@@ -3795,13 +3795,13 @@
      "message": "Синхронізовані пакети ресурсів"
    },
    "app.update-popup.body.download-complete": {
@@ -22832,7 +22844,7 @@ index c7339e8..d578725 100644
    },
    "app.update-popup.changelog": {
      "message": "Список змін"
-@@ -4095,7 +4095,7 @@
+@@ -4068,7 +4068,7 @@
      "message": "Відвʼязування спільного примірника"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -22841,7 +22853,7 @@ index c7339e8..d578725 100644
    },
    "instance.action.create-shortcut": {
      "message": "Створити ярлик"
-@@ -4551,7 +4551,7 @@
+@@ -4521,7 +4521,7 @@
      "message": "Помилка мережі"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -22851,7 +22863,7 @@ index c7339e8..d578725 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Не вдалося опублікувати оновлення"
 diff --git a/apps/app-frontend/src/locales/zh-CN/index.json b/apps/app-frontend/src/locales/zh-CN/index.json
-index 86e3c47..b189941 100644
+index a5ce9d2..a206e46 100644
 --- a/apps/app-frontend/src/locales/zh-CN/index.json
 +++ b/apps/app-frontend/src/locales/zh-CN/index.json
 @@ -165,7 +165,7 @@
@@ -22876,8 +22888,8 @@ index 86e3c47..b189941 100644
    },
    "app.behavior-settings.startup-and-navigation.title": {
      "message": "启动与导航"
-@@ -537,7 +537,7 @@
-     "message": "查看实例"
+@@ -534,7 +534,7 @@
+     "message": "快速开始"
    },
    "app.hosting.update-required.description": {
 -    "message": "你需要更新才能通过 Modrinth App 使用 Modrinth Hosting"
@@ -22885,7 +22897,7 @@ index 86e3c47..b189941 100644
    },
    "app.hosting.update-required.download": {
      "message": "更新升级"
-@@ -546,7 +546,7 @@
+@@ -543,7 +543,7 @@
      "message": "兴奋的 Modrinth Bot"
    },
    "app.hosting.update-required.title": {
@@ -22894,7 +22906,7 @@ index 86e3c47..b189941 100644
    },
    "app.install.phase.downloading_content": {
      "message": "正在下载内容"
-@@ -1416,7 +1416,7 @@
+@@ -1395,7 +1395,7 @@
      "message": "取消发布并离开{count}个共享实例"
    },
    "app.library.unpublish-shared-instance.modal.admonition-body": {
@@ -22903,7 +22915,7 @@ index 86e3c47..b189941 100644
    },
    "app.library.unpublish-shared-instance.modal.admonition-header": {
      "message": "{count, plural, other {正在取消发布#个共享实例}}"
-@@ -1533,7 +1533,7 @@
+@@ -1512,7 +1512,7 @@
      "message": "从其它地方安装推送"
    },
    "app.modal.update-to-play.owner-description": {
@@ -22912,7 +22924,7 @@ index 86e3c47..b189941 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "有可用的更新"
-@@ -1851,7 +1851,7 @@
+@@ -1824,7 +1824,7 @@
      "message": "与好友共享服务器"
    },
    "app.settings.app-version": {
@@ -22921,7 +22933,7 @@ index 86e3c47..b189941 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "启动实例时设置的环境变量。"
-@@ -2964,7 +2964,7 @@
+@@ -2937,7 +2937,7 @@
      "message": "广告使 Modrinth 得以运营，并为创作者报酬提供资金支持。我们的合作伙伴可能会在应用中存储或访问 Cookie，以便实现广告个性化和效果衡量。您可以在下方选择退出或管理您的偏好设置。"
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -22930,7 +22942,7 @@ index 86e3c47..b189941 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Discord Rich Presence"
-@@ -3024,10 +3024,10 @@
+@@ -2997,10 +2997,10 @@
      "message": "恢复为默认值"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -22943,7 +22955,7 @@ index 86e3c47..b189941 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-header": {
      "message": "您所有的文件都将被移动"
-@@ -3732,7 +3732,7 @@
+@@ -3705,7 +3705,7 @@
      "message": "正在移动您的程序目录……"
    },
    "app.survey.body": {
@@ -22952,7 +22964,7 @@ index 86e3c47..b189941 100644
    },
    "app.survey.footer": {
      "message": "此反馈将直接发送给Modrinth团队，为今后的更新提供指导！"
-@@ -3831,13 +3831,13 @@
+@@ -3804,13 +3804,13 @@
      "message": "同步的资源包"
    },
    "app.update-popup.body.download-complete": {
@@ -22969,7 +22981,7 @@ index 86e3c47..b189941 100644
    },
    "app.update-popup.changelog": {
      "message": "更新日志"
-@@ -4104,7 +4104,7 @@
+@@ -4077,7 +4077,7 @@
      "message": "解除共享实例关联"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -22978,7 +22990,7 @@ index 86e3c47..b189941 100644
    },
    "instance.action.create-shortcut": {
      "message": "创建快捷方式"
-@@ -4560,7 +4560,7 @@
+@@ -4530,7 +4530,7 @@
      "message": "网络错误"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -22988,7 +23000,7 @@ index 86e3c47..b189941 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "无法推送更新"
 diff --git a/apps/app-frontend/src/locales/zh-TW/index.json b/apps/app-frontend/src/locales/zh-TW/index.json
-index f8f6b9e..351a5a5 100644
+index 416a232..f2a945b 100644
 --- a/apps/app-frontend/src/locales/zh-TW/index.json
 +++ b/apps/app-frontend/src/locales/zh-TW/index.json
 @@ -165,7 +165,7 @@
@@ -23009,8 +23021,8 @@ index f8f6b9e..351a5a5 100644
    },
    "app.behavior-settings.refocus-on-game-close.title": {
      "message": "Minecraft 關閉後開啟應用程式"
-@@ -537,7 +537,7 @@
-     "message": "查看實例"
+@@ -534,7 +534,7 @@
+     "message": "繼續遊玩"
    },
    "app.hosting.update-required.description": {
 -    "message": "你需要更新才能透過 Modrinth App 使用 Modrinth Hosting"
@@ -23018,7 +23030,7 @@ index f8f6b9e..351a5a5 100644
    },
    "app.hosting.update-required.download": {
      "message": "下載即可更新"
-@@ -546,7 +546,7 @@
+@@ -543,7 +543,7 @@
      "message": "興奮的 Modrinth Bot"
    },
    "app.hosting.update-required.title": {
@@ -23027,7 +23039,7 @@ index f8f6b9e..351a5a5 100644
    },
    "app.install.phase.downloading_content": {
      "message": "正在下載內容"
-@@ -654,7 +654,7 @@
+@@ -642,7 +642,7 @@
      "message": "變更尚未共用"
    },
    "app.instance.admonitions.shared-instance.owner-update-body": {
@@ -23036,7 +23048,7 @@ index f8f6b9e..351a5a5 100644
    },
    "app.instance.admonitions.shared-instance.owner-update-button": {
      "message": "下載更新"
-@@ -1404,7 +1404,7 @@
+@@ -1383,7 +1383,7 @@
      "message": "取消發布並離開 {count} 個共用實例"
    },
    "app.library.unpublish-shared-instance.modal.admonition-body": {
@@ -23045,7 +23057,7 @@ index f8f6b9e..351a5a5 100644
    },
    "app.library.unpublish-shared-instance.modal.admonition-header": {
      "message": "{count, plural, =1 {取消發布共用實例} other {取消發布 # 個共用實例}}"
-@@ -1521,7 +1521,7 @@
+@@ -1500,7 +1500,7 @@
      "message": "已從另一部裝置推送"
    },
    "app.modal.update-to-play.owner-description": {
@@ -23054,7 +23066,7 @@ index f8f6b9e..351a5a5 100644
    },
    "app.modal.update-to-play.owner-header": {
      "message": "有可用的更新"
-@@ -1839,7 +1839,7 @@
+@@ -1812,7 +1812,7 @@
      "message": "與好友共遊伺服器"
    },
    "app.settings.app-version": {
@@ -23063,7 +23075,7 @@ index f8f6b9e..351a5a5 100644
    },
    "app.settings.default-instance-options.environment-variables.description": {
      "message": "啟動實例時設定的環境變數。"
-@@ -2952,7 +2952,7 @@
+@@ -2925,7 +2925,7 @@
      "message": "廣告使 Modrinth 得以營運，並為創作者提供收益。我們的合作夥伴可能會在應用程式中儲存或存取 Cookie，以實現個人化廣告並衡量廣告成效。你可以在下方選擇退出或管理偏好設定。"
    },
    "app.settings.privacy.discord-rich-presence.description": {
@@ -23072,7 +23084,7 @@ index f8f6b9e..351a5a5 100644
    },
    "app.settings.privacy.discord-rich-presence.title": {
      "message": "Discord 豐富狀態"
-@@ -3012,10 +3012,10 @@
+@@ -2985,10 +2985,10 @@
      "message": "重設為預設值"
    },
    "app.settings.resource-management.app-directory.description": {
@@ -23085,7 +23097,7 @@ index f8f6b9e..351a5a5 100644
    },
    "app.settings.resource-management.app-directory.modal.admonition-header": {
      "message": "你的所有檔案將被移動"
-@@ -3078,7 +3078,7 @@
+@@ -3051,7 +3051,7 @@
      "message": "無法複製路徑"
    },
    "app.settings.resource-management.app-directory.pending": {
@@ -23094,7 +23106,7 @@ index f8f6b9e..351a5a5 100644
    },
    "app.settings.resource-management.app-directory.title": {
      "message": "應用程式資料夾"
-@@ -3720,7 +3720,7 @@
+@@ -3693,7 +3693,7 @@
      "message": "正在移動應用程式資料夾..."
    },
    "app.survey.body": {
@@ -23103,7 +23115,7 @@ index f8f6b9e..351a5a5 100644
    },
    "app.survey.footer": {
      "message": "你的回覆將直接傳送給 Modrinth 團隊，作為未來更新方向的指引！"
-@@ -3819,13 +3819,13 @@
+@@ -3792,13 +3792,13 @@
      "message": "已同步資源包"
    },
    "app.update-popup.body.download-complete": {
@@ -23120,7 +23132,7 @@ index f8f6b9e..351a5a5 100644
    },
    "app.update-popup.changelog": {
      "message": "更新日誌"
-@@ -4092,7 +4092,7 @@
+@@ -4065,7 +4065,7 @@
      "message": "取消連結共用實例"
    },
    "installation-settings.unpublish-shared-instance.modal.admonition-body": {
@@ -23129,7 +23141,7 @@ index f8f6b9e..351a5a5 100644
    },
    "instance.action.create-shortcut": {
      "message": "建立捷徑"
-@@ -4548,7 +4548,7 @@
+@@ -4518,7 +4518,7 @@
      "message": "網路錯誤"
    },
    "instance.shared-instance.owner-behind.text": {
@@ -23151,7 +23163,7 @@ index f80f6c8..fc7e554 100644
  import { setupErrorReporting } from '@/helpers/error-reporting'
  import { debugStartup, traceStartupStep } from '@/helpers/startup-debug'
 diff --git a/apps/app-frontend/src/pages/Index.vue b/apps/app-frontend/src/pages/Index.vue
-index 45bbc6e..c9b6b63 100644
+index 8f0e032..79a9b9a 100644
 --- a/apps/app-frontend/src/pages/Index.vue
 +++ b/apps/app-frontend/src/pages/Index.vue
 @@ -16,6 +16,9 @@ import { onBeforeRouteLeave } from 'vue-router'
@@ -23164,7 +23176,7 @@ index 45bbc6e..c9b6b63 100644
  import RecentWorldsList from '@/components/ui/world/RecentWorldsList.vue'
  import { useAppSettings } from '@/composables/use-app-settings.ts'
  import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
-@@ -121,10 +124,15 @@ function openPageContextMenu(event: MouseEvent) {
+@@ -125,10 +128,15 @@ function openPageContextMenu(event: MouseEvent) {
  	<WelcomeScreen v-if="isReady && !hasCreatedInstance" @skip="skipWelcomeScreen" />
  	<div
  		v-else-if="isReady"
@@ -23181,7 +23193,7 @@ index 45bbc6e..c9b6b63 100644
  		<RecentWorldsList
  			v-if="recentInstances?.length > 0 && appSettings.showJumpIn"
  			:recent-instances="recentInstances"
-@@ -133,3 +141,37 @@ function openPageContextMenu(event: MouseEvent) {
+@@ -137,3 +145,37 @@ function openPageContextMenu(event: MouseEvent) {
  		<ContextMenu ref="pageOptions" :label="formatMessage(messages.libraryActionsLabel)" />
  	</div>
  </template>
@@ -23297,10 +23309,10 @@ index d75a1c7..43ab2c2 100644
  		id: 'show-file',
  		label: formatMessage(commonMessages.showFileButton),
 diff --git a/apps/app-frontend/src/pages/instance/layout.vue b/apps/app-frontend/src/pages/instance/layout.vue
-index 137b610..a472871 100644
+index 88ecc11..9d3e0ed 100644
 --- a/apps/app-frontend/src/pages/instance/layout.vue
 +++ b/apps/app-frontend/src/pages/instance/layout.vue
-@@ -801,6 +801,15 @@ const handlePlayServer = async () => {
+@@ -764,6 +764,15 @@ const handlePlayServer = async () => {
  	}
  }
  
@@ -23314,8 +23326,8 @@ index 137b610..a472871 100644
 +}, {flush:'post'})
 +
  function openSettings(tab?: number) {
- 	settingsModal.value?.show(tab)
- }
+ 	if (!instance.value) return
+ 	openInstanceSettings(instance.value, tab)
 diff --git a/apps/app-frontend/src/platform/modrinth-client.ts b/apps/app-frontend/src/platform/modrinth-client.ts
 index 9e5afd7..a80b712 100644
 --- a/apps/app-frontend/src/platform/modrinth-client.ts
@@ -82341,6 +82353,19 @@ index 18eeba0..6d3e313 100644
  #[tauri::command]
  pub async fn instance_update_project(
      instance_id: &str,
+diff --git a/apps/app/src/api/shortcuts/linux.rs b/apps/app/src/api/shortcuts/linux.rs
+index 4c3ffc8..d83a75b 100644
+--- a/apps/app/src/api/shortcuts/linux.rs
++++ b/apps/app/src/api/shortcuts/linux.rs
+@@ -17,7 +17,7 @@ pub(super) async fn create_shortcut(
+ 			Type=Application\n\
+ 			Name={}\n\
+ 			Exec={} {}\n\
+-			Icon=ModrinthApp\n\
++			Icon=io.github.nekkoyatoo.nekkorinth\n\
+ 			Terminal=false\n\
+ 			Categories=Game;\n",
+             escape_desktop_entry_value(&format!("Launch {profile_name}")),
 diff --git a/apps/app/src/desktop_apps.rs b/apps/app/src/desktop_apps.rs
 new file mode 100644
 index 0000000..94167a2
@@ -82527,6 +82552,25 @@ index 0000000..4002256
 +        bytes.extend_from_slice(&chunk);
 +    }
 +    Ok(bytes)
++}
+diff --git a/apps/app/tauri-zorin.conf.json b/apps/app/tauri-zorin.conf.json
+new file mode 100644
+index 0000000..4abc27b
+--- /dev/null
++++ b/apps/app/tauri-zorin.conf.json
+@@ -0,0 +1,13 @@
++{
++	"identifier": "io.github.nekkoyatoo.nekkorinth",
++	"version": "0.24.2",
++	"bundle": {
++		"targets": ["deb", "appimage"],
++		"fileAssociations": [],
++		"linux": {
++			"appimage": {
++				"bundleMediaFramework": true
++			}
++		}
++	}
 +}
 diff --git a/apps/app/tauri.conf.json b/apps/app/tauri.conf.json
 index 4ab54b5..00129ac 100644
@@ -83554,7 +83598,7 @@ index 22cfb38..bc1e436 100644
  		class="@container relative border border-solid border-surface-4 shadow-sm overflow-clip"
  		:class="[flat ? 'border-x-0' : 'rounded-[20px]', isStuck || hideHeader ? 'border-t-0' : '']"
 diff --git a/packages/ui/src/layouts/shared/content-tab/layout.vue b/packages/ui/src/layouts/shared/content-tab/layout.vue
-index fbe69e7..89fc250 100644
+index 43c31d9..e874a5e 100644
 --- a/packages/ui/src/layouts/shared/content-tab/layout.vue
 +++ b/packages/ui/src/layouts/shared/content-tab/layout.vue
 @@ -1174,9 +1174,9 @@ const confirmUnlinkModal = ref<InstanceType<typeof ConfirmUnlinkModal>>()
