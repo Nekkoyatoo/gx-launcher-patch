@@ -42,6 +42,17 @@ jobs:
           java-version: '17'
       - name: Build .deb and AppImage
         run: bash Build-Nekkorinth-Zorin.sh
+      - name: Verify Linux package branding
+        run: |
+          deb=$(find dist/zorin -maxdepth 1 -name '*.deb' -print -quit)
+          test -n "$deb"
+          dpkg-deb --extract "$deb" "$RUNNER_TEMP/nekkorinth-package"
+          test -x "$RUNNER_TEMP/nekkorinth-package/usr/bin/Nekkorinth"
+          test -f "$RUNNER_TEMP/nekkorinth-package/usr/share/icons/hicolor/128x128/apps/Nekkorinth.png"
+          desktop="$RUNNER_TEMP/nekkorinth-package/usr/share/applications/Nekkorinth.desktop"
+          grep -qx 'Exec=Nekkorinth' "$desktop"
+          grep -qx 'Icon=Nekkorinth' "$desktop"
+          test -n "$(find dist/zorin -maxdepth 1 -name '*.AppImage' -print -quit)"
       - uses: actions/upload-artifact@v4
         with:
           name: Nekkorinth-Zorin-x86_64
