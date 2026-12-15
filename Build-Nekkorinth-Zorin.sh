@@ -22,10 +22,10 @@ git apply --check --binary "$SCRIPT_DIR/GX-Launcher.patch"
 git apply --binary "$SCRIPT_DIR/GX-Launcher.patch"
 cp packages/app-lib/.env.prod packages/app-lib/.env
 pnpm install --frozen-lockfile
-pnpm --filter=@modrinth/app run tauri build --config tauri-zorin.conf.json
+pnpm --filter=@modrinth/app run tauri build --config tauri-zorin.conf.json -- --profile release-with-thin-lto
 
 shopt -s nullglob
-bundles=(target/release/bundle/deb/*.deb target/release/bundle/appimage/*.AppImage)
+bundles=(target/release-with-thin-lto/bundle/deb/*.deb target/release-with-thin-lto/bundle/appimage/*.AppImage)
 if (( ${#bundles[@]} == 0 )); then
   printf 'No Linux packages were produced.\n' >&2
   exit 1
