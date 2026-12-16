@@ -23309,25 +23309,40 @@ index d75a1c7..43ab2c2 100644
  		id: 'show-file',
  		label: formatMessage(commonMessages.showFileButton),
 diff --git a/apps/app-frontend/src/pages/instance/layout.vue b/apps/app-frontend/src/pages/instance/layout.vue
-index 88ecc11..9d3e0ed 100644
+index 88ecc11..7767d25 100644
 --- a/apps/app-frontend/src/pages/instance/layout.vue
 +++ b/apps/app-frontend/src/pages/instance/layout.vue
-@@ -764,6 +764,15 @@ const handlePlayServer = async () => {
- 	}
+@@ -117,7 +117,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
+ import { useOnline } from '@vueuse/core'
+ import dayjs from 'dayjs'
+ import relativeTime from 'dayjs/plugin/relativeTime'
+-import { computed, type ComputedRef, onUnmounted, ref, shallowRef, watch } from 'vue'
++import { computed, type ComputedRef, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
+ import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
+ 
+ import ExportModal from '@/components/ui/ExportModal.vue'
+@@ -769,6 +769,21 @@ function openSettings(tab?: number) {
+ 	openInstanceSettings(instance.value, tab)
  }
  
-+watch([settingsModal, () => route.query.showSettings], ([modal, requested]) => {
-+	if (modal && requested === '1') {
-+		modal.show()
-+		const query = { ...route.query }
-+		delete query.showSettings
-+		void router.replace({ query })
-+	}
-+}, {flush:'post'})
++function openSettingsFromQuery() {
++	if (!instance.value || route.query.showSettings !== '1') return
++	openInstanceSettings(instance.value)
++	const query = { ...route.query }
++	delete query.showSettings
++	void router.replace({ query })
++}
 +
- function openSettings(tab?: number) {
- 	if (!instance.value) return
- 	openInstanceSettings(instance.value, tab)
++watch([instance, () => route.query.showSettings], openSettingsFromQuery, { flush: 'post' })
++
++onMounted(async () => {
++	await nextTick()
++	openSettingsFromQuery()
++})
++
+ watch(
+ 	[instance, () => route.query.settings],
+ 	([currentInstance, settings]) => {
 diff --git a/apps/app-frontend/src/platform/modrinth-client.ts b/apps/app-frontend/src/platform/modrinth-client.ts
 index 9e5afd7..a80b712 100644
 --- a/apps/app-frontend/src/platform/modrinth-client.ts

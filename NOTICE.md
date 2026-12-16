@@ -22,3 +22,5 @@ https://github.com/modrinth/code/blob/v0.24.2/COPYING.md and each package's
 COPYING.md before distributing a built executable.
 
 The cat reference was supplied by the maintainer. AI image editing produced the transparent cutout used for the launcher icon.
+
+FrostShodoww (Discord) provided the Zorin OS instance-settings navigation fix with AI assistance.

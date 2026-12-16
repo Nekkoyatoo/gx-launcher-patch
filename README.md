@@ -121,6 +121,8 @@ Open **Settings > Appearance** to explore the theme, wallpaper, and visual effec
 
 ### Zorin OS installation
 
+The existing Actions artifact predates the instance-settings navigation fix. To include the fix, build from the current source using the instructions below.
+
 1. Open the latest successful [Zorin build run](https://github.com/Nekkoyatoo/gx-launcher-patch/actions/workflows/build-zorin.yml) and download the **Nekkorinth-Zorin-x86_64** artifact.
 2. Extract the ZIP and install the `.deb` with Zorin's software installer. Alternatively, make the AppImage executable and run it.
 3. Open Nekkorinth from the application menu. Your existing official Modrinth installation is separate.
@@ -163,7 +165,7 @@ Playback depends on WebView2 on Windows and WebKitGTK/GStreamer on Linux. Try an
 
 ## Verification
 
-The v0.24.2 patch applies cleanly to a fresh upstream source tree, and the frontend type check passes. The Linux package build runs on Ubuntu 24.04 in GitHub Actions. The earlier v0.24.1 port passed a Windows source build, an offline profile persistence test, and an authentication rate-limit classification test.
+The initial v0.24.2 port applied cleanly to upstream source, passed the frontend type check, and produced Linux packages on Ubuntu 24.04 in GitHub Actions. The later instance-settings navigation fix was incorporated by source review from a Zorin user's patch; no new build or tests were run for this update. The earlier v0.24.1 port passed a Windows source build, an offline profile persistence test, and an authentication rate-limit classification test.
 
 ## Contributing
 
@@ -176,6 +178,8 @@ Bug reports and focused pull requests are welcome. Include your OS version, upst
 Distributed under **GPL-3.0-only**. Original modifications and accompanying scripts are maintained by Nekkoyatoo. Upstream contributors retain their copyrights.
 
 Based on the Modrinth App and its shared libraries. AI coding tools assisted with implementation, debugging, and documentation.
+
+Thanks to **FrostShodoww** (Discord) for providing the Zorin OS instance-settings navigation fix with AI assistance.
 
 Nekkorinth uses a transparent cat mascot supplied by the maintainer, its own wordmark,
 loading screen, app title, and API identification. The cat cutout was refined with AI image editing.
