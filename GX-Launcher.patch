@@ -27,7 +27,7 @@ index 50867a41..3befab2c 100644
  		<link rel="stylesheet" href="/src/assets/stylesheets/global.scss" />
  	</head>
 diff --git a/apps/app-frontend/src/App.vue b/apps/app-frontend/src/App.vue
-index 4b4a045c..077e4290 100644
+index 4b4a045c..ae01838e 100644
 --- a/apps/app-frontend/src/App.vue
 +++ b/apps/app-frontend/src/App.vue
 @@ -1,7 +1,6 @@
@@ -38,11 +38,12 @@ index 4b4a045c..077e4290 100644
  	ArrowLeftRightIcon,
  	CompassIcon,
  	ImageIcon,
-@@ -92,6 +91,15 @@ import SharedInstanceInviteHandler from '@/components/ui/shared-instances/shared
+@@ -92,6 +91,16 @@ import SharedInstanceInviteHandler from '@/components/ui/shared-instances/shared
  import SplashScreen from '@/components/ui/SplashScreen.vue'
  import SurveyPopup from '@/components/ui/SurveyPopup.vue'
  import { useCheckDisableMouseover } from '@/composables/macCssFix.js'
 +import { applyHomePalette } from '@/features/settings/display/theme-presets'
++import HolidayOverlay from '@/features/settings/display/holiday-overlay.vue'
 +import MusicEffects from '@/features/settings/display/music-effects.vue'
 +import HomeWallpaper from '@/features/settings/display/home-wallpaper.vue'
 +import '@/features/settings/display/wallpaper-accent'
@@ -54,7 +55,7 @@ index 4b4a045c..077e4290 100644
  import { useAppEvent } from '@/composables/use-app-event'
  import { useAppSettings } from '@/composables/use-app-settings.ts'
  import { useError } from '@/composables/use-error.js'
-@@ -114,14 +122,7 @@ import AppSettingsModal from '@/features/settings/app-settings-modal/index.vue'
+@@ -114,14 +123,7 @@ import AppSettingsModal from '@/features/settings/app-settings-modal/index.vue'
  import { provideSettingsActions } from '@/features/settings/settings-actions'
  import NewUpdateModal from '@/features/updates/new-update-modal/index.vue'
  import { getAccountAppearance, rememberAccountAppearance } from '@/helpers/account-appearance.ts'
@@ -70,7 +71,7 @@ index 4b4a045c..077e4290 100644
  import { check_reachable } from '@/helpers/auth.js'
  import { get_user, get_user_many, get_version } from '@/helpers/cache.js'
  import { gameSettingsQueryOptions } from '@/helpers/game-options'
-@@ -157,7 +158,6 @@ import {
+@@ -157,7 +159,6 @@ import {
  	syncedServersQueryOptions,
  } from '@/helpers/synced-options'
  import { syncedPackQueryOptions } from '@/helpers/synced-packs'
@@ -78,7 +79,7 @@ index 4b4a045c..077e4290 100644
  import { get_user_preferences } from '@/helpers/user-preferences.ts'
  import { parse_modrinth_user_link } from '@/helpers/users'
  import {
-@@ -297,11 +297,20 @@ useAppEvent(
+@@ -297,11 +298,20 @@ useAppEvent(
  	appEvents,
  )
  
@@ -101,7 +102,7 @@ index 4b4a045c..077e4290 100644
  
  const tauriApiClient = createAppClient()
  provideModrinthClient(tauriApiClient)
-@@ -319,12 +328,6 @@ const serverPlay = {
+@@ -319,12 +329,6 @@ const serverPlay = {
  	},
  }
  provideServerPlay(serverPlay)
@@ -114,7 +115,7 @@ index 4b4a045c..077e4290 100644
  useQuery({
  	queryKey: computed(() => instanceKeys.sharedEligibility(credentials.value?.user?.id)),
  	queryFn: can_current_user_use_shared_instances,
-@@ -335,20 +338,10 @@ useQuery({
+@@ -335,20 +339,10 @@ useQuery({
  	refetchOnWindowFocus: false,
  	refetchOnReconnect: false,
  })
@@ -137,7 +138,7 @@ index 4b4a045c..077e4290 100644
  	floatingActionBarOffsets: {
  		left: ref(APP_LEFT_NAV_WIDTH),
  		right: computed(() => (sidebarVisible.value ? `${APP_SIDEBAR_WIDTH}px` : '0px')),
-@@ -518,11 +511,6 @@ onMounted(async () => {
+@@ -518,11 +512,6 @@ onMounted(async () => {
  	}
  
  	await useCheckDisableMouseover()
@@ -149,7 +150,7 @@ index 4b4a045c..077e4290 100644
  
  	document.querySelector('body').addEventListener('click', handleClick)
  	document.querySelector('body').addEventListener('auxclick', handleAuxClick)
-@@ -573,27 +561,6 @@ const messages = defineMessages({
+@@ -573,27 +562,6 @@ const messages = defineMessages({
  		defaultMessage:
  			'Minecraft authentication servers may be down right now. Check your internet connection and try again later.',
  	},
@@ -177,7 +178,7 @@ index 4b4a045c..077e4290 100644
  	home: {
  		id: 'app.nav.home',
  		defaultMessage: 'Home',
-@@ -646,61 +613,8 @@ const messages = defineMessages({
+@@ -646,61 +614,8 @@ const messages = defineMessages({
  		id: 'app.restarting',
  		defaultMessage: 'Restarting...',
  	},
@@ -239,7 +240,7 @@ index 4b4a045c..077e4290 100644
  async function setupApp() {
  	tags.initialize()
  	await traceStartupStep('Initialize onboarding checklist', () => onboardingChecklist.initialize())
-@@ -979,6 +893,7 @@ const newUpdateModal = ref()
+@@ -979,6 +894,7 @@ const newUpdateModal = ref()
  
  const settingsActions = provideSettingsActions({
  	openSettings: () => appSettingsModal.value?.show(),
@@ -247,7 +248,7 @@ index 4b4a045c..077e4290 100644
  	openProfile: () => appSettingsModal.value?.showProfile(),
  	openFeatureFlags: () => appSettingsModal.value?.showFeatureFlags(),
  	openSyncedOptions: () => appSettingsModal.value?.showSyncedOptions(),
-@@ -1314,16 +1229,6 @@ const modrinthAccountMenuOptions = computed(() => [
+@@ -1314,16 +1230,6 @@ const modrinthAccountMenuOptions = computed(() => [
  		icon: UserIcon,
  		action: () => router.push(`/user/${encodeURIComponent(credentials.value.user.username)}`),
  	},
@@ -264,7 +265,7 @@ index 4b4a045c..077e4290 100644
  	{
  		id: 'add-friend',
  		label: formatMessage(messages.addFriend),
-@@ -1382,24 +1287,6 @@ async function fetchIntercomToken() {
+@@ -1382,24 +1288,6 @@ async function fetchIntercomToken() {
  	return await response.json()
  }
  
@@ -289,7 +290,7 @@ index 4b4a045c..077e4290 100644
  onMounted(() => {
  	invoke('show_window')
  
-@@ -1601,16 +1488,16 @@ const updatePopupMessages = defineMessages({
+@@ -1601,16 +1489,16 @@ const updatePopupMessages = defineMessages({
  	},
  	meteredBody: {
  		id: 'app.update-popup.body.metered',
@@ -309,7 +310,7 @@ index 4b4a045c..077e4290 100644
  	},
  	reload: {
  		id: 'app.update-popup.reload',
-@@ -1978,6 +1865,8 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+@@ -1978,6 +1866,8 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
  	<TooltipDirective />
  	<SplashScreen v-if="!stateFailed" ref="splashScreen" data-tauri-drag-region />
  	<div id="teleports"></div>
@@ -318,7 +319,7 @@ index 4b4a045c..077e4290 100644
  	<AccountSwitchOverlay :show="isSwitchingAccount" />
  	<div
  		v-if="stateInitialized"
-@@ -2033,9 +1922,11 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+@@ -2033,9 +1923,11 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
  		<InstanceActionModals ref="instanceActionModals" />
  		<SharedInstanceModals ref="sharedInstanceModals" />
  		<div
@@ -330,7 +331,7 @@ index 4b4a045c..077e4290 100644
  				v-tooltip.right="formatMessage(messages.home)"
  				to="/"
  				:is-primary="(route) => route.path === '/'"
-@@ -2047,6 +1938,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+@@ -2047,6 +1939,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
  				<PlayIcon class="ml-0.5" />
  			</NavButton>
  			<NavButton
@@ -338,7 +339,7 @@ index 4b4a045c..077e4290 100644
  				v-tooltip.right="formatMessage(commonMessages.discoverContentLabel)"
  				to="/browse/modpack"
  				:is-primary="() => route.path.startsWith('/browse') && !route.query.i && !route.query.sid"
-@@ -2057,20 +1949,21 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+@@ -2057,20 +1950,21 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
  				<CompassIcon />
  			</NavButton>
  			<NavButton
@@ -362,7 +363,7 @@ index 4b4a045c..077e4290 100644
  				v-tooltip.right="formatMessage(messages.modrinthHosting)"
  				to="/hosting/manage"
  				:is-primary="(r) => r.path === '/hosting/manage' || r.path === '/hosting/manage/'"
-@@ -2085,7 +1978,8 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+@@ -2085,7 +1979,8 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
  			<suspense>
  				<QuickInstanceSwitcher>
  					<NavButton
@@ -372,7 +373,7 @@ index 4b4a045c..077e4290 100644
  						:to="() => installationModal?.show()"
  						:disabled="offline"
  					>
-@@ -2094,12 +1988,13 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+@@ -2094,12 +1989,13 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
  				</QuickInstanceSwitcher>
  			</suspense>
  			<NavButton
@@ -387,7 +388,7 @@ index 4b4a045c..077e4290 100644
  				v-if="credentials === undefined"
  				v-tooltip.right="profileButtonTooltip"
  				type="quiet"
-@@ -2162,7 +2057,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+@@ -2162,7 +2058,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
  			</TeleportOverflowMenu>
  			<NavButton v-else v-tooltip.right="profileButtonTooltip" :to="() => requestSignIn()">
  				<LogInIcon class="text-brand" />
@@ -396,7 +397,7 @@ index 4b4a045c..077e4290 100644
  		</div>
  		<AppTitleBar
  			:can-navigate-back="canNavigateBack"
-@@ -2180,7 +2075,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+@@ -2180,7 +2076,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
  			'disable-advanced-rendering': !appTheme.advancedRendering,
  		}"
  	>
@@ -405,7 +406,7 @@ index 4b4a045c..077e4290 100644
  			<SurveyPopup />
  			<div
  				class="loading-indicator-container h-8 fixed z-50 pointer-events-none"
-@@ -2236,8 +2131,6 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+@@ -2236,8 +2132,6 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
  		<AppSidebar
  			ref="sidebar"
  			:credentials="credentials"
@@ -414,6 +415,14 @@ index 4b4a045c..077e4290 100644
  			:visible="sidebarVisible"
  			:request-sign-in="() => requestSignIn()"
  			@create-instance="installationModal?.show()"
+@@ -2300,6 +2194,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+ 	<SharedInstanceLockNotice ref="sharedInstanceLockNotice" />
+ 	<InstallToPlayModal ref="installToPlayModal" :show-external-warnings="false" />
+ 	<UpdateToPlayModal ref="updateToPlayModal" :show-external-warnings="false" />
++	<HolidayOverlay />
+ </template>
+ 
+ <style lang="scss" scoped>
 diff --git a/apps/app-frontend/src/app/shell/gx-brand.vue b/apps/app-frontend/src/app/shell/gx-brand.vue
 new file mode 100644
 index 00000000..60798d4e
@@ -17484,6 +17493,96 @@ index 00000000..aee982b1
 +	font: 500 .875rem/1.5 ui-monospace, monospace; box-shadow: none; outline: none;
 +}
 +</style>
+diff --git a/apps/app-frontend/src/features/settings/display/holiday-overlay.vue b/apps/app-frontend/src/features/settings/display/holiday-overlay.vue
+new file mode 100644
+index 00000000..a99a45cc
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/holiday-overlay.vue
+@@ -0,0 +1,84 @@
++<script setup lang="ts">
++import { computed } from 'vue'
++import { holidayTheme } from './theme-presets'
++
++const motifs: Record<string, string[]> = {
++	Christmas: ['❄', '✦', '🎄', '❄', '✧', '🎁', '❄', '✦'],
++	Halloween: ['✦', '🎃', '🦇', '✧', '🕸', '🎃', '✦', '🦇'],
++	Easter: ['✿', '🥚', '✧', '🐇', '✿', '🥚', '✧', '✿'],
++	Diwali: ['✧', '🪔', '✦', '✨', '🪔', '✧', '✦', '✨'],
++	"St. Patrick's Day": ['☘', '✦', '☘', '✧', '☘', '✦', '☘', '✧'],
++	Thanksgiving: ['🍂', '✦', '🍁', '✧', '🌾', '🍂', '✦', '🍁'],
++}
++const symbols = computed(() => motifs[holidayTheme.name] ?? [])
++</script>
++
++<template>
++	<div v-if="holidayTheme.name && holidayTheme.decorations" class="holiday-overlay" aria-hidden="true">
++		<span v-for="(symbol, index) in symbols" :key="index" class="holiday-motif">{{ symbol }}</span>
++	</div>
++</template>
++
++<style>
++html[data-holiday-theme='Christmas'] { --holiday-trim: #e45e65; --holiday-spark: #a6e5bb; }
++html[data-holiday-theme='Halloween'] { --holiday-trim: #ffad5a; --holiday-spark: #c29be7; }
++html[data-holiday-theme='Easter'] { --holiday-trim: #a56bbb; --holiday-spark: #e78eb1; }
++html[data-holiday-theme='Diwali'] { --holiday-trim: #ffc06b; --holiday-spark: #fa9bcc; }
++html[data-holiday-theme="St. Patrick's Day"] { --holiday-trim: #d5ba61; --holiday-spark: #a1dfac; }
++html[data-holiday-theme='Thanksgiving'] { --holiday-trim: #efa65c; --holiday-spark: #e6c383; }
++
++html[data-holiday-decorations='true'][data-holiday-theme]:not([data-holiday-theme=''])
++	:where(button, [role='button'], [role='tab'], a[class*='button'], input[type='button'], input[type='submit'], input[type='reset'], select, .button-frame) {
++	background-image: radial-gradient(circle at 88% 18%, color-mix(in srgb, var(--holiday-spark) 23%, transparent) 0 2px, transparent 3px),
++		linear-gradient(115deg, color-mix(in srgb, var(--holiday-trim) 10%, transparent), transparent 42%, color-mix(in srgb, var(--holiday-spark) 12%, transparent)) !important;
++	outline: 1px solid color-mix(in srgb, var(--holiday-trim) 58%, transparent);
++	outline-offset: -2px;
++}
++html[data-holiday-decorations='true'][data-holiday-theme]:not([data-holiday-theme=''])
++	:where(.app-title-bar, .app-sidebar, .app-grid-navbar, [data-library-instance-card], .project-card-container > div, dialog, [role='dialog'], input, textarea) {
++	border-color: color-mix(in srgb, var(--holiday-trim) 38%, transparent);
++}
++html[data-holiday-decorations='true'][data-holiday-theme]:not([data-holiday-theme=''])
++	:where(button, [role='button'], [role='tab'], a[class*='button'], input[type='button'], input[type='submit'], input[type='reset'], select, .button-frame):focus-visible {
++	outline: 2px solid var(--holiday-trim);
++	outline-offset: 2px;
++}
++.holiday-overlay {
++	position: fixed;
++	inset: 0;
++	z-index: 80;
++	pointer-events: none;
++	overflow: hidden;
++	color: var(--holiday-spark);
++}
++.holiday-overlay::before,
++.holiday-overlay::after {
++	content: '';
++	position: absolute;
++	left: 0;
++	right: 0;
++	height: 5px;
++	background: repeating-linear-gradient(90deg, var(--holiday-trim) 0 24px, var(--holiday-spark) 24px 48px);
++	opacity: .8;
++	box-shadow: 0 0 14px var(--holiday-trim);
++}
++.holiday-overlay::before { top: 0; }
++.holiday-overlay::after { bottom: 0; }
++.holiday-motif {
++	position: absolute;
++	font-size: clamp(16px, 2vw, 30px);
++	text-shadow: 0 0 12px var(--holiday-trim), 0 1px 2px #0008;
++	opacity: .8;
++	animation: holiday-glimmer 4s ease-in-out infinite alternate;
++}
++.holiday-motif:nth-child(1) { top: 6%; left: 5%; }
++.holiday-motif:nth-child(2) { top: 6%; left: 31%; animation-delay: .6s; }
++.holiday-motif:nth-child(3) { top: 8%; right: 27%; animation-delay: 1.2s; }
++.holiday-motif:nth-child(4) { top: 16%; right: 3%; animation-delay: 1.8s; }
++.holiday-motif:nth-child(5) { bottom: 20%; left: 2%; animation-delay: 2.4s; }
++.holiday-motif:nth-child(6) { bottom: 8%; left: 28%; animation-delay: 3s; }
++.holiday-motif:nth-child(7) { bottom: 7%; right: 25%; animation-delay: 3.6s; }
++.holiday-motif:nth-child(8) { bottom: 15%; right: 3%; animation-delay: 1s; }
++@keyframes holiday-glimmer { to { opacity: .35; transform: translateY(5px) scale(.92); } }
++@media (prefers-reduced-motion: reduce) { .holiday-motif { animation: none; } }
++</style>
 diff --git a/apps/app-frontend/src/features/settings/display/home-appearance-bar.vue b/apps/app-frontend/src/features/settings/display/home-appearance-bar.vue
 new file mode 100644
 index 00000000..37a4274a
@@ -18111,10 +18210,10 @@ index 00000000..3ea18392
 +}
 diff --git a/apps/app-frontend/src/features/settings/display/local-appearance.vue b/apps/app-frontend/src/features/settings/display/local-appearance.vue
 new file mode 100644
-index 00000000..6254bc03
+index 00000000..54903f94
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/local-appearance.vue
-@@ -0,0 +1,429 @@
+@@ -0,0 +1,433 @@
 +<script setup lang="ts">
 +import { DropdownSelect, Toggle } from '@modrinth/ui'
 +import VideoPlaybackInfo from './video-playback-info.vue'
@@ -18130,7 +18229,7 @@ index 00000000..6254bc03
 +} from './theme-files'
 +import { chooseAsset, clearAsset, homeAssets } from './home-assets'
 +import WebsiteShortcuts from './website-shortcuts.vue'
-+import { selectedHomePalette, saveHomePalette, presetNames, presetCss } from './theme-presets'
++import { selectedHomePalette, saveHomePalette, presetNames, presetCss, holidayTheme, setHolidayDecorations } from './theme-presets'
 +import { applyLocalCss, readLocalCss, saveLocalCss, wallpaperSettings } from './local-theme'
 +
 +import { accentStatus, sampled } from './wallpaper-accent'
@@ -18230,6 +18329,10 @@ index 00000000..6254bc03
 +				:options="['Launcher default', ...presetNames]"
 +				@update:model-value="(name) => saveHomePalette(name === 'Launcher default' ? '' : name)"
 +			/>
++		</div>
++		<div v-if="holidayTheme.name" class="switch-row">
++			<label for="holiday-decorations">Festival decorations across the launcher</label>
++			<Toggle id="holiday-decorations" :model-value="holidayTheme.decorations" small @update:model-value="setHolidayDecorations" />
 +		</div>
 +		<div class="field">
 +			<span id="accent-mode-label">Launcher accent</span>
@@ -19336,10 +19439,12 @@ index 00000000..1e522ff0
 +}
 diff --git a/apps/app-frontend/src/features/settings/display/theme-presets.ts b/apps/app-frontend/src/features/settings/display/theme-presets.ts
 new file mode 100644
-index 00000000..a225970b
+index 00000000..6d3397ef
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/theme-presets.ts
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,116 @@
++import { reactive } from 'vue'
++
 +type Palette = [string, string, string, string, string, string, string, string]
 +
 +const palettes: Record<string, Palette> = {
@@ -19393,9 +19498,23 @@ index 00000000..a225970b
 +		'#fffaf3',
 +		'#e2dfdb',
 +	],
++	Christmas: ['#101d1a', '#193027', '#254336', '#365b49', '#4c765c', '#f16c73', '#fffaf0', '#dcebdd'],
++	Halloween: ['#1b1121', '#2b1b30', '#3d2940', '#563850', '#74506a', '#ffac59', '#fff4e8', '#ebd9e5'],
++	Easter: ['#f4edf5', '#fbf4f7', '#fff9f2', '#e6d9e7', '#cab9d3', '#79518f', '#302837', '#514558'],
++	Diwali: ['#21162c', '#34203d', '#4a2d55', '#65416a', '#85577b', '#ffc06b', '#fff7e9', '#ecd8e8'],
++	"St. Patrick's Day": ['#11241b', '#1a3627', '#254b36', '#38634a', '#508063', '#e7cd76', '#f5faed', '#d7e9d8'],
++	Thanksgiving: ['#291b16', '#3c281e', '#553a2a', '#73513a', '#946b4f', '#efb477', '#fff2df', '#ead8bf'],
 +}
 +
 +export const presetNames = Object.keys(palettes)
++export const holidayNames = ['Christmas', 'Halloween', 'Easter', 'Diwali', "St. Patrick's Day", 'Thanksgiving']
++const decorationsKey = 'holiday-decorations'
++export const holidayTheme = reactive({ name: '', decorations: localStorage.getItem(decorationsKey) !== 'false' })
++export function setHolidayDecorations(enabled: boolean) {
++	holidayTheme.decorations = enabled
++	localStorage.setItem(decorationsKey, String(enabled))
++	document.documentElement.dataset.holidayDecorations = String(enabled)
++}
 +export function presetCss(name: string) {
 +	const palette = palettes[name]
 +	if (!palette) return ''
@@ -19425,6 +19544,9 @@ index 00000000..a225970b
 +	return saved && presetNames.includes(saved) ? saved : ''
 +}
 +export function applyHomePalette(name = selectedHomePalette()) {
++	holidayTheme.name = holidayNames.includes(name) ? name : ''
++	document.documentElement.dataset.holidayTheme = holidayTheme.name
++	document.documentElement.dataset.holidayDecorations = String(holidayTheme.decorations)
 +	let style = document.getElementById('home-palette')
 +	if (!style) {
 +		style = document.createElement('style')

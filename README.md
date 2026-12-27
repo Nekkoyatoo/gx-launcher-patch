@@ -31,6 +31,8 @@ Offline profiles are intended for singleplayer and servers configured to accept 
 
 - Start with a custom Nekkorinth splash screen and animated loading bar. Directory moves show measured progress.
 - Choose a theme preset or customize your launcher with CSS.
+- Pick Christmas, Halloween, Easter, Diwali, St. Patrick's Day, or Thanksgiving colors in **Settings > Appearance**.
+- Festival decorations frame every launcher page and add themed accents to buttons, tabs, cards, sidebars, and dialogs. Turn decorations off separately from the colors.
 - Set your own accent color or match the accent to your wallpaper.
 - Use glass-style cards and adjust surface and instance icon opacity.
 - Import, export, and save stylesheets.
