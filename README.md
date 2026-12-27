@@ -135,6 +135,8 @@ Open Nekkorinth through its shortcut to launch the current build directly and ch
 
 The patch is verified against **Modrinth v0.24.2**. Future upstream changes may require maintenance before the patch can apply or build successfully. To update the custom patch itself, download a newer copy of this repository and run Install-Nekkorinth.cmd again on Windows, or install the latest Linux package on Zorin.
 
+The patch includes the `20261202120000` and `20261216120000` database migrations used by newer Modrinth App builds. This lets Nekkorinth open an existing shared Windows profile database after those migrations have run. If a later official build adds more migrations, update the patch before opening that database with Nekkorinth.
+
 | Command | Purpose |
 | --- | --- |
 | `Install-Nekkorinth.cmd` | Fetch, patch, build, and install shortcuts |
@@ -158,14 +160,14 @@ Keep using your current build and report the upstream version with the relevant 
 Check the requirements above. Build errors are recorded in update.log. A Developer Command Prompt can help when the MSVC linker is unavailable on your PATH.
 
 **The launcher reports a missing database migration**  
-Check that the selected custom build supports the upstream version that last opened your profiles. Include the migration number in your issue report.
+Install the latest patch and rebuild Nekkorinth. If the migration number is newer than the two listed above, include it in your issue report. Keep a backup of your launcher data before switching builds.
 
 **A wallpaper video does not play**  
 Playback depends on WebView2 on Windows and WebKitGTK/GStreamer on Linux. Try another supported video file and include its format when reporting the issue.
 
 ## Verification
 
-The initial v0.24.2 port applied cleanly to upstream source, passed the frontend type check, and produced Linux packages on Ubuntu 24.04 in GitHub Actions. The later instance-settings navigation fix was incorporated by source review from a Zorin user's patch; no new build or tests were run for this update. The earlier v0.24.1 port passed a Windows source build, an offline profile persistence test, and an authentication rate-limit classification test.
+The initial v0.24.2 port applied cleanly to upstream source, passed the frontend type check, and produced Linux packages on Ubuntu 24.04 in GitHub Actions. The later instance-settings navigation fix was incorporated by source review from a Zorin user's patch. The migration update was checked against an existing Windows profile database, and the local Windows source build completed; the launcher was not started for this update. The earlier v0.24.1 port passed a Windows source build, an offline profile persistence test, and an authentication rate-limit classification test.
 
 ## Contributing
 

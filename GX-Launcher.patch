@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index d913ec7..1c12081 100644
+index d913ec7f..1c120811 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -14673,6 +14673,7 @@ dependencies = [
@@ -11,7 +11,7 @@ index d913ec7..1c12081 100644
   "serde",
   "serde_json",
 diff --git a/apps/app-frontend/index.html b/apps/app-frontend/index.html
-index 50867a4..3befab2 100644
+index 50867a41..3befab2c 100644
 --- a/apps/app-frontend/index.html
 +++ b/apps/app-frontend/index.html
 @@ -2,9 +2,9 @@
@@ -27,7 +27,7 @@ index 50867a4..3befab2 100644
  		<link rel="stylesheet" href="/src/assets/stylesheets/global.scss" />
  	</head>
 diff --git a/apps/app-frontend/src/App.vue b/apps/app-frontend/src/App.vue
-index 4b4a045..077e429 100644
+index 4b4a045c..077e4290 100644
 --- a/apps/app-frontend/src/App.vue
 +++ b/apps/app-frontend/src/App.vue
 @@ -1,7 +1,6 @@
@@ -416,7 +416,7 @@ index 4b4a045..077e429 100644
  			@create-instance="installationModal?.show()"
 diff --git a/apps/app-frontend/src/app/shell/gx-brand.vue b/apps/app-frontend/src/app/shell/gx-brand.vue
 new file mode 100644
-index 0000000..60798d4
+index 00000000..60798d4e
 --- /dev/null
 +++ b/apps/app-frontend/src/app/shell/gx-brand.vue
 @@ -0,0 +1,30 @@
@@ -451,7 +451,7 @@ index 0000000..60798d4
 +}
 +</style>
 diff --git a/apps/app-frontend/src/app/shell/sidebar/index.vue b/apps/app-frontend/src/app/shell/sidebar/index.vue
-index a431fa5..d600fc3 100644
+index a431fa52..d600fc33 100644
 --- a/apps/app-frontend/src/app/shell/sidebar/index.vue
 +++ b/apps/app-frontend/src/app/shell/sidebar/index.vue
 @@ -4,21 +4,18 @@ import { OverlayScrollbars } from 'overlayscrollbars'
@@ -545,7 +545,7 @@ index a431fa5..d600fc3 100644
  </template>
  
 diff --git a/apps/app-frontend/src/app/shell/title-bar/index.vue b/apps/app-frontend/src/app/shell/title-bar/index.vue
-index 9a31844..136a71f 100644
+index 9a318449..136a71f0 100644
 --- a/apps/app-frontend/src/app/shell/title-bar/index.vue
 +++ b/apps/app-frontend/src/app/shell/title-bar/index.vue
 @@ -1,8 +1,10 @@
@@ -15543,7 +15543,7 @@ zHdFnt;zp0gwAcbtFIet{H%S0AjY(7L@TvuZ7zl0X;ed2aGe~{*%)<WU;*YykJ5C(;
 L`k~@z(7*l%b171K
 
 diff --git a/apps/app-frontend/src/components/ui/ErrorModal.vue b/apps/app-frontend/src/components/ui/ErrorModal.vue
-index c0d65d2..a2c88d8 100644
+index c0d65d20..a2c88d8e 100644
 --- a/apps/app-frontend/src/components/ui/ErrorModal.vue
 +++ b/apps/app-frontend/src/components/ui/ErrorModal.vue
 @@ -56,7 +56,7 @@ const errorCollapsed = ref(false)
@@ -15640,7 +15640,7 @@ index c0d65d2..a2c88d8 100644
  					<div class="cta-button">
  						<button class="btn btn-primary" :disabled="loadingRepair" @click="repairInstance">
 diff --git a/apps/app-frontend/src/components/ui/HostingUpdateRequired.vue b/apps/app-frontend/src/components/ui/HostingUpdateRequired.vue
-index 2bc4867..6fb93cd 100644
+index 2bc4867b..6fb93cdc 100644
 --- a/apps/app-frontend/src/components/ui/HostingUpdateRequired.vue
 +++ b/apps/app-frontend/src/components/ui/HostingUpdateRequired.vue
 @@ -15,11 +15,11 @@ const { formatMessage } = useVIntl()
@@ -15658,7 +15658,7 @@ index 2bc4867..6fb93cd 100644
  	downloadToUpdate: {
  		id: 'app.hosting.update-required.download',
 diff --git a/apps/app-frontend/src/components/ui/QuickInstanceSwitcher.vue b/apps/app-frontend/src/components/ui/QuickInstanceSwitcher.vue
-index 5d6739e..cec0aeb 100644
+index 5d6739ed..cec0aeb2 100644
 --- a/apps/app-frontend/src/components/ui/QuickInstanceSwitcher.vue
 +++ b/apps/app-frontend/src/components/ui/QuickInstanceSwitcher.vue
 @@ -1,5 +1,6 @@
@@ -15688,7 +15688,7 @@ index 5d6739e..cec0aeb 100644
  		</div>
  	</div>
 diff --git a/apps/app-frontend/src/components/ui/SplashScreen.vue b/apps/app-frontend/src/components/ui/SplashScreen.vue
-index 1d79183..6ad71f3 100644
+index 1d79183b..6ad71f3e 100644
 --- a/apps/app-frontend/src/components/ui/SplashScreen.vue
 +++ b/apps/app-frontend/src/components/ui/SplashScreen.vue
 @@ -2,73 +2,24 @@
@@ -15924,7 +15924,7 @@ index 1d79183..6ad71f3 100644
  
  .gradient-bg {
 diff --git a/apps/app-frontend/src/components/ui/SurveyPopup.vue b/apps/app-frontend/src/components/ui/SurveyPopup.vue
-index 7c2f406..7b4d71a 100644
+index 7c2f4069..7b4d71ad 100644
 --- a/apps/app-frontend/src/components/ui/SurveyPopup.vue
 +++ b/apps/app-frontend/src/components/ui/SurveyPopup.vue
 @@ -39,7 +39,7 @@ const messages = defineMessages({
@@ -15937,7 +15937,7 @@ index 7c2f406..7b4d71a 100644
  	surveyFooter: {
  		id: 'app.survey.footer',
 diff --git a/apps/app-frontend/src/components/ui/library/instance-group/index.vue b/apps/app-frontend/src/components/ui/library/instance-group/index.vue
-index 52a7101..104e70a 100644
+index 52a71013..104e70a0 100644
 --- a/apps/app-frontend/src/components/ui/library/instance-group/index.vue
 +++ b/apps/app-frontend/src/components/ui/library/instance-group/index.vue
 @@ -43,6 +43,7 @@ import type {
@@ -15979,7 +15979,7 @@ index 52a7101..104e70a 100644
  const gridHeight = computed(() =>
  	Math.max(
 diff --git a/apps/app-frontend/src/components/ui/library/instance-group/instance-card-view.vue b/apps/app-frontend/src/components/ui/library/instance-group/instance-card-view.vue
-index 49a8d60..5b23e91 100644
+index 49a8d606..5b23e912 100644
 --- a/apps/app-frontend/src/components/ui/library/instance-group/instance-card-view.vue
 +++ b/apps/app-frontend/src/components/ui/library/instance-group/instance-card-view.vue
 @@ -1,7 +1,10 @@
@@ -16079,7 +16079,7 @@ index 49a8d60..5b23e91 100644
 +}
 +</style>
 diff --git a/apps/app-frontend/src/components/ui/library/instance-group/instance-card.vue b/apps/app-frontend/src/components/ui/library/instance-group/instance-card.vue
-index 7647654..2ec5e80 100644
+index 7647654c..2ec5e80b 100644
 --- a/apps/app-frontend/src/components/ui/library/instance-group/instance-card.vue
 +++ b/apps/app-frontend/src/components/ui/library/instance-group/instance-card.vue
 @@ -1,7 +1,18 @@
@@ -16197,7 +16197,7 @@ index 7647654..2ec5e80 100644
 +}
 +</style>
 diff --git a/apps/app-frontend/src/components/ui/minecraft-auth-error-modal/minecraft-auth-errors.ts b/apps/app-frontend/src/components/ui/minecraft-auth-error-modal/minecraft-auth-errors.ts
-index dc8c6b3..c501e2a 100644
+index dc8c6b3a..c501e2ae 100644
 --- a/apps/app-frontend/src/components/ui/minecraft-auth-error-modal/minecraft-auth-errors.ts
 +++ b/apps/app-frontend/src/components/ui/minecraft-auth-error-modal/minecraft-auth-errors.ts
 @@ -5,11 +5,11 @@ export interface MinecraftAuthError {
@@ -16277,7 +16277,7 @@ index dc8c6b3..c501e2a 100644
  		],
  	},
 diff --git a/apps/app-frontend/src/components/ui/shared-instances/SharedInstanceUpdateModal.vue b/apps/app-frontend/src/components/ui/shared-instances/SharedInstanceUpdateModal.vue
-index 68fa982..922a6a3 100644
+index 68fa9822..922a6a3b 100644
 --- a/apps/app-frontend/src/components/ui/shared-instances/SharedInstanceUpdateModal.vue
 +++ b/apps/app-frontend/src/components/ui/shared-instances/SharedInstanceUpdateModal.vue
 @@ -151,7 +151,7 @@ const messages = defineMessages({
@@ -16290,7 +16290,7 @@ index 68fa982..922a6a3 100644
  	addedLabel: {
  		id: 'app.modal.update-to-play.shared-instance-added-label',
 diff --git a/apps/app-frontend/src/components/ui/world/InstanceItem.vue b/apps/app-frontend/src/components/ui/world/InstanceItem.vue
-index 4fdefcd..11899b3 100644
+index 4fdefcd4..11899b3e 100644
 --- a/apps/app-frontend/src/components/ui/world/InstanceItem.vue
 +++ b/apps/app-frontend/src/components/ui/world/InstanceItem.vue
 @@ -268,7 +268,7 @@ function handleKeydown(event: KeyboardEvent) {
@@ -16303,7 +16303,7 @@ index 4fdefcd..11899b3 100644
  					>
  						<SpinnerIcon v-if="loading || installing" class="animate-spin" />
 diff --git a/apps/app-frontend/src/components/ui/world/RecentWorldsList.vue b/apps/app-frontend/src/components/ui/world/RecentWorldsList.vue
-index 7bb954c..9a37fbc 100644
+index 7bb954cc..9a37fbcc 100644
 --- a/apps/app-frontend/src/components/ui/world/RecentWorldsList.vue
 +++ b/apps/app-frontend/src/components/ui/world/RecentWorldsList.vue
 @@ -15,6 +15,8 @@ import type { Dayjs } from 'dayjs'
@@ -16369,7 +16369,7 @@ index 7bb954c..9a37fbc 100644
  		v-if="loading || jumpBackInItems.length > 0"
  		open-by-default
 diff --git a/apps/app-frontend/src/components/ui/world/modal/AddServerModal.vue b/apps/app-frontend/src/components/ui/world/modal/AddServerModal.vue
-index 335b0b8..745d74c 100644
+index 335b0b85..745d74c2 100644
 --- a/apps/app-frontend/src/components/ui/world/modal/AddServerModal.vue
 +++ b/apps/app-frontend/src/components/ui/world/modal/AddServerModal.vue
 @@ -31,31 +31,42 @@ const props = defineProps<{
@@ -16436,7 +16436,7 @@ index 335b0b8..745d74c 100644
  					{{ formatMessage(messages.addAndPlay) }}
  				</Button>
 diff --git a/apps/app-frontend/src/features/instances/settings-modal/sharing-settings/index.vue b/apps/app-frontend/src/features/instances/settings-modal/sharing-settings/index.vue
-index 412e68e..71bebef 100644
+index 412e68e1..71bebefc 100644
 --- a/apps/app-frontend/src/features/instances/settings-modal/sharing-settings/index.vue
 +++ b/apps/app-frontend/src/features/instances/settings-modal/sharing-settings/index.vue
 @@ -16,7 +16,7 @@ const messages = defineMessages({
@@ -16449,7 +16449,7 @@ index 412e68e..71bebef 100644
  })
  </script>
 diff --git a/apps/app-frontend/src/features/library/shared-instances/remove-shared-instances-modal.vue b/apps/app-frontend/src/features/library/shared-instances/remove-shared-instances-modal.vue
-index 0bd5cbb..462f62b 100644
+index 0bd5cbbc..462f62b1 100644
 --- a/apps/app-frontend/src/features/library/shared-instances/remove-shared-instances-modal.vue
 +++ b/apps/app-frontend/src/features/library/shared-instances/remove-shared-instances-modal.vue
 @@ -90,7 +90,7 @@ const messages = defineMessages({
@@ -16462,7 +16462,7 @@ index 0bd5cbb..462f62b 100644
  	leaveHeader: {
  		id: 'app.library.leave-shared-instance.modal.header',
 diff --git a/apps/app-frontend/src/features/minecraft-accounts/accounts-card.vue b/apps/app-frontend/src/features/minecraft-accounts/accounts-card.vue
-index 5a1031a..5125e91 100644
+index 5a1031a0..5125e911 100644
 --- a/apps/app-frontend/src/features/minecraft-accounts/accounts-card.vue
 +++ b/apps/app-frontend/src/features/minecraft-accounts/accounts-card.vue
 @@ -9,6 +9,8 @@
@@ -16707,7 +16707,7 @@ index 5a1031a..5125e91 100644
  		defaultMessage: 'Remove account',
 diff --git a/apps/app-frontend/src/features/servers/jump-in-pins.ts b/apps/app-frontend/src/features/servers/jump-in-pins.ts
 new file mode 100644
-index 0000000..aa92139
+index 00000000..aa921399
 --- /dev/null
 +++ b/apps/app-frontend/src/features/servers/jump-in-pins.ts
 @@ -0,0 +1,18 @@
@@ -16731,7 +16731,7 @@ index 0000000..aa92139
 +}
 diff --git a/apps/app-frontend/src/features/servers/jump-in-servers.vue b/apps/app-frontend/src/features/servers/jump-in-servers.vue
 new file mode 100644
-index 0000000..e7db26c
+index 00000000..e7db26c7
 --- /dev/null
 +++ b/apps/app-frontend/src/features/servers/jump-in-servers.vue
 @@ -0,0 +1,96 @@
@@ -16832,7 +16832,7 @@ index 0000000..e7db26c
 +	<ConfirmRemoveWorldModal ref="removeModal" :world="pending" @confirm="remove" />
 +</template>
 diff --git a/apps/app-frontend/src/features/settings/account/privacy-settings.vue b/apps/app-frontend/src/features/settings/account/privacy-settings.vue
-index 3252d62..b8dcde3 100644
+index 3252d625..b8dcde32 100644
 --- a/apps/app-frontend/src/features/settings/account/privacy-settings.vue
 +++ b/apps/app-frontend/src/features/settings/account/privacy-settings.vue
 @@ -70,7 +70,7 @@ const messages = defineMessages({
@@ -16845,7 +16845,7 @@ index 3252d62..b8dcde3 100644
  })
  
 diff --git a/apps/app-frontend/src/features/settings/app-settings-modal/index.vue b/apps/app-frontend/src/features/settings/app-settings-modal/index.vue
-index cca7c17..cea6d93 100644
+index cca7c173..cea6d93e 100644
 --- a/apps/app-frontend/src/features/settings/app-settings-modal/index.vue
 +++ b/apps/app-frontend/src/features/settings/app-settings-modal/index.vue
 @@ -1,4 +1,5 @@
@@ -16903,7 +16903,7 @@ index cca7c17..cea6d93 100644
  						<p class="m-0">
 diff --git a/apps/app-frontend/src/features/settings/display/appearance-range.vue b/apps/app-frontend/src/features/settings/display/appearance-range.vue
 new file mode 100644
-index 0000000..138b018
+index 00000000..138b018e
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/appearance-range.vue
 @@ -0,0 +1,93 @@
@@ -17001,7 +17001,7 @@ index 0000000..138b018
 +}
 +</style>
 diff --git a/apps/app-frontend/src/features/settings/display/appearance-settings.vue b/apps/app-frontend/src/features/settings/display/appearance-settings.vue
-index 70ab67f..40167fe 100644
+index 70ab67ff..40167fe0 100644
 --- a/apps/app-frontend/src/features/settings/display/appearance-settings.vue
 +++ b/apps/app-frontend/src/features/settings/display/appearance-settings.vue
 @@ -15,6 +15,8 @@ import { useAppSettings } from '@/composables/use-app-settings.ts'
@@ -17021,7 +17021,7 @@ index 70ab67f..40167fe 100644
  	<AppearanceSettingsLayout />
  </template>
 diff --git a/apps/app-frontend/src/features/settings/display/behavior-settings.vue b/apps/app-frontend/src/features/settings/display/behavior-settings.vue
-index a3464b3..ee385f0 100644
+index a3464b37..ee385f07 100644
 --- a/apps/app-frontend/src/features/settings/display/behavior-settings.vue
 +++ b/apps/app-frontend/src/features/settings/display/behavior-settings.vue
 @@ -59,7 +59,7 @@ const messages = defineMessages({
@@ -17044,7 +17044,7 @@ index a3464b3..ee385f0 100644
  		id: 'app.appearance-settings.default-landing-page.home',
 diff --git a/apps/app-frontend/src/features/settings/display/desktop-app-state.ts b/apps/app-frontend/src/features/settings/display/desktop-app-state.ts
 new file mode 100644
-index 0000000..afbd47b
+index 00000000..afbd47b9
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/desktop-app-state.ts
 @@ -0,0 +1,110 @@
@@ -17160,7 +17160,7 @@ index 0000000..afbd47b
 +}
 diff --git a/apps/app-frontend/src/features/settings/display/desktop-apps.vue b/apps/app-frontend/src/features/settings/display/desktop-apps.vue
 new file mode 100644
-index 0000000..fe94ac4
+index 00000000..fe94ac42
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/desktop-apps.vue
 @@ -0,0 +1,278 @@
@@ -17444,7 +17444,7 @@ index 0000000..fe94ac4
 +</style>
 diff --git a/apps/app-frontend/src/features/settings/display/hex-picker.vue b/apps/app-frontend/src/features/settings/display/hex-picker.vue
 new file mode 100644
-index 0000000..aee982b
+index 00000000..aee982b1
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/hex-picker.vue
 @@ -0,0 +1,36 @@
@@ -17486,7 +17486,7 @@ index 0000000..aee982b
 +</style>
 diff --git a/apps/app-frontend/src/features/settings/display/home-appearance-bar.vue b/apps/app-frontend/src/features/settings/display/home-appearance-bar.vue
 new file mode 100644
-index 0000000..37a4274
+index 00000000..37a4274a
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/home-appearance-bar.vue
 @@ -0,0 +1,94 @@
@@ -17586,7 +17586,7 @@ index 0000000..37a4274
 +</style>
 diff --git a/apps/app-frontend/src/features/settings/display/home-assets.ts b/apps/app-frontend/src/features/settings/display/home-assets.ts
 new file mode 100644
-index 0000000..25d5e3c
+index 00000000..25d5e3c1
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/home-assets.ts
 @@ -0,0 +1,101 @@
@@ -17693,7 +17693,7 @@ index 0000000..25d5e3c
 +}
 diff --git a/apps/app-frontend/src/features/settings/display/home-wallpaper.vue b/apps/app-frontend/src/features/settings/display/home-wallpaper.vue
 new file mode 100644
-index 0000000..3645c1b
+index 00000000..3645c1b2
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/home-wallpaper.vue
 @@ -0,0 +1,286 @@
@@ -17985,7 +17985,7 @@ index 0000000..3645c1b
 +</style>
 diff --git a/apps/app-frontend/src/features/settings/display/launcher-appearance.css b/apps/app-frontend/src/features/settings/display/launcher-appearance.css
 new file mode 100644
-index 0000000..3ea1839
+index 00000000..3ea18392
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/launcher-appearance.css
 @@ -0,0 +1,120 @@
@@ -18111,7 +18111,7 @@ index 0000000..3ea1839
 +}
 diff --git a/apps/app-frontend/src/features/settings/display/local-appearance.vue b/apps/app-frontend/src/features/settings/display/local-appearance.vue
 new file mode 100644
-index 0000000..6254bc0
+index 00000000..6254bc03
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/local-appearance.vue
 @@ -0,0 +1,429 @@
@@ -18546,7 +18546,7 @@ index 0000000..6254bc0
 +</style>
 diff --git a/apps/app-frontend/src/features/settings/display/local-theme.ts b/apps/app-frontend/src/features/settings/display/local-theme.ts
 new file mode 100644
-index 0000000..2fe63f6
+index 00000000..2fe63f62
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/local-theme.ts
 @@ -0,0 +1,108 @@
@@ -18660,7 +18660,7 @@ index 0000000..2fe63f6
 +)
 diff --git a/apps/app-frontend/src/features/settings/display/music-effects.vue b/apps/app-frontend/src/features/settings/display/music-effects.vue
 new file mode 100644
-index 0000000..47f2f2a
+index 00000000..47f2f2a7
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/music-effects.vue
 @@ -0,0 +1,375 @@
@@ -19041,7 +19041,7 @@ index 0000000..47f2f2a
 +</style>
 diff --git a/apps/app-frontend/src/features/settings/display/shell-appearance.ts b/apps/app-frontend/src/features/settings/display/shell-appearance.ts
 new file mode 100644
-index 0000000..a23ef6a
+index 00000000..a23ef6af
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/shell-appearance.ts
 @@ -0,0 +1,52 @@
@@ -19099,7 +19099,7 @@ index 0000000..a23ef6a
 +})
 diff --git a/apps/app-frontend/src/features/settings/display/shell-controls.vue b/apps/app-frontend/src/features/settings/display/shell-controls.vue
 new file mode 100644
-index 0000000..4fd093b
+index 00000000..4fd093bc
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/shell-controls.vue
 @@ -0,0 +1,68 @@
@@ -19173,7 +19173,7 @@ index 0000000..4fd093b
 +</style>
 diff --git a/apps/app-frontend/src/features/settings/display/shortcut-icon.vue b/apps/app-frontend/src/features/settings/display/shortcut-icon.vue
 new file mode 100644
-index 0000000..07dff41
+index 00000000..07dff415
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/shortcut-icon.vue
 @@ -0,0 +1,56 @@
@@ -19235,7 +19235,7 @@ index 0000000..07dff41
 +<template><canvas ref="canvas" width="64" height="64" aria-hidden="true" /></template>
 diff --git a/apps/app-frontend/src/features/settings/display/theme-files.ts b/apps/app-frontend/src/features/settings/display/theme-files.ts
 new file mode 100644
-index 0000000..1e522ff
+index 00000000..1e522ff0
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/theme-files.ts
 @@ -0,0 +1,95 @@
@@ -19336,7 +19336,7 @@ index 0000000..1e522ff
 +}
 diff --git a/apps/app-frontend/src/features/settings/display/theme-presets.ts b/apps/app-frontend/src/features/settings/display/theme-presets.ts
 new file mode 100644
-index 0000000..a225970
+index 00000000..a225970b
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/theme-presets.ts
 @@ -0,0 +1,97 @@
@@ -19439,7 +19439,7 @@ index 0000000..a225970
 +}
 diff --git a/apps/app-frontend/src/features/settings/display/token-controls.vue b/apps/app-frontend/src/features/settings/display/token-controls.vue
 new file mode 100644
-index 0000000..a842c81
+index 00000000..a842c81e
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/token-controls.vue
 @@ -0,0 +1,79 @@
@@ -19524,7 +19524,7 @@ index 0000000..a842c81
 +</template>
 diff --git a/apps/app-frontend/src/features/settings/display/video-playback-info.vue b/apps/app-frontend/src/features/settings/display/video-playback-info.vue
 new file mode 100644
-index 0000000..6bb22e1
+index 00000000..6bb22e1a
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/video-playback-info.vue
 @@ -0,0 +1,21 @@
@@ -19551,7 +19551,7 @@ index 0000000..6bb22e1
 +</template>
 diff --git a/apps/app-frontend/src/features/settings/display/wallpaper-accent.ts b/apps/app-frontend/src/features/settings/display/wallpaper-accent.ts
 new file mode 100644
-index 0000000..b721e86
+index 00000000..b721e86c
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/wallpaper-accent.ts
 @@ -0,0 +1,108 @@
@@ -19665,7 +19665,7 @@ index 0000000..b721e86
 +})
 diff --git a/apps/app-frontend/src/features/settings/display/wallpaper-audio.ts b/apps/app-frontend/src/features/settings/display/wallpaper-audio.ts
 new file mode 100644
-index 0000000..87daad0
+index 00000000..87daad05
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/wallpaper-audio.ts
 @@ -0,0 +1,91 @@
@@ -19762,7 +19762,7 @@ index 0000000..87daad0
 +}
 diff --git a/apps/app-frontend/src/features/settings/display/wallpaper-gallery.vue b/apps/app-frontend/src/features/settings/display/wallpaper-gallery.vue
 new file mode 100644
-index 0000000..4832e61
+index 00000000..4832e610
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/wallpaper-gallery.vue
 @@ -0,0 +1,132 @@
@@ -19900,7 +19900,7 @@ index 0000000..4832e61
 +</style>
 diff --git a/apps/app-frontend/src/features/settings/display/website-shortcut-state.ts b/apps/app-frontend/src/features/settings/display/website-shortcut-state.ts
 new file mode 100644
-index 0000000..63a358e
+index 00000000..63a358ed
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/website-shortcut-state.ts
 @@ -0,0 +1,164 @@
@@ -20070,7 +20070,7 @@ index 0000000..63a358e
 +}
 diff --git a/apps/app-frontend/src/features/settings/display/website-shortcuts.vue b/apps/app-frontend/src/features/settings/display/website-shortcuts.vue
 new file mode 100644
-index 0000000..c53622f
+index 00000000..c53622fc
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/website-shortcuts.vue
 @@ -0,0 +1,447 @@
@@ -20522,7 +20522,7 @@ index 0000000..c53622f
 +}
 +</style>
 diff --git a/apps/app-frontend/src/features/settings/settings-actions.ts b/apps/app-frontend/src/features/settings/settings-actions.ts
-index e7bfa51..65ba892 100644
+index e7bfa515..65ba8924 100644
 --- a/apps/app-frontend/src/features/settings/settings-actions.ts
 +++ b/apps/app-frontend/src/features/settings/settings-actions.ts
 @@ -7,6 +7,7 @@ export type InstanceDefaultsTab = 'sandbox' | 'java' | 'window' | 'hooks'
@@ -20534,7 +20534,7 @@ index e7bfa51..65ba892 100644
  	openFeatureFlags: () => void
  	openSyncedOptions: () => void
 diff --git a/apps/app-frontend/src/features/settings/system/resource-management-settings/app-directory/change-directory-modal.vue b/apps/app-frontend/src/features/settings/system/resource-management-settings/app-directory/change-directory-modal.vue
-index 467cbb8..dcff30b 100644
+index 467cbb8b..dcff30bb 100644
 --- a/apps/app-frontend/src/features/settings/system/resource-management-settings/app-directory/change-directory-modal.vue
 +++ b/apps/app-frontend/src/features/settings/system/resource-management-settings/app-directory/change-directory-modal.vue
 @@ -49,7 +49,7 @@ const messages = defineMessages({
@@ -20547,7 +20547,7 @@ index 467cbb8..dcff30b 100644
  	currentLabel: {
  		id: 'app.settings.resource-management.app-directory.modal.current',
 diff --git a/apps/app-frontend/src/features/settings/system/resource-management-settings/app-directory/index.vue b/apps/app-frontend/src/features/settings/system/resource-management-settings/app-directory/index.vue
-index f60b3c1..de437ef 100644
+index f60b3c1f..de437ef9 100644
 --- a/apps/app-frontend/src/features/settings/system/resource-management-settings/app-directory/index.vue
 +++ b/apps/app-frontend/src/features/settings/system/resource-management-settings/app-directory/index.vue
 @@ -38,11 +38,11 @@ const messages = defineMessages({
@@ -20565,7 +20565,7 @@ index f60b3c1..de437ef 100644
  	cancelMove: {
  		id: 'app.settings.resource-management.app-directory.cancel-move',
 diff --git a/apps/app-frontend/src/features/settings/system/troubleshooting-settings.vue b/apps/app-frontend/src/features/settings/system/troubleshooting-settings.vue
-index cde7a9f..eed9c18 100644
+index cde7a9f0..eed9c18e 100644
 --- a/apps/app-frontend/src/features/settings/system/troubleshooting-settings.vue
 +++ b/apps/app-frontend/src/features/settings/system/troubleshooting-settings.vue
 @@ -186,7 +186,7 @@ async function handleExportDebugInfo() {
@@ -20578,7 +20578,7 @@ index cde7a9f..eed9c18 100644
  
  async function handleCopyAdDetails() {
 diff --git a/apps/app-frontend/src/helpers/auth.js b/apps/app-frontend/src/helpers/auth.js
-index 94bd13e..c775188 100644
+index 94bd13e3..c775188d 100644
 --- a/apps/app-frontend/src/helpers/auth.js
 +++ b/apps/app-frontend/src/helpers/auth.js
 @@ -64,3 +64,11 @@ export async function remove_user(user) {
@@ -20594,7 +20594,7 @@ index 94bd13e..c775188 100644
 +	return await invoke('plugin:auth|add_session_user', { token })
 +}
 diff --git a/apps/app-frontend/src/helpers/shared-instance-errors.ts b/apps/app-frontend/src/helpers/shared-instance-errors.ts
-index f048fe5..d664c95 100644
+index f048fe5c..d664c951 100644
 --- a/apps/app-frontend/src/helpers/shared-instance-errors.ts
 +++ b/apps/app-frontend/src/helpers/shared-instance-errors.ts
 @@ -78,7 +78,7 @@ export const sharedInstanceErrorMessages = defineMessages({
@@ -20607,7 +20607,7 @@ index f048fe5..d664c95 100644
  	fileNotAllowedTitle: {
  		id: 'instance.shared-instance.file-not-allowed.title',
 diff --git a/apps/app-frontend/src/locales/ar-SA/index.json b/apps/app-frontend/src/locales/ar-SA/index.json
-index fd00e59..a8e0d01 100644
+index fd00e59e..a8e0d01d 100644
 --- a/apps/app-frontend/src/locales/ar-SA/index.json
 +++ b/apps/app-frontend/src/locales/ar-SA/index.json
 @@ -3354,7 +3354,7 @@
@@ -20620,7 +20620,7 @@ index fd00e59..a8e0d01 100644
    "app.update-popup.body.metered": {
      "message": "تطبيق Modrinth v{version} متاح الآن! وبما أنك متصل بشبكة مقيّدة، لم نقم بتنزيله تلقائيًا."
 diff --git a/apps/app-frontend/src/locales/cs-CZ/index.json b/apps/app-frontend/src/locales/cs-CZ/index.json
-index 6533f22..a0f8c2a 100644
+index 6533f22e..a0f8c2a3 100644
 --- a/apps/app-frontend/src/locales/cs-CZ/index.json
 +++ b/apps/app-frontend/src/locales/cs-CZ/index.json
 @@ -222,7 +222,7 @@
@@ -20708,7 +20708,7 @@ index 6533f22..a0f8c2a 100644
    "app.update-popup.changelog": {
      "message": "Seznam změn"
 diff --git a/apps/app-frontend/src/locales/da-DK/index.json b/apps/app-frontend/src/locales/da-DK/index.json
-index f7e2605..5f37709 100644
+index f7e2605f..5f377099 100644
 --- a/apps/app-frontend/src/locales/da-DK/index.json
 +++ b/apps/app-frontend/src/locales/da-DK/index.json
 @@ -162,7 +162,7 @@
@@ -20738,7 +20738,7 @@ index f7e2605..5f37709 100644
    "app.update-popup.changelog": {
      "message": "Ændringslog"
 diff --git a/apps/app-frontend/src/locales/de-CH/index.json b/apps/app-frontend/src/locales/de-CH/index.json
-index bf8dc15..d15563d 100644
+index bf8dc157..d15563d9 100644
 --- a/apps/app-frontend/src/locales/de-CH/index.json
 +++ b/apps/app-frontend/src/locales/de-CH/index.json
 @@ -222,7 +222,7 @@
@@ -20885,7 +20885,7 @@ index bf8dc15..d15563d 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Update konnte nicht gesendet werden"
 diff --git a/apps/app-frontend/src/locales/de-DE/index.json b/apps/app-frontend/src/locales/de-DE/index.json
-index bcc38be..1e8392c 100644
+index bcc38bee..1e8392c5 100644
 --- a/apps/app-frontend/src/locales/de-DE/index.json
 +++ b/apps/app-frontend/src/locales/de-DE/index.json
 @@ -165,7 +165,7 @@
@@ -21041,7 +21041,7 @@ index bcc38be..1e8392c 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Update konnte nicht gesendet werden"
 diff --git a/apps/app-frontend/src/locales/en-US/index.json b/apps/app-frontend/src/locales/en-US/index.json
-index b186dd2..84a6348 100644
+index b186dd2b..84a63486 100644
 --- a/apps/app-frontend/src/locales/en-US/index.json
 +++ b/apps/app-frontend/src/locales/en-US/index.json
 @@ -165,7 +165,7 @@
@@ -21235,7 +21235,7 @@ index b186dd2..84a6348 100644
      "message": "Remove account"
    },
 diff --git a/apps/app-frontend/src/locales/es-419/index.json b/apps/app-frontend/src/locales/es-419/index.json
-index a421b9b..f523126 100644
+index a421b9b2..f523126d 100644
 --- a/apps/app-frontend/src/locales/es-419/index.json
 +++ b/apps/app-frontend/src/locales/es-419/index.json
 @@ -3804,13 +3804,13 @@
@@ -21256,7 +21256,7 @@ index a421b9b..f523126 100644
    "app.update-popup.changelog": {
      "message": "Registro de cambios"
 diff --git a/apps/app-frontend/src/locales/es-ES/index.json b/apps/app-frontend/src/locales/es-ES/index.json
-index ee7fa4d..80706c9 100644
+index ee7fa4d2..80706c9a 100644
 --- a/apps/app-frontend/src/locales/es-ES/index.json
 +++ b/apps/app-frontend/src/locales/es-ES/index.json
 @@ -543,7 +543,7 @@
@@ -21344,7 +21344,7 @@ index ee7fa4d..80706c9 100644
    "app.update-popup.changelog": {
      "message": "Registro de cambios"
 diff --git a/apps/app-frontend/src/locales/fi-FI/index.json b/apps/app-frontend/src/locales/fi-FI/index.json
-index 5ba0eed..bed3716 100644
+index 5ba0eed5..bed37169 100644
 --- a/apps/app-frontend/src/locales/fi-FI/index.json
 +++ b/apps/app-frontend/src/locales/fi-FI/index.json
 @@ -1143,13 +1143,13 @@
@@ -21365,7 +21365,7 @@ index 5ba0eed..bed3716 100644
    "app.update-popup.changelog": {
      "message": "Muutosloki"
 diff --git a/apps/app-frontend/src/locales/fil-PH/index.json b/apps/app-frontend/src/locales/fil-PH/index.json
-index f6774d5..7e4edcb 100644
+index f6774d52..7e4edcba 100644
 --- a/apps/app-frontend/src/locales/fil-PH/index.json
 +++ b/apps/app-frontend/src/locales/fil-PH/index.json
 @@ -162,7 +162,7 @@
@@ -21404,7 +21404,7 @@ index f6774d5..7e4edcb 100644
    "app.update-popup.changelog": {
      "message": "Changelog"
 diff --git a/apps/app-frontend/src/locales/fr-FR/index.json b/apps/app-frontend/src/locales/fr-FR/index.json
-index 317f12f..12df9bd 100644
+index 317f12fe..12df9bda 100644
 --- a/apps/app-frontend/src/locales/fr-FR/index.json
 +++ b/apps/app-frontend/src/locales/fr-FR/index.json
 @@ -165,7 +165,7 @@
@@ -21506,7 +21506,7 @@ index 317f12f..12df9bd 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Impossible de déployer la mise à jour"
 diff --git a/apps/app-frontend/src/locales/he-IL/index.json b/apps/app-frontend/src/locales/he-IL/index.json
-index 327d4dd..cfc6fb1 100644
+index 327d4dd2..cfc6fb1c 100644
 --- a/apps/app-frontend/src/locales/he-IL/index.json
 +++ b/apps/app-frontend/src/locales/he-IL/index.json
 @@ -2223,13 +2223,13 @@
@@ -21527,7 +21527,7 @@ index 327d4dd..cfc6fb1 100644
    "app.update-popup.changelog": {
      "message": "יומן שינויים"
 diff --git a/apps/app-frontend/src/locales/hu-HU/index.json b/apps/app-frontend/src/locales/hu-HU/index.json
-index 1f5b278..d416ebc 100644
+index 1f5b2784..d416ebc1 100644
 --- a/apps/app-frontend/src/locales/hu-HU/index.json
 +++ b/apps/app-frontend/src/locales/hu-HU/index.json
 @@ -165,7 +165,7 @@
@@ -21611,7 +21611,7 @@ index 1f5b278..d416ebc 100644
    "instance.action.create-shortcut": {
      "message": "Parancsikon létrehozása"
 diff --git a/apps/app-frontend/src/locales/id-ID/index.json b/apps/app-frontend/src/locales/id-ID/index.json
-index daea4e3..aaf7a5b 100644
+index daea4e34..aaf7a5b4 100644
 --- a/apps/app-frontend/src/locales/id-ID/index.json
 +++ b/apps/app-frontend/src/locales/id-ID/index.json
 @@ -339,7 +339,7 @@
@@ -21641,7 +21641,7 @@ index daea4e3..aaf7a5b 100644
    "app.update-popup.changelog": {
      "message": "Catatan perubahan"
 diff --git a/apps/app-frontend/src/locales/it-IT/index.json b/apps/app-frontend/src/locales/it-IT/index.json
-index d6ed2ff..206b157 100644
+index d6ed2ff8..206b1572 100644
 --- a/apps/app-frontend/src/locales/it-IT/index.json
 +++ b/apps/app-frontend/src/locales/it-IT/index.json
 @@ -222,7 +222,7 @@
@@ -21743,7 +21743,7 @@ index d6ed2ff..206b157 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Impossibile inviare l'aggiornamento"
 diff --git a/apps/app-frontend/src/locales/ja-JP/index.json b/apps/app-frontend/src/locales/ja-JP/index.json
-index 23dc594..92f3dd9 100644
+index 23dc5944..92f3dd9d 100644
 --- a/apps/app-frontend/src/locales/ja-JP/index.json
 +++ b/apps/app-frontend/src/locales/ja-JP/index.json
 @@ -165,7 +165,7 @@
@@ -21854,7 +21854,7 @@ index 23dc594..92f3dd9 100644
    "app.update-popup.changelog": {
      "message": "更新履歴"
 diff --git a/apps/app-frontend/src/locales/ko-KR/index.json b/apps/app-frontend/src/locales/ko-KR/index.json
-index fbbff94..2f55192 100644
+index fbbff949..2f551922 100644
 --- a/apps/app-frontend/src/locales/ko-KR/index.json
 +++ b/apps/app-frontend/src/locales/ko-KR/index.json
 @@ -162,7 +162,7 @@
@@ -22005,7 +22005,7 @@ index fbbff94..2f55192 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "업데이트를 업로드할 수 없음"
 diff --git a/apps/app-frontend/src/locales/ms-MY/index.json b/apps/app-frontend/src/locales/ms-MY/index.json
-index be979b4..8e360b6 100644
+index be979b4a..8e360b6e 100644
 --- a/apps/app-frontend/src/locales/ms-MY/index.json
 +++ b/apps/app-frontend/src/locales/ms-MY/index.json
 @@ -1593,13 +1593,13 @@
@@ -22026,7 +22026,7 @@ index be979b4..8e360b6 100644
    "app.update-popup.changelog": {
      "message": "Log perubahan"
 diff --git a/apps/app-frontend/src/locales/nl-NL/index.json b/apps/app-frontend/src/locales/nl-NL/index.json
-index d252aa3..7690646 100644
+index d252aa32..76906468 100644
 --- a/apps/app-frontend/src/locales/nl-NL/index.json
 +++ b/apps/app-frontend/src/locales/nl-NL/index.json
 @@ -222,7 +222,7 @@
@@ -22118,7 +22118,7 @@ index d252aa3..7690646 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Update pushen mislukt"
 diff --git a/apps/app-frontend/src/locales/no-NO/index.json b/apps/app-frontend/src/locales/no-NO/index.json
-index c5fe0a0..4a57024 100644
+index c5fe0a0c..4a57024b 100644
 --- a/apps/app-frontend/src/locales/no-NO/index.json
 +++ b/apps/app-frontend/src/locales/no-NO/index.json
 @@ -162,7 +162,7 @@
@@ -22140,7 +22140,7 @@ index c5fe0a0..4a57024 100644
    "app.behavior-settings.refocus-on-game-close.title": {
      "message": "Refokuser appen når Minecraft lukkes"
 diff --git a/apps/app-frontend/src/locales/pl-PL/index.json b/apps/app-frontend/src/locales/pl-PL/index.json
-index a3add0f..f43924f 100644
+index a3add0f8..f43924f8 100644
 --- a/apps/app-frontend/src/locales/pl-PL/index.json
 +++ b/apps/app-frontend/src/locales/pl-PL/index.json
 @@ -534,7 +534,7 @@
@@ -22224,7 +22224,7 @@ index a3add0f..f43924f 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Nie udało się przesłać aktualizacji"
 diff --git a/apps/app-frontend/src/locales/pt-BR/index.json b/apps/app-frontend/src/locales/pt-BR/index.json
-index ad47c80..4011250 100644
+index ad47c809..4011250c 100644
 --- a/apps/app-frontend/src/locales/pt-BR/index.json
 +++ b/apps/app-frontend/src/locales/pt-BR/index.json
 @@ -165,7 +165,7 @@
@@ -22371,7 +22371,7 @@ index ad47c80..4011250 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Falha ao enviar atualização"
 diff --git a/apps/app-frontend/src/locales/pt-PT/index.json b/apps/app-frontend/src/locales/pt-PT/index.json
-index 60396d5..14af91e 100644
+index 60396d5a..14af91ec 100644
 --- a/apps/app-frontend/src/locales/pt-PT/index.json
 +++ b/apps/app-frontend/src/locales/pt-PT/index.json
 @@ -162,7 +162,7 @@
@@ -22401,7 +22401,7 @@ index 60396d5..14af91e 100644
    "app.update-popup.changelog": {
      "message": "Lista de alterações"
 diff --git a/apps/app-frontend/src/locales/ru-RU/index.json b/apps/app-frontend/src/locales/ru-RU/index.json
-index d027390..8c7bbdc 100644
+index d0273905..8c7bbdc3 100644
 --- a/apps/app-frontend/src/locales/ru-RU/index.json
 +++ b/apps/app-frontend/src/locales/ru-RU/index.json
 @@ -534,7 +534,7 @@
@@ -22499,7 +22499,7 @@ index d027390..8c7bbdc 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Не удалось отправить изменения"
 diff --git a/apps/app-frontend/src/locales/sr-CS/index.json b/apps/app-frontend/src/locales/sr-CS/index.json
-index d8f54d0..2bbd13a 100644
+index d8f54d0a..2bbd13ac 100644
 --- a/apps/app-frontend/src/locales/sr-CS/index.json
 +++ b/apps/app-frontend/src/locales/sr-CS/index.json
 @@ -165,7 +165,7 @@
@@ -22512,7 +22512,7 @@ index d8f54d0..2bbd13a 100644
    "app.appearance-settings.minimize-launcher.title": {
      "message": "Smanji aplikaciju"
 diff --git a/apps/app-frontend/src/locales/sv-SE/index.json b/apps/app-frontend/src/locales/sv-SE/index.json
-index b2bdcd0..3568f9c 100644
+index b2bdcd08..3568f9c8 100644
 --- a/apps/app-frontend/src/locales/sv-SE/index.json
 +++ b/apps/app-frontend/src/locales/sv-SE/index.json
 @@ -165,7 +165,7 @@
@@ -22606,7 +22606,7 @@ index b2bdcd0..3568f9c 100644
    "instance.action.create-shortcut": {
      "message": "Skapa genväg"
 diff --git a/apps/app-frontend/src/locales/th-TH/index.json b/apps/app-frontend/src/locales/th-TH/index.json
-index f1c2f04..a3bf0fd 100644
+index f1c2f046..a3bf0fd0 100644
 --- a/apps/app-frontend/src/locales/th-TH/index.json
 +++ b/apps/app-frontend/src/locales/th-TH/index.json
 @@ -165,7 +165,7 @@
@@ -22619,7 +22619,7 @@ index f1c2f04..a3bf0fd 100644
    "app.appearance-settings.minimize-launcher.title": {
      "message": "ย่อแอปให้เล็กสุด"
 diff --git a/apps/app-frontend/src/locales/tr-TR/index.json b/apps/app-frontend/src/locales/tr-TR/index.json
-index b2b1c35..5056dd6 100644
+index b2b1c352..5056dd60 100644
 --- a/apps/app-frontend/src/locales/tr-TR/index.json
 +++ b/apps/app-frontend/src/locales/tr-TR/index.json
 @@ -222,7 +222,7 @@
@@ -22721,7 +22721,7 @@ index b2b1c35..5056dd6 100644
    "instance.action.create-shortcut": {
      "message": "Kısayol oluştur"
 diff --git a/apps/app-frontend/src/locales/uk-UA/index.json b/apps/app-frontend/src/locales/uk-UA/index.json
-index 406f4cc..3fa7967 100644
+index 406f4cc7..3fa79675 100644
 --- a/apps/app-frontend/src/locales/uk-UA/index.json
 +++ b/apps/app-frontend/src/locales/uk-UA/index.json
 @@ -165,7 +165,7 @@
@@ -22863,7 +22863,7 @@ index 406f4cc..3fa7967 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "Не вдалося опублікувати оновлення"
 diff --git a/apps/app-frontend/src/locales/zh-CN/index.json b/apps/app-frontend/src/locales/zh-CN/index.json
-index a5ce9d2..a206e46 100644
+index a5ce9d21..a206e468 100644
 --- a/apps/app-frontend/src/locales/zh-CN/index.json
 +++ b/apps/app-frontend/src/locales/zh-CN/index.json
 @@ -165,7 +165,7 @@
@@ -23000,7 +23000,7 @@ index a5ce9d2..a206e46 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "无法推送更新"
 diff --git a/apps/app-frontend/src/locales/zh-TW/index.json b/apps/app-frontend/src/locales/zh-TW/index.json
-index 416a232..f2a945b 100644
+index 416a2321..f2a945b3 100644
 --- a/apps/app-frontend/src/locales/zh-TW/index.json
 +++ b/apps/app-frontend/src/locales/zh-TW/index.json
 @@ -165,7 +165,7 @@
@@ -23151,7 +23151,7 @@ index 416a232..f2a945b 100644
    "instance.shared-instance.owner-behind.title": {
      "message": "無法推送更新"
 diff --git a/apps/app-frontend/src/main.js b/apps/app-frontend/src/main.js
-index f80f6c8..fc7e554 100644
+index f80f6c83..fc7e5547 100644
 --- a/apps/app-frontend/src/main.js
 +++ b/apps/app-frontend/src/main.js
 @@ -6,6 +6,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
@@ -23163,7 +23163,7 @@ index f80f6c8..fc7e554 100644
  import { setupErrorReporting } from '@/helpers/error-reporting'
  import { debugStartup, traceStartupStep } from '@/helpers/startup-debug'
 diff --git a/apps/app-frontend/src/pages/Index.vue b/apps/app-frontend/src/pages/Index.vue
-index 8f0e032..79a9b9a 100644
+index 8f0e032b..79a9b9aa 100644
 --- a/apps/app-frontend/src/pages/Index.vue
 +++ b/apps/app-frontend/src/pages/Index.vue
 @@ -16,6 +16,9 @@ import { onBeforeRouteLeave } from 'vue-router'
@@ -23232,7 +23232,7 @@ index 8f0e032..79a9b9a 100644
 +}
 +</style>
 diff --git a/apps/app-frontend/src/pages/instance/components/admonitions/messages.ts b/apps/app-frontend/src/pages/instance/components/admonitions/messages.ts
-index 6d230d2..e36b0ef 100644
+index 6d230d21..e36b0ef8 100644
 --- a/apps/app-frontend/src/pages/instance/components/admonitions/messages.ts
 +++ b/apps/app-frontend/src/pages/instance/components/admonitions/messages.ts
 @@ -49,7 +49,7 @@ export const instanceAdmonitionsMessages = defineMessages({
@@ -23245,7 +23245,7 @@ index 6d230d2..e36b0ef 100644
  	sharedInstanceOwnerUpdateButton: {
  		id: 'app.instance.admonitions.shared-instance.owner-update-button',
 diff --git a/apps/app-frontend/src/pages/instance/content/index.vue b/apps/app-frontend/src/pages/instance/content/index.vue
-index d75a1c7..43ab2c2 100644
+index d75a1c75..43ab2c2e 100644
 --- a/apps/app-frontend/src/pages/instance/content/index.vue
 +++ b/apps/app-frontend/src/pages/instance/content/index.vue
 @@ -92,6 +92,7 @@
@@ -23309,7 +23309,7 @@ index d75a1c7..43ab2c2 100644
  		id: 'show-file',
  		label: formatMessage(commonMessages.showFileButton),
 diff --git a/apps/app-frontend/src/pages/instance/layout.vue b/apps/app-frontend/src/pages/instance/layout.vue
-index 88ecc11..7767d25 100644
+index 88ecc11c..7767d252 100644
 --- a/apps/app-frontend/src/pages/instance/layout.vue
 +++ b/apps/app-frontend/src/pages/instance/layout.vue
 @@ -117,7 +117,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
@@ -23344,7 +23344,7 @@ index 88ecc11..7767d25 100644
  	[instance, () => route.query.settings],
  	([currentInstance, settings]) => {
 diff --git a/apps/app-frontend/src/platform/modrinth-client.ts b/apps/app-frontend/src/platform/modrinth-client.ts
-index 9e5afd7..a80b712 100644
+index 9e5afd79..a80b7123 100644
 --- a/apps/app-frontend/src/platform/modrinth-client.ts
 +++ b/apps/app-frontend/src/platform/modrinth-client.ts
 @@ -16,7 +16,7 @@ export function createAppClient(): TauriModrinthClient {
@@ -23357,7 +23357,7 @@ index 9e5afd7..a80b712 100644
  		archonBaseUrl: config.archonBaseUrl,
  		sharedInstancesBaseUrl: config.sharedInstancesBaseUrl,
 diff --git a/apps/app/Cargo.toml b/apps/app/Cargo.toml
-index 1b6162b..80fcd05 100644
+index 1b6162b2..80fcd057 100644
 --- a/apps/app/Cargo.toml
 +++ b/apps/app/Cargo.toml
 @@ -3,13 +3,14 @@ name = "theseus_gui"
@@ -23378,7 +23378,7 @@ index 1b6162b..80fcd05 100644
  base64 = { workspace = true }
  chrono = { workspace = true }
 diff --git a/apps/app/build.rs b/apps/app/build.rs
-index dae9f52..747d8a0 100644
+index dae9f526..747d8a05 100644
 --- a/apps/app/build.rs
 +++ b/apps/app/build.rs
 @@ -18,6 +18,8 @@ fn main() {
@@ -23400,7 +23400,7 @@ index dae9f52..747d8a0 100644
                          "instance_install_project_with_dependencies",
                          "instance_switch_project_version_with_dependencies",
 diff --git a/apps/app/capabilities/plugins.json b/apps/app/capabilities/plugins.json
-index 0c4acc3..d5068a7 100644
+index 0c4acc34..d5068a73 100644
 --- a/apps/app/capabilities/plugins.json
 +++ b/apps/app/capabilities/plugins.json
 @@ -7,6 +7,10 @@
@@ -82313,7 +82313,7 @@ z>j!c@#=ZY=?*EB?{|V`9q>nP!e_gp!mD=137V(Nr-m-F|w`|1t%NGEi2i6R@NeqRL
 Q*#H0l07*qoM6N<$f?<p!0{{R3
 
 diff --git a/apps/app/src/api/auth.rs b/apps/app/src/api/auth.rs
-index b9a2cf5..bd3d96f 100644
+index b9a2cf53..bd3d96f5 100644
 --- a/apps/app/src/api/auth.rs
 +++ b/apps/app/src/api/auth.rs
 @@ -16,6 +16,8 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
@@ -82340,7 +82340,7 @@ index b9a2cf5..bd3d96f 100644
 +    Ok(minecraft_auth::add_session_user(token.trim()).await?)
 +}
 diff --git a/apps/app/src/api/instance.rs b/apps/app/src/api/instance.rs
-index 18eeba0..6d3e313 100644
+index 18eeba00..6d3e313d 100644
 --- a/apps/app/src/api/instance.rs
 +++ b/apps/app/src/api/instance.rs
 @@ -95,6 +95,8 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
@@ -82369,7 +82369,7 @@ index 18eeba0..6d3e313 100644
  pub async fn instance_update_project(
      instance_id: &str,
 diff --git a/apps/app/src/api/shortcuts/linux.rs b/apps/app/src/api/shortcuts/linux.rs
-index 4c3ffc8..166e683 100644
+index 4c3ffc8c..166e683d 100644
 --- a/apps/app/src/api/shortcuts/linux.rs
 +++ b/apps/app/src/api/shortcuts/linux.rs
 @@ -17,7 +17,7 @@ pub(super) async fn create_shortcut(
@@ -82383,7 +82383,7 @@ index 4c3ffc8..166e683 100644
              escape_desktop_entry_value(&format!("Launch {profile_name}")),
 diff --git a/apps/app/src/desktop_apps.rs b/apps/app/src/desktop_apps.rs
 new file mode 100644
-index 0000000..94167a2
+index 00000000..94167a20
 --- /dev/null
 +++ b/apps/app/src/desktop_apps.rs
 @@ -0,0 +1,43 @@
@@ -82431,7 +82431,7 @@ index 0000000..94167a2
 +    app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
 +}
 diff --git a/apps/app/src/main.rs b/apps/app/src/main.rs
-index 2fe2cc2..3ea9dc0 100644
+index 2fe2cc20..3ea9dc0c 100644
 --- a/apps/app/src/main.rs
 +++ b/apps/app/src/main.rs
 @@ -1,5 +1,5 @@
@@ -82519,7 +82519,7 @@ index 2fe2cc2..3ea9dc0 100644
                          .unwrap();
 diff --git a/apps/app/src/website_shortcuts.rs b/apps/app/src/website_shortcuts.rs
 new file mode 100644
-index 0000000..4002256
+index 00000000..40022562
 --- /dev/null
 +++ b/apps/app/src/website_shortcuts.rs
 @@ -0,0 +1,45 @@
@@ -82570,7 +82570,7 @@ index 0000000..4002256
 +}
 diff --git a/apps/app/tauri-zorin.conf.json b/apps/app/tauri-zorin.conf.json
 new file mode 100644
-index 0000000..4abc27b
+index 00000000..4abc27b2
 --- /dev/null
 +++ b/apps/app/tauri-zorin.conf.json
 @@ -0,0 +1,13 @@
@@ -82588,7 +82588,7 @@ index 0000000..4abc27b
 +	}
 +}
 diff --git a/apps/app/tauri.conf.json b/apps/app/tauri.conf.json
-index 4ab54b5..00129ac 100644
+index 4ab54b55..00129acc 100644
 --- a/apps/app/tauri.conf.json
 +++ b/apps/app/tauri.conf.json
 @@ -56,9 +56,9 @@
@@ -82632,7 +82632,7 @@ index 4ab54b5..00129ac 100644
  		}
  	}
 diff --git a/apps/app/tauri.linux.conf.json b/apps/app/tauri.linux.conf.json
-index 5b2e9ec..1b39f90 100644
+index 5b2e9ec6..1b39f90f 100644
 --- a/apps/app/tauri.linux.conf.json
 +++ b/apps/app/tauri.linux.conf.json
 @@ -1,3 +1,3 @@
@@ -82642,14 +82642,14 @@ index 5b2e9ec..1b39f90 100644
  }
 diff --git a/customization/.gitignore b/customization/.gitignore
 new file mode 100644
-index 0000000..e660fd9
+index 00000000..e660fd93
 --- /dev/null
 +++ b/customization/.gitignore
 @@ -0,0 +1 @@
 +bin/
 diff --git a/customization/AI_HANDOFF.md b/customization/AI_HANDOFF.md
 new file mode 100644
-index 0000000..02cc9ad
+index 00000000..02cc9adb
 --- /dev/null
 +++ b/customization/AI_HANDOFF.md
 @@ -0,0 +1,53 @@
@@ -82708,7 +82708,7 @@ index 0000000..02cc9ad
 +10. Vite produced the Windows frontend bundle. A direct project-level Vue type check also reported errors in unrelated install dialogs, instance indicators and screenshot queries. A successful bundle does not clear those diagnostics.
 diff --git a/customization/README.md b/customization/README.md
 new file mode 100644
-index 0000000..3f74438
+index 00000000..3f744386
 --- /dev/null
 +++ b/customization/README.md
 @@ -0,0 +1,51 @@
@@ -82765,7 +82765,7 @@ index 0000000..3f74438
 +On Windows, the right sidebar includes Desktop apps. Use **+ Add** to pin or unpin shortcuts and executables from the personal or shared Desktop. Pins are local to this computer and stored in desktop-apps.json in the app configuration folder.
 diff --git a/customization/build.ps1 b/customization/build.ps1
 new file mode 100644
-index 0000000..143d94f
+index 00000000..143d94f9
 --- /dev/null
 +++ b/customization/build.ps1
 @@ -0,0 +1,37 @@
@@ -82808,7 +82808,7 @@ index 0000000..143d94f
 +} finally { Pop-Location }
 diff --git a/customization/release-patch/Apply-GX.cmd b/customization/release-patch/Apply-GX.cmd
 new file mode 100644
-index 0000000..e346009
+index 00000000..e3460095
 --- /dev/null
 +++ b/customization/release-patch/Apply-GX.cmd
 @@ -0,0 +1,6 @@
@@ -82820,7 +82820,7 @@ index 0000000..e346009
 +exit /b %errorlevel%
 diff --git a/customization/release-patch/Apply-GX.ps1 b/customization/release-patch/Apply-GX.ps1
 new file mode 100644
-index 0000000..2384da5
+index 00000000..2384da54
 --- /dev/null
 +++ b/customization/release-patch/Apply-GX.ps1
 @@ -0,0 +1,72 @@
@@ -82898,7 +82898,7 @@ index 0000000..2384da5
 +} finally { $mutex.ReleaseMutex(); $mutex.Dispose() }
 diff --git a/customization/release-patch/Install-GXShortcuts.ps1 b/customization/release-patch/Install-GXShortcuts.ps1
 new file mode 100644
-index 0000000..900c865
+index 00000000..900c8655
 --- /dev/null
 +++ b/customization/release-patch/Install-GXShortcuts.ps1
 @@ -0,0 +1,27 @@
@@ -82931,7 +82931,7 @@ index 0000000..900c865
 +}
 diff --git a/customization/release-patch/README.txt b/customization/release-patch/README.txt
 new file mode 100644
-index 0000000..dfcc293
+index 00000000..dfcc2939
 --- /dev/null
 +++ b/customization/release-patch/README.txt
 @@ -0,0 +1,15 @@
@@ -82952,7 +82952,7 @@ index 0000000..dfcc293
 +The patch has been verified against Modrinth v0.24.0.
 diff --git a/customization/tests/desktop-actions.cjs b/customization/tests/desktop-actions.cjs
 new file mode 100644
-index 0000000..4170760
+index 00000000..41707604
 --- /dev/null
 +++ b/customization/tests/desktop-actions.cjs
 @@ -0,0 +1,48 @@
@@ -83004,8 +83004,50 @@ index 0000000..4170760
 +  assert.equal(r.stdout?.match(/<pre>(.*?)<\/pre>/)?.[1],'PASS')
 +  console.log('PASS: sidebar right-click, rename, icon, move both ways, restart persistence and unpin.')
 +} finally {fs.rmSync(dir,{recursive:true,force:true,maxRetries:6,retryDelay:100})}
+diff --git a/packages/app-lib/migrations/20261202120000_instance-content-groups.sql b/packages/app-lib/migrations/20261202120000_instance-content-groups.sql
+new file mode 100644
+index 00000000..866cc106
+--- /dev/null
++++ b/packages/app-lib/migrations/20261202120000_instance-content-groups.sql
+@@ -0,0 +1,28 @@
++CREATE TABLE instance_content_groups (
++	id TEXT NOT NULL,
++	instance_id TEXT NOT NULL,
++	content_type TEXT NOT NULL,
++	name TEXT NOT NULL,
++	display_order INTEGER NOT NULL DEFAULT 0,
++
++	PRIMARY KEY (id),
++	FOREIGN KEY (instance_id) REFERENCES instances(id) ON DELETE CASCADE,
++	CHECK (length(trim(name)) > 0)
++);
++
++CREATE INDEX instance_content_groups_instance_type_order
++	ON instance_content_groups(instance_id, content_type, display_order);
++
++CREATE TABLE instance_content_group_memberships (
++	instance_id TEXT NOT NULL,
++	content_type TEXT NOT NULL,
++	item_key TEXT NOT NULL,
++	group_id TEXT NOT NULL,
++
++	PRIMARY KEY (instance_id, content_type, item_key),
++	FOREIGN KEY (instance_id) REFERENCES instances(id) ON DELETE CASCADE,
++	FOREIGN KEY (group_id) REFERENCES instance_content_groups(id) ON DELETE CASCADE
++);
++
++CREATE INDEX instance_content_group_memberships_group_id
++	ON instance_content_group_memberships(group_id);
+diff --git a/packages/app-lib/migrations/20261216120000_friends-requests-collapsed.sql b/packages/app-lib/migrations/20261216120000_friends-requests-collapsed.sql
+new file mode 100644
+index 00000000..add13314
+--- /dev/null
++++ b/packages/app-lib/migrations/20261216120000_friends-requests-collapsed.sql
+@@ -0,0 +1,2 @@
++ALTER TABLE settings
++ADD COLUMN friends_requests_collapsed INTEGER NOT NULL DEFAULT FALSE CHECK (friends_requests_collapsed IN (0, 1));
 diff --git a/packages/app-lib/src/api/instance.rs b/packages/app-lib/src/api/instance.rs
-index 3c373f1..8d7ee70 100644
+index 3c373f12..8d7ee706 100644
 --- a/packages/app-lib/src/api/instance.rs
 +++ b/packages/app-lib/src/api/instance.rs
 @@ -60,7 +60,7 @@ pub use self::projects::{
@@ -83018,7 +83060,7 @@ index 3c373f1..8d7ee70 100644
  pub use self::run::{
      QuickPlayType, kill, run, try_update_playtime_by_instance_id,
 diff --git a/packages/app-lib/src/api/instance/projects.rs b/packages/app-lib/src/api/instance/projects.rs
-index f01ca02..20b71d2 100644
+index f01ca027..20b71d27 100644
 --- a/packages/app-lib/src/api/instance/projects.rs
 +++ b/packages/app-lib/src/api/instance/projects.rs
 @@ -20,6 +20,20 @@ pub struct InstallProjectWithDependenciesRequest {
@@ -83043,7 +83085,7 @@ index f01ca02..20b71d2 100644
  pub async fn update_project(
      instance_id: &str,
 diff --git a/packages/app-lib/src/api/minecraft_auth.rs b/packages/app-lib/src/api/minecraft_auth.rs
-index d7d4696..26ae680 100644
+index d7d46964..26ae680e 100644
 --- a/packages/app-lib/src/api/minecraft_auth.rs
 +++ b/packages/app-lib/src/api/minecraft_auth.rs
 @@ -72,6 +72,17 @@ pub async fn set_default_user(user: uuid::Uuid) -> crate::Result<()> {
@@ -83065,7 +83107,7 @@ index d7d4696..26ae680 100644
  #[tracing::instrument]
  pub async fn remove_user(uuid: uuid::Uuid) -> crate::Result<()> {
 diff --git a/packages/app-lib/src/error.rs b/packages/app-lib/src/error.rs
-index d8ae034..83efc9d 100644
+index d8ae034d..83efc9de 100644
 --- a/packages/app-lib/src/error.rs
 +++ b/packages/app-lib/src/error.rs
 @@ -391,8 +391,9 @@ pub fn error_code(error: &Error) -> &'static str {
@@ -83100,7 +83142,7 @@ index d8ae034..83efc9d 100644
 +    }
 +}
 diff --git a/packages/app-lib/src/launcher/args.rs b/packages/app-lib/src/launcher/args.rs
-index 5363864..c083abd 100644
+index 53638647..c083abdc 100644
 --- a/packages/app-lib/src/launcher/args.rs
 +++ b/packages/app-lib/src/launcher/args.rs
 @@ -328,7 +328,14 @@ fn parse_minecraft_argument(
@@ -83120,7 +83162,7 @@ index 5363864..c083abd 100644
          .replace("${assets_index_name}", asset_index_name)
          .replace("${game_directory}", &game_directory.to_string_lossy())
 diff --git a/packages/app-lib/src/launcher/sandbox.rs b/packages/app-lib/src/launcher/sandbox.rs
-index f3e33df..cfb322e 100644
+index f3e33df4..cfb322ec 100644
 --- a/packages/app-lib/src/launcher/sandbox.rs
 +++ b/packages/app-lib/src/launcher/sandbox.rs
 @@ -54,7 +54,7 @@ pub(super) fn prepare_session(
@@ -83133,7 +83175,7 @@ index f3e33df..cfb322e 100644
              access_token,
              child: None,
 diff --git a/packages/app-lib/src/lib.rs b/packages/app-lib/src/lib.rs
-index 0e2c04a..1b4378d 100644
+index 0e2c04aa..1b4378d1 100644
 --- a/packages/app-lib/src/lib.rs
 +++ b/packages/app-lib/src/lib.rs
 @@ -40,10 +40,10 @@ pub fn install_crypto_provider() {
@@ -83150,7 +83192,7 @@ index 0e2c04a..1b4378d 100644
          std::env::consts::OS
      )
 diff --git a/packages/app-lib/src/state/content_store/commands/file_changes.rs b/packages/app-lib/src/state/content_store/commands/file_changes.rs
-index 905989b..ed8ceef 100644
+index 905989b2..ed8ceef9 100644
 --- a/packages/app-lib/src/state/content_store/commands/file_changes.rs
 +++ b/packages/app-lib/src/state/content_store/commands/file_changes.rs
 @@ -23,6 +23,12 @@ pub(crate) struct PendingFileChange {
@@ -83167,7 +83209,7 @@ index 905989b..ed8ceef 100644
      pub(crate) async fn prepare_file_change(
          &self,
 diff --git a/packages/app-lib/src/state/instances/commands/content_mutation.rs b/packages/app-lib/src/state/instances/commands/content_mutation.rs
-index fa5e977..14c1601 100644
+index fa5e977d..14c16012 100644
 --- a/packages/app-lib/src/state/instances/commands/content_mutation.rs
 +++ b/packages/app-lib/src/state/instances/commands/content_mutation.rs
 @@ -34,6 +34,7 @@ pub(crate) struct InstallContent<'a> {
@@ -83235,7 +83277,7 @@ index fa5e977..14c1601 100644
                  if let Some(rename_from) = rename_from {
                      content_rows::rename_instance_file(
 diff --git a/packages/app-lib/src/state/instances/commands/mod.rs b/packages/app-lib/src/state/instances/commands/mod.rs
-index 409e67b..33dc9d7 100644
+index 409e67bc..33dc9d73 100644
 --- a/packages/app-lib/src/state/instances/commands/mod.rs
 +++ b/packages/app-lib/src/state/instances/commands/mod.rs
 @@ -45,6 +45,7 @@ pub(crate) use self::launch_context::*;
@@ -83248,7 +83290,7 @@ index 409e67b..33dc9d7 100644
      ContentOrigin, InstallContent, install_stored_file, remove_project,
 diff --git a/packages/app-lib/src/state/instances/commands/mod_rollback.rs b/packages/app-lib/src/state/instances/commands/mod_rollback.rs
 new file mode 100644
-index 0000000..7c8fdcf
+index 00000000..7c8fdcf6
 --- /dev/null
 +++ b/packages/app-lib/src/state/instances/commands/mod_rollback.rs
 @@ -0,0 +1,102 @@
@@ -83356,7 +83398,7 @@ index 0000000..7c8fdcf
 +}
 diff --git a/packages/app-lib/src/state/instances/commands/mod_rollback.sql b/packages/app-lib/src/state/instances/commands/mod_rollback.sql
 new file mode 100644
-index 0000000..1a83d79
+index 00000000..1a83d799
 --- /dev/null
 +++ b/packages/app-lib/src/state/instances/commands/mod_rollback.sql
 @@ -0,0 +1,16 @@
@@ -83377,7 +83419,7 @@ index 0000000..1a83d79
 +    DELETE FROM store_retained_refs WHERE owner_kind='gx_mod_rollback' AND owner_id=OLD.file_id;
 +END;
 diff --git a/packages/app-lib/src/state/minecraft_auth.rs b/packages/app-lib/src/state/minecraft_auth.rs
-index b3d0efc..8fb2ad8 100644
+index b3d0efcd..8fb2ad82 100644
 --- a/packages/app-lib/src/state/minecraft_auth.rs
 +++ b/packages/app-lib/src/state/minecraft_auth.rs
 @@ -15,7 +15,7 @@ use p256::ecdsa::{Signature, SigningKey, VerifyingKey};
@@ -83610,7 +83652,7 @@ index b3d0efc..8fb2ad8 100644
 +    }
 +}
 diff --git a/packages/ui/src/layouts/shared/content-tab/components/ContentCardTable.vue b/packages/ui/src/layouts/shared/content-tab/components/ContentCardTable.vue
-index 22cfb38..bc1e436 100644
+index 22cfb388..bc1e4368 100644
 --- a/packages/ui/src/layouts/shared/content-tab/components/ContentCardTable.vue
 +++ b/packages/ui/src/layouts/shared/content-tab/components/ContentCardTable.vue
 @@ -289,6 +289,7 @@ function handleSort(column: ContentCardTableSortColumn) {
@@ -83622,7 +83664,7 @@ index 22cfb38..bc1e436 100644
  		class="@container relative border border-solid border-surface-4 shadow-sm overflow-clip"
  		:class="[flat ? 'border-x-0' : 'rounded-[20px]', isStuck || hideHeader ? 'border-t-0' : '']"
 diff --git a/packages/ui/src/layouts/shared/content-tab/layout.vue b/packages/ui/src/layouts/shared/content-tab/layout.vue
-index 43c31d9..e874a5e 100644
+index 43c31d9e..e874a5e9 100644
 --- a/packages/ui/src/layouts/shared/content-tab/layout.vue
 +++ b/packages/ui/src/layouts/shared/content-tab/layout.vue
 @@ -1174,9 +1174,9 @@ const confirmUnlinkModal = ref<InstanceType<typeof ConfirmUnlinkModal>>()
