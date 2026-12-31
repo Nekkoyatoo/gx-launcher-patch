@@ -17453,10 +17453,10 @@ index 00000000..fe94ac42
 +</style>
 diff --git a/apps/app-frontend/src/features/settings/display/festival-effects.ts b/apps/app-frontend/src/features/settings/display/festival-effects.ts
 new file mode 100644
-index 00000000..ccd5eb55
+index 00000000..39023612
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/festival-effects.ts
-@@ -0,0 +1,70 @@
+@@ -0,0 +1,74 @@
 +import { reactive, watch } from 'vue'
 +
 +export const festivalNames = [
@@ -17472,28 +17472,28 @@ index 00000000..ccd5eb55
 +
 +export const festivalScenes: Record<FestivalName, { ornaments: string[]; particles: string[] }> = {
 +	Christmas: {
-+		ornaments: ['🎅', '🏠', '⛄', '🎄', '🎁', '🔔'],
-+		particles: ['❄', '❅', '❆', '✧'],
++		ornaments: ['✦', '⛄', '🎄', '🎁', '🔔', '❄'],
++		particles: ['❄', '❅', '❆'],
 +	},
 +	Halloween: {
 +		ornaments: ['🎃', '🕸️', '👻', '🦇', '🧙', '🕯️'],
-+		particles: ['✦', '🦇', '✧', '🍂'],
++		particles: ['✦', '✧', '🍂'],
 +	},
 +	Easter: {
 +		ornaments: ['🐇', '🥚', '🧺', '🌷', '🐣', '🌼'],
-+		particles: ['✿', '❀', '✧', '🌸'],
++		particles: ['✿', '❀', '✧'],
 +	},
 +	Diwali: {
 +		ornaments: ['🪔', '🏮', '🪔', '🎆', '🪷', '✨'],
-+		particles: ['✦', '✧', '✨', '✴'],
++		particles: ['✦', '✧', '✴'],
 +	},
 +	"St. Patrick's Day": {
 +		ornaments: ['☘️', '🌈', '🎩', '🍀', '🪙', '☘️'],
-+		particles: ['☘', '✦', '✧', '🍀'],
++		particles: ['☘', '✦', '✧'],
 +	},
 +	Thanksgiving: {
 +		ornaments: ['🍁', '🌽', '🧺', '🦃', '🎃', '🍂'],
-+		particles: ['🍂', '🍁', '✦', '🌾'],
++		particles: ['🍂', '🍁', '✦'],
 +	},
 +}
 +
@@ -17509,11 +17509,15 @@ index 00000000..ccd5eb55
 +})()
 +
 +export const festivalEffects = reactive({
++	version: 2,
 +	name: (festivalNames.find((name) => name === saved.name) ?? legacyFestival ?? 'Off') as FestivalName | 'Off',
 +	enabled: typeof saved.enabled === 'boolean' ? saved.enabled : localStorage.getItem('holiday-decorations') !== 'false',
 +	ornaments: saved.ornaments !== false,
 +	particles: saved.particles !== false,
-+	particleCount: Number.isFinite(saved.particleCount) ? Math.max(0, Math.min(100, Math.round(saved.particleCount))) : 48,
++	particleCount: Number.isFinite(saved.particleCount)
++		? (saved.version !== 2 && saved.particleCount === 48 ? 28 : Math.max(0, Math.min(100, Math.round(saved.particleCount))))
++		: 28,
++	opacity: Number.isFinite(saved.opacity) ? Math.max(0.1, Math.min(1, saved.opacity)) : 0.55,
 +	motion: saved.motion !== false,
 +})
 +
@@ -17571,10 +17575,10 @@ index 00000000..aee982b1
 +</style>
 diff --git a/apps/app-frontend/src/features/settings/display/holiday-overlay.vue b/apps/app-frontend/src/features/settings/display/holiday-overlay.vue
 new file mode 100644
-index 00000000..78f61a7a
+index 00000000..2fe3ac03
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/holiday-overlay.vue
-@@ -0,0 +1,129 @@
+@@ -0,0 +1,154 @@
 +<script setup lang="ts">
 +import { computed, type CSSProperties } from 'vue'
 +import { festivalEffects, festivalScenes, type FestivalName } from './festival-effects'
@@ -17589,8 +17593,8 @@ index 00000000..78f61a7a
 +			'--festival-x': `${(index * 73.37 + 9) % 100}%`,
 +			'--festival-y': `${(index * 39.17 + 7) % 100}%`,
 +			'--festival-delay': `${-((index * 3.17) % 15)}s`,
-+			'--festival-duration': `${8 + (index * 7) % 12}s`,
-+			'--festival-size': `${12 + (index * 11) % 18}px`,
++			'--festival-duration': `${12 + (index * 7) % 12}s`,
++			'--festival-size': `${9 + (index * 11) % 10}px`,
 +			'--festival-drift': `${((index * 31) % 90) - 45}px`,
 +		} as CSSProperties,
 +	}))
@@ -17598,7 +17602,7 @@ index 00000000..78f61a7a
 +</script>
 +
 +<template>
-+	<div v-if="festivalEffects.enabled && scene" class="festival-overlay" :data-festival="festivalEffects.name" :data-motion="festivalEffects.motion" aria-hidden="true">
++	<div v-if="festivalEffects.enabled && scene" class="festival-overlay" :data-festival="festivalEffects.name" :data-motion="festivalEffects.motion" :style="{ '--festival-opacity': festivalEffects.opacity }" aria-hidden="true">
 +		<div v-if="festivalEffects.ornaments" class="festival-ornaments">
 +			<span v-for="(symbol, index) in scene.ornaments" :key="index" class="festival-ornament">{{ symbol }}</span>
 +			<div v-if="festivalEffects.name === 'Christmas'" class="festival-christmas-roof">
@@ -17618,14 +17622,6 @@ index 00000000..78f61a7a
 +html[data-festival='Diwali'] { --festival-accent: #f6b54c; --festival-glow: #ffe49a; }
 +html[data-festival="St. Patrick's Day"] { --festival-accent: #64bc70; --festival-glow: #d8ee9b; }
 +html[data-festival='Thanksgiving'] { --festival-accent: #d99245; --festival-glow: #f7d19d; }
-+html[data-festival]:not([data-festival='']) :where(button, [role='button'], [role='tab'], select, .button-frame) {
-+	outline: 1px solid color-mix(in srgb, var(--festival-accent) 68%, transparent);
-+	outline-offset: -2px;
-+}
-+html[data-festival]:not([data-festival='']) :where(button, [role='button'], [role='tab'], select, .button-frame):focus-visible {
-+	outline: 2px solid var(--festival-accent);
-+	outline-offset: 2px;
-+}
 +.festival-overlay {
 +	position: fixed;
 +	inset: 0;
@@ -17634,51 +17630,70 @@ index 00000000..78f61a7a
 +	user-select: none;
 +	overflow: hidden;
 +	color: var(--festival-glow);
++	opacity: var(--festival-opacity);
 +}
 +.festival-ornaments, .festival-particles { position: absolute; inset: 0; }
-+.festival-overlay::before, .festival-overlay::after {
++.festival-ornaments::before, .festival-ornaments::after {
 +	content: '';
 +	position: absolute;
 +	left: 0;
 +	right: 0;
-+	height: 3px;
-+	background: repeating-linear-gradient(90deg, var(--festival-accent) 0 20px, var(--festival-glow) 20px 40px);
-+	opacity: .75;
-+	box-shadow: 0 0 10px var(--festival-accent);
++	height: 2px;
++	background: linear-gradient(90deg, transparent, var(--festival-accent) 30%, var(--festival-glow) 50%, var(--festival-accent) 70%, transparent);
++	opacity: .65;
 +}
-+.festival-overlay::before { top: 0; }
-+.festival-overlay::after { bottom: 0; }
++.festival-ornaments::before { top: 0; }
++.festival-ornaments::after { bottom: 0; }
++.festival-overlay[data-festival='Christmas'] .festival-ornaments {
++	background: linear-gradient(0deg, #dff7ff18, transparent 18%);
++}
++.festival-overlay[data-festival='Halloween'] .festival-ornaments {
++	background: radial-gradient(circle at 100% 0, #ed843324, transparent 20%);
++}
++.festival-overlay[data-festival='Easter'] .festival-ornaments {
++	background: linear-gradient(0deg, #f1c0df18, transparent 18%);
++}
++.festival-overlay[data-festival='Diwali'] .festival-ornaments {
++	background: radial-gradient(ellipse at 50% 100%, #ffc54d24, transparent 45%);
++}
++.festival-overlay[data-festival="St. Patrick's Day"] .festival-ornaments {
++	background: radial-gradient(ellipse at 0 100%, #a8e4ac28, transparent 30%);
++}
++.festival-overlay[data-festival='Thanksgiving'] .festival-ornaments {
++	background: linear-gradient(0deg, #de893923, transparent 22%);
++}
 +.festival-ornament {
 +	position: absolute;
-+	font-size: clamp(24px, 3vw, 44px);
++	font-size: clamp(22px, 2.5vw, 36px);
 +	line-height: 1;
-+	filter: drop-shadow(0 2px 5px #0009) drop-shadow(0 0 8px var(--festival-accent));
++	filter: drop-shadow(0 2px 3px #0008);
 +	animation: festival-bob 4s ease-in-out infinite alternate;
 +}
-+.festival-ornament:nth-child(1) { top: 6%; left: 5%; }
-+.festival-ornament:nth-child(2) { top: 6%; left: 48%; animation-delay: -.8s; }
-+.festival-ornament:nth-child(3) { top: 11%; right: 5%; animation-delay: -1.5s; }
-+.festival-ornament:nth-child(4) { bottom: 10%; left: 4%; animation-delay: -2s; }
-+.festival-ornament:nth-child(5) { bottom: 7%; left: 47%; animation-delay: -2.7s; }
-+.festival-ornament:nth-child(6) { bottom: 11%; right: 4%; animation-delay: -3.2s; }
++.festival-ornament:nth-child(1) { top: 62px; left: 68px; }
++.festival-ornament:nth-child(2) { top: 70px; right: 312px; animation-delay: -.8s; }
++.festival-ornament:nth-child(3) { bottom: 110px; left: 74px; animation-delay: -1.5s; }
++.festival-ornament:nth-child(4) { bottom: 54px; right: 310px; animation-delay: -2s; }
++.festival-ornament:nth-child(5) { bottom: 44px; left: 47%; animation-delay: -2.7s; }
++.festival-ornament:nth-child(6) { top: 44%; right: 12px; animation-delay: -3.2s; }
++.festival-particles { mask-image: radial-gradient(ellipse at 50% 36%, #0006 0, #000b 55%, #000 100%); }
 +.festival-particle {
 +	position: absolute;
 +	left: var(--festival-x);
 +	top: -5vh;
 +	font-size: var(--festival-size);
 +	line-height: 1;
-+	opacity: .78;
-+	filter: drop-shadow(0 0 5px var(--festival-accent));
++	opacity: .7;
++	text-shadow: 0 0 2px var(--festival-accent);
 +	animation: festival-fall var(--festival-duration) linear var(--festival-delay) infinite;
 +}
 +.festival-overlay[data-festival='Diwali'] .festival-particle { top: 105vh; animation-name: festival-rise; }
 +.festival-christmas-roof {
 +	position: absolute;
-+	right: 10%;
-+	bottom: 3px;
-+	width: 130px;
-+	height: 65px;
-+	filter: drop-shadow(0 0 8px #fff);
++	right: 320px;
++	bottom: 8px;
++	width: 112px;
++	height: 68px;
++	filter: drop-shadow(0 1px 3px #0009);
 +}
 +.festival-christmas-roof::before {
 +	content: '';
@@ -17686,6 +17701,16 @@ index 00000000..78f61a7a
 +	inset: 16px 0 0;
 +	background: linear-gradient(155deg, #fff 0 12%, #bd493c 13% 70%, #692d30);
 +	clip-path: polygon(0 100%, 50% 0, 100% 100%);
++}
++.festival-christmas-roof::after {
++	content: '';
++	position: absolute;
++	left: 12px;
++	right: 12px;
++	bottom: 0;
++	height: 6px;
++	border-radius: 50%;
++	background: #eaf7ff;
 +}
 +.festival-chimney {
 +	position: absolute;
@@ -17703,6 +17728,10 @@ index 00000000..78f61a7a
 +.festival-overlay[data-motion='false'] :is(.festival-particle, .festival-ornament) { animation: none; }
 +.festival-overlay[data-motion='false'] .festival-particle { top: var(--festival-y); }
 +@media (prefers-reduced-motion: reduce) { .festival-overlay :is(.festival-particle, .festival-ornament) { animation: none; } .festival-overlay .festival-particle { top: var(--festival-y); } }
++@media (max-width: 800px) {
++	.festival-ornament:nth-child(2), .festival-ornament:nth-child(4), .festival-christmas-roof { display: none; }
++	.festival-ornament:nth-child(5) { left: 62%; }
++}
 +</style>
 diff --git a/apps/app-frontend/src/features/settings/display/home-appearance-bar.vue b/apps/app-frontend/src/features/settings/display/home-appearance-bar.vue
 new file mode 100644
@@ -18331,15 +18360,15 @@ index 00000000..3ea18392
 +}
 diff --git a/apps/app-frontend/src/features/settings/display/local-appearance.vue b/apps/app-frontend/src/features/settings/display/local-appearance.vue
 new file mode 100644
-index 00000000..129b6a12
+index 00000000..02a5c729
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/local-appearance.vue
-@@ -0,0 +1,443 @@
+@@ -0,0 +1,467 @@
 +<script setup lang="ts">
 +import { DropdownSelect, Toggle } from '@modrinth/ui'
 +import VideoPlaybackInfo from './video-playback-info.vue'
 +import AppearanceRange from './appearance-range.vue'
-+import { onBeforeUnmount, ref, watch } from 'vue'
++import { computed, onBeforeUnmount, ref, watch } from 'vue'
 +import {
 +	refreshThemes,
 +	themeFiles,
@@ -18351,7 +18380,7 @@ index 00000000..129b6a12
 +import { chooseAsset, clearAsset, homeAssets } from './home-assets'
 +import WebsiteShortcuts from './website-shortcuts.vue'
 +import { selectedHomePalette, saveHomePalette, presetNames, presetCss } from './theme-presets'
-+import { festivalEffects, festivalNames, setFestival } from './festival-effects'
++import { festivalEffects, festivalNames, festivalScenes, setFestival, type FestivalName } from './festival-effects'
 +import { applyLocalCss, readLocalCss, saveLocalCss, wallpaperSettings } from './local-theme'
 +
 +import { accentStatus, sampled } from './wallpaper-accent'
@@ -18361,6 +18390,7 @@ index 00000000..129b6a12
 +import TokenControls from './token-controls.vue'
 +
 +const palette = ref(selectedHomePalette() || 'Launcher default')
++const festivalPreview = computed(() => festivalEffects.name === 'Off' ? [] : festivalScenes[festivalEffects.name as FestivalName].ornaments.slice(0, 4))
 +const newName = ref('')
 +refreshThemes().catch(() => {
 +	status.value = 'Could not open the themes folder.'
@@ -18452,19 +18482,25 @@ index 00000000..129b6a12
 +				@update:model-value="(name) => saveHomePalette(name === 'Launcher default' ? '' : name)"
 +			/>
 +		</div>
-+		<div class="field">
-+			<span id="festival-label">Festival effects</span>
-+			<DropdownSelect name="festival" aria-labelledby="festival-label" :model-value="festivalEffects.name"
-+				:options="['Off', ...festivalNames]" @update:model-value="setFestival" />
-+			<small>Decorations are independent of your launcher theme and wallpaper.</small>
++		<div class="festival-settings">
++			<div class="field">
++				<span id="festival-label">Festival effects</span>
++				<DropdownSelect name="festival" aria-labelledby="festival-label" :model-value="festivalEffects.name"
++					:options="['Off', ...festivalNames]" @update:model-value="setFestival" />
++				<small>Works with any launcher theme or wallpaper.</small>
++			</div>
++			<div v-if="festivalPreview.length" class="festival-preview" aria-hidden="true">
++				<span v-for="(symbol, index) in festivalPreview" :key="index">{{ symbol }}</span>
++			</div>
++			<template v-if="festivalEffects.name !== 'Off'">
++				<div class="switch-row"><label for="festival-enabled">Show festival effects</label><Toggle id="festival-enabled" v-model="festivalEffects.enabled" small /></div>
++				<div class="switch-row"><label for="festival-ornaments">Scene decorations</label><Toggle id="festival-ornaments" v-model="festivalEffects.ornaments" small /></div>
++				<div class="switch-row"><label for="festival-particles">Falling or floating particles</label><Toggle id="festival-particles" v-model="festivalEffects.particles" small /></div>
++				<AppearanceRange v-if="festivalEffects.particles" v-model="festivalEffects.particleCount" label="Festival particle count" :min="0" :max="100" unit="" />
++				<AppearanceRange v-model="festivalEffects.opacity" label="Festival visibility" :max="1" :step="0.05" :scale="100" unit="%" />
++				<div class="switch-row"><label for="festival-motion">Animate festival effects</label><Toggle id="festival-motion" v-model="festivalEffects.motion" small /></div>
++			</template>
 +		</div>
-+		<template v-if="festivalEffects.name !== 'Off'">
-+			<div class="switch-row"><label for="festival-enabled">Show festival effects</label><Toggle id="festival-enabled" v-model="festivalEffects.enabled" small /></div>
-+			<div class="switch-row"><label for="festival-ornaments">Scene decorations</label><Toggle id="festival-ornaments" v-model="festivalEffects.ornaments" small /></div>
-+			<div class="switch-row"><label for="festival-particles">Falling or floating particles</label><Toggle id="festival-particles" v-model="festivalEffects.particles" small /></div>
-+			<AppearanceRange v-if="festivalEffects.particles" v-model="festivalEffects.particleCount" label="Festival particle count" :min="0" :max="100" unit="" />
-+			<div class="switch-row"><label for="festival-motion">Animate festival effects</label><Toggle id="festival-motion" v-model="festivalEffects.motion" small /></div>
-+		</template>
 +		<div class="field">
 +			<span id="accent-mode-label">Launcher accent</span>
 +			<DropdownSelect v-model="wallpaperSettings.accentMode" name="accent-mode" aria-labelledby="accent-mode-label"
@@ -18645,6 +18681,23 @@ index 00000000..129b6a12
 +	gap: 20px;
 +	padding: 8px 0 24px;
 +	color: var(--color-base);
++}
++.festival-settings {
++	display: grid;
++	gap: 14px;
++	padding: 16px;
++	border: 1px solid var(--surface-5);
++	border-radius: 14px;
++	background: var(--surface-2);
++}
++.festival-preview {
++	display: flex;
++	justify-content: space-around;
++	align-items: center;
++	min-height: 54px;
++	border-radius: 10px;
++	background: color-mix(in srgb, var(--surface-3) 75%, transparent);
++	font-size: 28px;
 +}
 +h3 {
 +	margin: 0;

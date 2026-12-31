@@ -39,8 +39,8 @@ Offline profiles are intended for singleplayer and servers configured to accept 
 ### Festival effects
 
 - Choose Christmas, Halloween, Easter, Diwali, St. Patrick's Day, or Thanksgiving in **Settings > Appearance > Festival effects**. Festival effects work with any launcher theme or wallpaper and do not change your saved theme colors.
-- Each festival has its own scene decorations and particles across launcher pages. Christmas includes falling snow, a snowman, Santa, and a chimney; the other festivals have their own ornaments and falling or floating symbols.
-- Toggle the whole scene, ornaments, particles, and motion independently. Set the particle count from 0 to 100. Effects do not intercept clicks.
+- Each festival has its own edge decorations and particles across launcher pages. Christmas includes falling snow, a snowman, Santa, and a chimney; Halloween, Easter, Diwali, St. Patrick's Day, and Thanksgiving have distinct ornaments and particle shapes.
+- Preview each festival in Settings. Toggle the whole scene, ornaments, particles, and motion independently. Adjust visibility and set the particle count from 0 to 100. Effects stay subtle over text and do not intercept clicks.
 
 ### Live wallpapers
 
