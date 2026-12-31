@@ -17495,10 +17495,10 @@ index 00000000..aee982b1
 +</style>
 diff --git a/apps/app-frontend/src/features/settings/display/holiday-overlay.vue b/apps/app-frontend/src/features/settings/display/holiday-overlay.vue
 new file mode 100644
-index 00000000..a99a45cc
+index 00000000..644ed5f9
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/holiday-overlay.vue
-@@ -0,0 +1,84 @@
+@@ -0,0 +1,83 @@
 +<script setup lang="ts">
 +import { computed } from 'vue'
 +import { holidayTheme } from './theme-presets'
@@ -17530,10 +17530,9 @@ index 00000000..a99a45cc
 +
 +html[data-holiday-decorations='true'][data-holiday-theme]:not([data-holiday-theme=''])
 +	:where(button, [role='button'], [role='tab'], a[class*='button'], input[type='button'], input[type='submit'], input[type='reset'], select, .button-frame) {
-+	background-image: radial-gradient(circle at 88% 18%, color-mix(in srgb, var(--holiday-spark) 23%, transparent) 0 2px, transparent 3px),
-+		linear-gradient(115deg, color-mix(in srgb, var(--holiday-trim) 10%, transparent), transparent 42%, color-mix(in srgb, var(--holiday-spark) 12%, transparent)) !important;
 +	outline: 1px solid color-mix(in srgb, var(--holiday-trim) 58%, transparent);
 +	outline-offset: -2px;
++	filter: drop-shadow(0 0 3px color-mix(in srgb, var(--holiday-spark) 35%, transparent));
 +}
 +html[data-holiday-decorations='true'][data-holiday-theme]:not([data-holiday-theme=''])
 +	:where(.app-title-bar, .app-sidebar, .app-grid-navbar, [data-library-instance-card], .project-card-container > div, dialog, [role='dialog'], input, textarea) {
@@ -18210,10 +18209,10 @@ index 00000000..3ea18392
 +}
 diff --git a/apps/app-frontend/src/features/settings/display/local-appearance.vue b/apps/app-frontend/src/features/settings/display/local-appearance.vue
 new file mode 100644
-index 00000000..54903f94
+index 00000000..0d47807f
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/local-appearance.vue
-@@ -0,0 +1,433 @@
+@@ -0,0 +1,434 @@
 +<script setup lang="ts">
 +import { DropdownSelect, Toggle } from '@modrinth/ui'
 +import VideoPlaybackInfo from './video-playback-info.vue'
@@ -18330,10 +18329,11 @@ index 00000000..54903f94
 +				@update:model-value="(name) => saveHomePalette(name === 'Launcher default' ? '' : name)"
 +			/>
 +		</div>
-+		<div v-if="holidayTheme.name" class="switch-row">
++		<div class="switch-row">
 +			<label for="holiday-decorations">Festival decorations across the launcher</label>
 +			<Toggle id="holiday-decorations" :model-value="holidayTheme.decorations" small @update:model-value="setHolidayDecorations" />
 +		</div>
++		<small>Choose a festival under Launcher theme to see its colors and decorations.</small>
 +		<div class="field">
 +			<span id="accent-mode-label">Launcher accent</span>
 +			<DropdownSelect v-model="wallpaperSettings.accentMode" name="accent-mode" aria-labelledby="accent-mode-label"
@@ -18448,7 +18448,7 @@ index 00000000..54903f94
 +			<AppearanceRange v-model="wallpaperSettings.blur" label="Blur" :max="20" unit=" px" />
 +		</div>
 +		<div class="field">
-+			<span id="preset-label">Theme preset</span>
++			<span id="preset-label">Copy preset into CSS editor</span>
 +			<DropdownSelect
 +				name="theme-preset"
 +				aria-labelledby="preset-label"
