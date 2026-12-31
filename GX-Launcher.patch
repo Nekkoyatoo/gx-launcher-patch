@@ -17451,6 +17451,82 @@ index 00000000..fe94ac42
 +	color: var(--color-secondary);
 +}
 +</style>
+diff --git a/apps/app-frontend/src/features/settings/display/festival-effects.ts b/apps/app-frontend/src/features/settings/display/festival-effects.ts
+new file mode 100644
+index 00000000..ccd5eb55
+--- /dev/null
++++ b/apps/app-frontend/src/features/settings/display/festival-effects.ts
+@@ -0,0 +1,70 @@
++import { reactive, watch } from 'vue'
++
++export const festivalNames = [
++	'Christmas',
++	'Halloween',
++	'Easter',
++	'Diwali',
++	"St. Patrick's Day",
++	'Thanksgiving',
++] as const
++
++export type FestivalName = (typeof festivalNames)[number]
++
++export const festivalScenes: Record<FestivalName, { ornaments: string[]; particles: string[] }> = {
++	Christmas: {
++		ornaments: ['🎅', '🏠', '⛄', '🎄', '🎁', '🔔'],
++		particles: ['❄', '❅', '❆', '✧'],
++	},
++	Halloween: {
++		ornaments: ['🎃', '🕸️', '👻', '🦇', '🧙', '🕯️'],
++		particles: ['✦', '🦇', '✧', '🍂'],
++	},
++	Easter: {
++		ornaments: ['🐇', '🥚', '🧺', '🌷', '🐣', '🌼'],
++		particles: ['✿', '❀', '✧', '🌸'],
++	},
++	Diwali: {
++		ornaments: ['🪔', '🏮', '🪔', '🎆', '🪷', '✨'],
++		particles: ['✦', '✧', '✨', '✴'],
++	},
++	"St. Patrick's Day": {
++		ornaments: ['☘️', '🌈', '🎩', '🍀', '🪙', '☘️'],
++		particles: ['☘', '✦', '✧', '🍀'],
++	},
++	Thanksgiving: {
++		ornaments: ['🍁', '🌽', '🧺', '🦃', '🎃', '🍂'],
++		particles: ['🍂', '🍁', '✦', '🌾'],
++	},
++}
++
++const key = 'festival-effects'
++const legacyPalette = localStorage.getItem('home-palette')
++const legacyFestival = festivalNames.find((name) => name === legacyPalette)
++const saved = (() => {
++	try {
++		return JSON.parse(localStorage.getItem(key) ?? '{}')
++	} catch {
++		return {}
++	}
++})()
++
++export const festivalEffects = reactive({
++	name: (festivalNames.find((name) => name === saved.name) ?? legacyFestival ?? 'Off') as FestivalName | 'Off',
++	enabled: typeof saved.enabled === 'boolean' ? saved.enabled : localStorage.getItem('holiday-decorations') !== 'false',
++	ornaments: saved.ornaments !== false,
++	particles: saved.particles !== false,
++	particleCount: Number.isFinite(saved.particleCount) ? Math.max(0, Math.min(100, Math.round(saved.particleCount))) : 48,
++	motion: saved.motion !== false,
++})
++
++if (legacyFestival) localStorage.removeItem('home-palette')
++
++export function setFestival(name: string) {
++	festivalEffects.name = festivalNames.find((festival) => festival === name) ?? 'Off'
++}
++
++watch(festivalEffects, (value) => {
++	localStorage.setItem(key, JSON.stringify(value))
++	document.documentElement.dataset.festival = value.enabled && value.name !== 'Off' ? value.name : ''
++}, { immediate: true })
 diff --git a/apps/app-frontend/src/features/settings/display/hex-picker.vue b/apps/app-frontend/src/features/settings/display/hex-picker.vue
 new file mode 100644
 index 00000000..aee982b1
@@ -17495,92 +17571,138 @@ index 00000000..aee982b1
 +</style>
 diff --git a/apps/app-frontend/src/features/settings/display/holiday-overlay.vue b/apps/app-frontend/src/features/settings/display/holiday-overlay.vue
 new file mode 100644
-index 00000000..644ed5f9
+index 00000000..78f61a7a
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/holiday-overlay.vue
-@@ -0,0 +1,83 @@
+@@ -0,0 +1,129 @@
 +<script setup lang="ts">
-+import { computed } from 'vue'
-+import { holidayTheme } from './theme-presets'
++import { computed, type CSSProperties } from 'vue'
++import { festivalEffects, festivalScenes, type FestivalName } from './festival-effects'
 +
-+const motifs: Record<string, string[]> = {
-+	Christmas: ['❄', '✦', '🎄', '❄', '✧', '🎁', '❄', '✦'],
-+	Halloween: ['✦', '🎃', '🦇', '✧', '🕸', '🎃', '✦', '🦇'],
-+	Easter: ['✿', '🥚', '✧', '🐇', '✿', '🥚', '✧', '✿'],
-+	Diwali: ['✧', '🪔', '✦', '✨', '🪔', '✧', '✦', '✨'],
-+	"St. Patrick's Day": ['☘', '✦', '☘', '✧', '☘', '✦', '☘', '✧'],
-+	Thanksgiving: ['🍂', '✦', '🍁', '✧', '🌾', '🍂', '✦', '🍁'],
-+}
-+const symbols = computed(() => motifs[holidayTheme.name] ?? [])
++const scene = computed(() => festivalEffects.name === 'Off' ? null : festivalScenes[festivalEffects.name as FestivalName])
++const particles = computed(() => {
++	if (!scene.value || !festivalEffects.particles) return []
++	return Array.from({ length: festivalEffects.particleCount }, (_, index) => ({
++		id: index,
++		symbol: scene.value!.particles[index % scene.value!.particles.length],
++		style: {
++			'--festival-x': `${(index * 73.37 + 9) % 100}%`,
++			'--festival-y': `${(index * 39.17 + 7) % 100}%`,
++			'--festival-delay': `${-((index * 3.17) % 15)}s`,
++			'--festival-duration': `${8 + (index * 7) % 12}s`,
++			'--festival-size': `${12 + (index * 11) % 18}px`,
++			'--festival-drift': `${((index * 31) % 90) - 45}px`,
++		} as CSSProperties,
++	}))
++})
 +</script>
 +
 +<template>
-+	<div v-if="holidayTheme.name && holidayTheme.decorations" class="holiday-overlay" aria-hidden="true">
-+		<span v-for="(symbol, index) in symbols" :key="index" class="holiday-motif">{{ symbol }}</span>
++	<div v-if="festivalEffects.enabled && scene" class="festival-overlay" :data-festival="festivalEffects.name" :data-motion="festivalEffects.motion" aria-hidden="true">
++		<div v-if="festivalEffects.ornaments" class="festival-ornaments">
++			<span v-for="(symbol, index) in scene.ornaments" :key="index" class="festival-ornament">{{ symbol }}</span>
++			<div v-if="festivalEffects.name === 'Christmas'" class="festival-christmas-roof">
++				<div class="festival-chimney"></div><span class="festival-santa">🎅</span>
++			</div>
++		</div>
++		<div v-if="festivalEffects.particles" class="festival-particles">
++			<span v-for="particle in particles" :key="particle.id" class="festival-particle" :style="particle.style">{{ particle.symbol }}</span>
++		</div>
 +	</div>
 +</template>
 +
 +<style>
-+html[data-holiday-theme='Christmas'] { --holiday-trim: #e45e65; --holiday-spark: #a6e5bb; }
-+html[data-holiday-theme='Halloween'] { --holiday-trim: #ffad5a; --holiday-spark: #c29be7; }
-+html[data-holiday-theme='Easter'] { --holiday-trim: #a56bbb; --holiday-spark: #e78eb1; }
-+html[data-holiday-theme='Diwali'] { --holiday-trim: #ffc06b; --holiday-spark: #fa9bcc; }
-+html[data-holiday-theme="St. Patrick's Day"] { --holiday-trim: #d5ba61; --holiday-spark: #a1dfac; }
-+html[data-holiday-theme='Thanksgiving'] { --holiday-trim: #efa65c; --holiday-spark: #e6c383; }
-+
-+html[data-holiday-decorations='true'][data-holiday-theme]:not([data-holiday-theme=''])
-+	:where(button, [role='button'], [role='tab'], a[class*='button'], input[type='button'], input[type='submit'], input[type='reset'], select, .button-frame) {
-+	outline: 1px solid color-mix(in srgb, var(--holiday-trim) 58%, transparent);
++html[data-festival='Christmas'] { --festival-accent: #d74d5e; --festival-glow: #e8f9ff; }
++html[data-festival='Halloween'] { --festival-accent: #e88a39; --festival-glow: #cf9aff; }
++html[data-festival='Easter'] { --festival-accent: #c77cbe; --festival-glow: #f5dcea; }
++html[data-festival='Diwali'] { --festival-accent: #f6b54c; --festival-glow: #ffe49a; }
++html[data-festival="St. Patrick's Day"] { --festival-accent: #64bc70; --festival-glow: #d8ee9b; }
++html[data-festival='Thanksgiving'] { --festival-accent: #d99245; --festival-glow: #f7d19d; }
++html[data-festival]:not([data-festival='']) :where(button, [role='button'], [role='tab'], select, .button-frame) {
++	outline: 1px solid color-mix(in srgb, var(--festival-accent) 68%, transparent);
 +	outline-offset: -2px;
-+	filter: drop-shadow(0 0 3px color-mix(in srgb, var(--holiday-spark) 35%, transparent));
 +}
-+html[data-holiday-decorations='true'][data-holiday-theme]:not([data-holiday-theme=''])
-+	:where(.app-title-bar, .app-sidebar, .app-grid-navbar, [data-library-instance-card], .project-card-container > div, dialog, [role='dialog'], input, textarea) {
-+	border-color: color-mix(in srgb, var(--holiday-trim) 38%, transparent);
-+}
-+html[data-holiday-decorations='true'][data-holiday-theme]:not([data-holiday-theme=''])
-+	:where(button, [role='button'], [role='tab'], a[class*='button'], input[type='button'], input[type='submit'], input[type='reset'], select, .button-frame):focus-visible {
-+	outline: 2px solid var(--holiday-trim);
++html[data-festival]:not([data-festival='']) :where(button, [role='button'], [role='tab'], select, .button-frame):focus-visible {
++	outline: 2px solid var(--festival-accent);
 +	outline-offset: 2px;
 +}
-+.holiday-overlay {
++.festival-overlay {
 +	position: fixed;
 +	inset: 0;
-+	z-index: 80;
++	z-index: 300;
 +	pointer-events: none;
++	user-select: none;
 +	overflow: hidden;
-+	color: var(--holiday-spark);
++	color: var(--festival-glow);
 +}
-+.holiday-overlay::before,
-+.holiday-overlay::after {
++.festival-ornaments, .festival-particles { position: absolute; inset: 0; }
++.festival-overlay::before, .festival-overlay::after {
 +	content: '';
 +	position: absolute;
 +	left: 0;
 +	right: 0;
-+	height: 5px;
-+	background: repeating-linear-gradient(90deg, var(--holiday-trim) 0 24px, var(--holiday-spark) 24px 48px);
-+	opacity: .8;
-+	box-shadow: 0 0 14px var(--holiday-trim);
++	height: 3px;
++	background: repeating-linear-gradient(90deg, var(--festival-accent) 0 20px, var(--festival-glow) 20px 40px);
++	opacity: .75;
++	box-shadow: 0 0 10px var(--festival-accent);
 +}
-+.holiday-overlay::before { top: 0; }
-+.holiday-overlay::after { bottom: 0; }
-+.holiday-motif {
++.festival-overlay::before { top: 0; }
++.festival-overlay::after { bottom: 0; }
++.festival-ornament {
 +	position: absolute;
-+	font-size: clamp(16px, 2vw, 30px);
-+	text-shadow: 0 0 12px var(--holiday-trim), 0 1px 2px #0008;
-+	opacity: .8;
-+	animation: holiday-glimmer 4s ease-in-out infinite alternate;
++	font-size: clamp(24px, 3vw, 44px);
++	line-height: 1;
++	filter: drop-shadow(0 2px 5px #0009) drop-shadow(0 0 8px var(--festival-accent));
++	animation: festival-bob 4s ease-in-out infinite alternate;
 +}
-+.holiday-motif:nth-child(1) { top: 6%; left: 5%; }
-+.holiday-motif:nth-child(2) { top: 6%; left: 31%; animation-delay: .6s; }
-+.holiday-motif:nth-child(3) { top: 8%; right: 27%; animation-delay: 1.2s; }
-+.holiday-motif:nth-child(4) { top: 16%; right: 3%; animation-delay: 1.8s; }
-+.holiday-motif:nth-child(5) { bottom: 20%; left: 2%; animation-delay: 2.4s; }
-+.holiday-motif:nth-child(6) { bottom: 8%; left: 28%; animation-delay: 3s; }
-+.holiday-motif:nth-child(7) { bottom: 7%; right: 25%; animation-delay: 3.6s; }
-+.holiday-motif:nth-child(8) { bottom: 15%; right: 3%; animation-delay: 1s; }
-+@keyframes holiday-glimmer { to { opacity: .35; transform: translateY(5px) scale(.92); } }
-+@media (prefers-reduced-motion: reduce) { .holiday-motif { animation: none; } }
++.festival-ornament:nth-child(1) { top: 6%; left: 5%; }
++.festival-ornament:nth-child(2) { top: 6%; left: 48%; animation-delay: -.8s; }
++.festival-ornament:nth-child(3) { top: 11%; right: 5%; animation-delay: -1.5s; }
++.festival-ornament:nth-child(4) { bottom: 10%; left: 4%; animation-delay: -2s; }
++.festival-ornament:nth-child(5) { bottom: 7%; left: 47%; animation-delay: -2.7s; }
++.festival-ornament:nth-child(6) { bottom: 11%; right: 4%; animation-delay: -3.2s; }
++.festival-particle {
++	position: absolute;
++	left: var(--festival-x);
++	top: -5vh;
++	font-size: var(--festival-size);
++	line-height: 1;
++	opacity: .78;
++	filter: drop-shadow(0 0 5px var(--festival-accent));
++	animation: festival-fall var(--festival-duration) linear var(--festival-delay) infinite;
++}
++.festival-overlay[data-festival='Diwali'] .festival-particle { top: 105vh; animation-name: festival-rise; }
++.festival-christmas-roof {
++	position: absolute;
++	right: 10%;
++	bottom: 3px;
++	width: 130px;
++	height: 65px;
++	filter: drop-shadow(0 0 8px #fff);
++}
++.festival-christmas-roof::before {
++	content: '';
++	position: absolute;
++	inset: 16px 0 0;
++	background: linear-gradient(155deg, #fff 0 12%, #bd493c 13% 70%, #692d30);
++	clip-path: polygon(0 100%, 50% 0, 100% 100%);
++}
++.festival-chimney {
++	position: absolute;
++	right: 29px;
++	top: 14px;
++	width: 20px;
++	height: 36px;
++	background: #a54539;
++	border-top: 5px solid #fff;
++}
++.festival-santa { position: absolute; right: 26px; top: -10px; font-size: 28px; }
++@keyframes festival-fall { from { transform: translate3d(0, 0, 0) rotate(0); } to { transform: translate3d(var(--festival-drift), 112vh, 0) rotate(240deg); } }
++@keyframes festival-rise { from { transform: translate3d(0, 0, 0) scale(.8); } to { transform: translate3d(var(--festival-drift), -112vh, 0) scale(1.2); } }
++@keyframes festival-bob { to { transform: translateY(8px) rotate(5deg); } }
++.festival-overlay[data-motion='false'] :is(.festival-particle, .festival-ornament) { animation: none; }
++.festival-overlay[data-motion='false'] .festival-particle { top: var(--festival-y); }
++@media (prefers-reduced-motion: reduce) { .festival-overlay :is(.festival-particle, .festival-ornament) { animation: none; } .festival-overlay .festival-particle { top: var(--festival-y); } }
 +</style>
 diff --git a/apps/app-frontend/src/features/settings/display/home-appearance-bar.vue b/apps/app-frontend/src/features/settings/display/home-appearance-bar.vue
 new file mode 100644
@@ -18209,10 +18331,10 @@ index 00000000..3ea18392
 +}
 diff --git a/apps/app-frontend/src/features/settings/display/local-appearance.vue b/apps/app-frontend/src/features/settings/display/local-appearance.vue
 new file mode 100644
-index 00000000..0d47807f
+index 00000000..129b6a12
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/local-appearance.vue
-@@ -0,0 +1,434 @@
+@@ -0,0 +1,443 @@
 +<script setup lang="ts">
 +import { DropdownSelect, Toggle } from '@modrinth/ui'
 +import VideoPlaybackInfo from './video-playback-info.vue'
@@ -18228,7 +18350,8 @@ index 00000000..0d47807f
 +} from './theme-files'
 +import { chooseAsset, clearAsset, homeAssets } from './home-assets'
 +import WebsiteShortcuts from './website-shortcuts.vue'
-+import { selectedHomePalette, saveHomePalette, presetNames, presetCss, holidayTheme, setHolidayDecorations } from './theme-presets'
++import { selectedHomePalette, saveHomePalette, presetNames, presetCss } from './theme-presets'
++import { festivalEffects, festivalNames, setFestival } from './festival-effects'
 +import { applyLocalCss, readLocalCss, saveLocalCss, wallpaperSettings } from './local-theme'
 +
 +import { accentStatus, sampled } from './wallpaper-accent'
@@ -18329,11 +18452,19 @@ index 00000000..0d47807f
 +				@update:model-value="(name) => saveHomePalette(name === 'Launcher default' ? '' : name)"
 +			/>
 +		</div>
-+		<div class="switch-row">
-+			<label for="holiday-decorations">Festival decorations across the launcher</label>
-+			<Toggle id="holiday-decorations" :model-value="holidayTheme.decorations" small @update:model-value="setHolidayDecorations" />
++		<div class="field">
++			<span id="festival-label">Festival effects</span>
++			<DropdownSelect name="festival" aria-labelledby="festival-label" :model-value="festivalEffects.name"
++				:options="['Off', ...festivalNames]" @update:model-value="setFestival" />
++			<small>Decorations are independent of your launcher theme and wallpaper.</small>
 +		</div>
-+		<small>Choose a festival under Launcher theme to see its colors and decorations.</small>
++		<template v-if="festivalEffects.name !== 'Off'">
++			<div class="switch-row"><label for="festival-enabled">Show festival effects</label><Toggle id="festival-enabled" v-model="festivalEffects.enabled" small /></div>
++			<div class="switch-row"><label for="festival-ornaments">Scene decorations</label><Toggle id="festival-ornaments" v-model="festivalEffects.ornaments" small /></div>
++			<div class="switch-row"><label for="festival-particles">Falling or floating particles</label><Toggle id="festival-particles" v-model="festivalEffects.particles" small /></div>
++			<AppearanceRange v-if="festivalEffects.particles" v-model="festivalEffects.particleCount" label="Festival particle count" :min="0" :max="100" unit="" />
++			<div class="switch-row"><label for="festival-motion">Animate festival effects</label><Toggle id="festival-motion" v-model="festivalEffects.motion" small /></div>
++		</template>
 +		<div class="field">
 +			<span id="accent-mode-label">Launcher accent</span>
 +			<DropdownSelect v-model="wallpaperSettings.accentMode" name="accent-mode" aria-labelledby="accent-mode-label"
@@ -19439,12 +19570,10 @@ index 00000000..1e522ff0
 +}
 diff --git a/apps/app-frontend/src/features/settings/display/theme-presets.ts b/apps/app-frontend/src/features/settings/display/theme-presets.ts
 new file mode 100644
-index 00000000..6d3397ef
+index 00000000..a225970b
 --- /dev/null
 +++ b/apps/app-frontend/src/features/settings/display/theme-presets.ts
-@@ -0,0 +1,116 @@
-+import { reactive } from 'vue'
-+
+@@ -0,0 +1,97 @@
 +type Palette = [string, string, string, string, string, string, string, string]
 +
 +const palettes: Record<string, Palette> = {
@@ -19498,23 +19627,9 @@ index 00000000..6d3397ef
 +		'#fffaf3',
 +		'#e2dfdb',
 +	],
-+	Christmas: ['#101d1a', '#193027', '#254336', '#365b49', '#4c765c', '#f16c73', '#fffaf0', '#dcebdd'],
-+	Halloween: ['#1b1121', '#2b1b30', '#3d2940', '#563850', '#74506a', '#ffac59', '#fff4e8', '#ebd9e5'],
-+	Easter: ['#f4edf5', '#fbf4f7', '#fff9f2', '#e6d9e7', '#cab9d3', '#79518f', '#302837', '#514558'],
-+	Diwali: ['#21162c', '#34203d', '#4a2d55', '#65416a', '#85577b', '#ffc06b', '#fff7e9', '#ecd8e8'],
-+	"St. Patrick's Day": ['#11241b', '#1a3627', '#254b36', '#38634a', '#508063', '#e7cd76', '#f5faed', '#d7e9d8'],
-+	Thanksgiving: ['#291b16', '#3c281e', '#553a2a', '#73513a', '#946b4f', '#efb477', '#fff2df', '#ead8bf'],
 +}
 +
 +export const presetNames = Object.keys(palettes)
-+export const holidayNames = ['Christmas', 'Halloween', 'Easter', 'Diwali', "St. Patrick's Day", 'Thanksgiving']
-+const decorationsKey = 'holiday-decorations'
-+export const holidayTheme = reactive({ name: '', decorations: localStorage.getItem(decorationsKey) !== 'false' })
-+export function setHolidayDecorations(enabled: boolean) {
-+	holidayTheme.decorations = enabled
-+	localStorage.setItem(decorationsKey, String(enabled))
-+	document.documentElement.dataset.holidayDecorations = String(enabled)
-+}
 +export function presetCss(name: string) {
 +	const palette = palettes[name]
 +	if (!palette) return ''
@@ -19544,9 +19659,6 @@ index 00000000..6d3397ef
 +	return saved && presetNames.includes(saved) ? saved : ''
 +}
 +export function applyHomePalette(name = selectedHomePalette()) {
-+	holidayTheme.name = holidayNames.includes(name) ? name : ''
-+	document.documentElement.dataset.holidayTheme = holidayTheme.name
-+	document.documentElement.dataset.holidayDecorations = String(holidayTheme.decorations)
 +	let style = document.getElementById('home-palette')
 +	if (!style) {
 +		style = document.createElement('style')

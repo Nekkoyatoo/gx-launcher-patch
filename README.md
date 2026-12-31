@@ -31,12 +31,16 @@ Offline profiles are intended for singleplayer and servers configured to accept 
 
 - Start with a custom Nekkorinth splash screen and animated loading bar. Directory moves show measured progress.
 - Choose a theme preset or customize your launcher with CSS.
-- Pick Christmas, Halloween, Easter, Diwali, St. Patrick's Day, or Thanksgiving colors in **Settings > Appearance**.
-- Festival decorations frame every launcher page and add themed accents to buttons, tabs, cards, sidebars, and dialogs. The decorations switch stays visible in Settings, so you can turn them off separately from the colors.
 - Set your own accent color or match the accent to your wallpaper.
 - Use glass-style cards and adjust surface and instance icon opacity.
 - Import, export, and save stylesheets.
 - Keep Play buttons and other accent-driven controls consistent with your theme.
+
+### Festival effects
+
+- Choose Christmas, Halloween, Easter, Diwali, St. Patrick's Day, or Thanksgiving in **Settings > Appearance > Festival effects**. Festival effects work with any launcher theme or wallpaper and do not change your saved theme colors.
+- Each festival has its own scene decorations and particles across launcher pages. Christmas includes falling snow, a snowman, Santa, and a chimney; the other festivals have their own ornaments and falling or floating symbols.
+- Toggle the whole scene, ornaments, particles, and motion independently. Set the particle count from 0 to 100. Effects do not intercept clicks.
 
 ### Live wallpapers
 
